@@ -7,8 +7,8 @@ metadata:
   category: ready
   area: jbrowse
   first_move:
-    'Teach trackFrom in src/hubConfig.ts the WalkTabixSyntenyAdapter and
-    RgfaTabixAdapter lanes tracks.'
+    'Teach trackFrom in src/hubConfig.ts the GfaWalksSyntenyAdapter and
+    GfaTabixAdapter lanes tracks.'
   order: 1
 ---
 
@@ -22,8 +22,8 @@ metadata:
 `trackFrom` in `src/hubConfig.ts` sets `gbz` only for `GbzBaseSyntenyAdapter`.
 The GBZ route is deprecated in favour of walk files and rGFA (gfa-to-tabix).
 
-- Teach `trackFrom` the walk-file (`WalkTabixSyntenyAdapter`) and rGFA
-  (`RgfaTabixAdapter`) lanes tracks, and `cutTrack` to match one to the file the
+- Teach `trackFrom` the walk-file (`GfaWalksSyntenyAdapter`) and rGFA
+  (`GfaTabixAdapter`) lanes tracks, and `cutTrack` to match one to the file the
   graph on screen came from
 - Have the JBrowse link open one `LinearGenomeView` whose tracks are the gene
   track and that lanes track with `type: 'LinearGraphDisplay'`, as the plugin's

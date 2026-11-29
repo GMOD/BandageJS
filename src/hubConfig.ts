@@ -66,7 +66,14 @@ function locationUrl(loc: unknown, base: string) {
     : resolve(loc, base)
 }
 
-// WalkTabixSyntenyAdapter's `walksUri` is the walk file's name before
+// the graph plugin named the walk file adapter WalkTabixSyntenyAdapter before
+// GfaWalksSyntenyAdapter
+const WALKS_ADAPTERS = new Set([
+  'GfaWalksSyntenyAdapter',
+  'WalkTabixSyntenyAdapter',
+])
+
+// GfaWalksSyntenyAdapter's `walksUri` is the walk file's name before
 // `.walks.gz`
 function walksUrl(prefix: unknown, base: string) {
   const url = resolve(prefix, base)
@@ -138,7 +145,7 @@ function trackFrom(t: Json, base: string): HubTrack | undefined {
     lanes:
       adapterType === 'GbzBaseSyntenyAdapter'
         ? locationUrl(adapter.uri ?? adapter.gbzDbLocation, base)
-        : adapterType === 'WalkTabixSyntenyAdapter'
+        : WALKS_ADAPTERS.has(adapterType)
           ? walksUrl(adapter.walksUri, base)
           : undefined,
   }
