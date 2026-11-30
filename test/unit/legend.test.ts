@@ -127,8 +127,8 @@ function legendAt(
 }
 
 // At the 150 px fit the skip's 10 bp come to 2.9 px at the reference's px a
-// bp, so it folds however long the ordered layout draws its link, and the
-// key counts it; drawn as nodes it is one solid arch, which a short span
+// bp, so it folds however long the ordered layout draws its link, which no
+// key line counts; drawn as nodes it is one solid arch, which a short span
 // once keyed apart as "short skip"
 test("the legend is bandage-core's graph key: each skip row only where its mark is drawn, an arch with walks", () => {
   const wide = legendAt(1200)
@@ -137,7 +137,7 @@ test("the legend is bandage-core's graph key: each skip row only where its mark 
   expect(wide).toMatch(/skips .+? sequence/)
   const narrow = legendAt(150)
   expect(narrow).not.toMatch(/skips .+? sequence/)
-  expect(narrow).toMatch(/1 skip under \d+ bp not drawn/)
+  expect(narrow).not.toMatch(/not drawn/)
   const asNodes = legendAt(150, [], SKIP, 'ref#0#chr', 'nodes')
   expect(asNodes).toMatch(/skips .+? sequence/)
   expect(asNodes).not.toContain('short skip')
@@ -168,14 +168,8 @@ test('a lifted walk beside a skip it does not take keys the faded arch', () => {
 // The 1 bp allele y for the reference's 1 bp x is 2 bp, 1.2 px at the
 // 1200 px fit's 0.6 px a bp, and folds there however much room the ordered
 // layout gives it; zoomed in ten times it comes to 12 px and is drawn
-test('the key ends with the nodes the drawing folds as too small to draw, and the bp they are under', () => {
-  expect(legendAt(1200, [], SNP, 'ref', 'hidden', 10)).not.toContain(
-    'not drawn',
-  )
-  const folded = legendAt(1200, [], SNP, 'ref')
-  expect(folded).toMatch(
-    /<div class="legend key-too-small"><div class="legend-note">1 node under \d+ bp not drawn<\/div><\/div>$/,
-  )
+test('no key line names the nodes the drawing folds as too small to draw', () => {
+  expect(legendAt(1200, [], SNP, 'ref')).not.toContain('not drawn')
   expect(legendAt(1200, [], SNP, 'ref', 'nodes')).not.toContain('not drawn')
 })
 

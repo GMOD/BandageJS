@@ -30,6 +30,7 @@ import {
   resolveColorScheme,
   serializeEl,
   skipAt,
+  tooSmallText,
   tubeMapFrame,
   viewportOf,
   walkKey,
@@ -439,6 +440,7 @@ function drawFacetKey(panels: WalkLift[]) {
   const key = ui.facets.querySelector('.facet-key')
   if (key && graph && layout) {
     setHtml(key, facetKeyOf(graph, layout, panels, uploads))
+    key.setAttribute('title', notDrawnOf(facets.map(f => f.batch)))
   }
 }
 
@@ -924,6 +926,19 @@ function showLegends(html: string) {
 
 type KeyedBatch = Parameters<typeof drawnMarks>[0][number]
 
+// What the drawing folds as too small to draw, which the key's hover says and
+// no key line does
+function notDrawnOf(batches: KeyedBatch[], view?: ReturnType<typeof keyView>) {
+  const marks = drawnMarks(batches, view)
+  return state.graph?.threadFold
+    ? ''
+    : tooSmallText(
+        marks.foldedNodes.size,
+        marks.foldedSkips.size,
+        marks.foldedUnderBp,
+      )
+}
+
 // how often a new layout's fit is made again for a key whose column moved
 const KEY_FITS = 3
 
@@ -1056,6 +1071,7 @@ function drawOverlays() {
   overlayBubbles = halos.map(h => h.bubble)
 
   const column = layoutFit().width
+  ui.legends.title = notDrawnOf([paneBatch], keyView())
   if (showLegends(legendsOf(layout, halos, labels.unlabelled, paneBatch))) {
     if (keyMovesFit(column)) {
       fit()
