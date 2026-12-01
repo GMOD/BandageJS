@@ -58,11 +58,10 @@ View → **Small sites** draws every node at any zoom. It is off by default: a
 stretch off the reference or a skip drawn only a few pixels long at the current
 zoom, its own nodes and links with the reference between where it attaches, is
 left out and the reference runs straight through it. A stretch the cut did not
-load is measured by its bp at the reference's scale where that is shorter. The
-key's last line counts the nodes and skips left out where the pane shows and the
-bp they are under, and zooming in draws each site again. Either way, a skip too
-short on screen to arch is drawn as its plain link and counted on that line. A
-site left out is neither hovered, selected nor labelled; finding a node there,
+load is measured by its bp at the reference's scale where that is shorter. Hovering
+the key counts the nodes and skips left out where the pane shows and the bp they
+are under, and zooming in draws each site again. Either way, a skip too short on
+screen to arch is drawn as its plain link and counted there. A site left out is neither hovered, selected nor labelled; finding a node there,
 or a link naming it, zooms in until it is drawn.
 
 The key lists what the pane shows, the drawing under the key included, and
