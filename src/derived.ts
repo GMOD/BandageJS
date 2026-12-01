@@ -174,6 +174,7 @@ export const stripTree = (
 
 export const stripKey = (
   bars: WalkRows,
+  frame: StripFrame,
   ramp: { start: number; end: number } | undefined,
   genes: GeneGaps | undefined,
   inks: readonly RowInk[],
@@ -184,6 +185,7 @@ export const stripKey = (
     genes,
     markUnloaded: true,
     inks,
+    pitch: frame,
   })
 
 function keyUnion(a: KeyEntry[], b: KeyEntry[]) {
@@ -206,13 +208,15 @@ function keyUnion(a: KeyEntry[], b: KeyEntry[]) {
 
 export const stripKeyReserve = (
   bars: WalkRows,
+  frame: StripFrame,
   ramp: { start: number; end: number } | undefined,
   genes: GeneGaps | undefined,
 ) =>
   keyUnion(
-    stripKey(bars, ramp, genes, []),
+    stripKey(bars, frame, ramp, genes, []),
     stripKey(
       bars,
+      frame,
       ramp,
       genes,
       bars.rows.map(row => ({ walk: row.name, stops: [] })),

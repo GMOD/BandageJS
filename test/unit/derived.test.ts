@@ -123,10 +123,10 @@ test("a walk lifted by pass paints its strip row in its passes' colours, and los
   expect(
     stopColors(serializeEl(stripTree(bars, frame, undefined, undefined, inks))),
   ).toEqual(expect.arrayContaining(passColors))
-  expect(barFills(stripKey(bars, undefined, undefined, []))).not.toContain(
-    WALK_ON_PATH_STRIP_INK,
-  )
-  expect(barFills(stripKey(bars, undefined, undefined, inks))).toContain(
+  expect(
+    barFills(stripKey(bars, frame, undefined, undefined, [])),
+  ).not.toContain(WALK_ON_PATH_STRIP_INK)
+  expect(barFills(stripKey(bars, frame, undefined, undefined, inks))).toContain(
     WALK_ON_PATH_STRIP_INK,
   )
   expect(passBars(view.lift, undefined).map(bar => bar.walk)).toEqual([
@@ -139,17 +139,48 @@ const ink = (walk: string) => ({ walk, stops: [] })
 
 test('the strip key reserve holds every key a highlight can make, in its order', () => {
   const bars = rowsOf(loadGraph(REPEAT, 'repeat'), undefined)!
-  const reserve = stripKeyReserve(bars, undefined, undefined).map(e => e.label)
+  const frame = walkStripFrame(bars, { width: 800 })
+  const reserve = stripKeyReserve(bars, frame, undefined, undefined).map(
+    e => e.label,
+  )
   for (const inks of [
     [],
     [ink('hap#1#ctg')],
     [ink('ref#0#chr1')],
     [ink('ref#0#chr1'), ink('hap#1#ctg')],
   ]) {
-    const labels = stripKey(bars, undefined, undefined, inks).map(e => e.label)
+    const labels = stripKey(bars, frame, undefined, undefined, inks).map(
+      e => e.label,
+    )
     expect(reserve.filter(label => labels.includes(label))).toEqual(labels)
   }
-  expect(barFills(stripKeyReserve(bars, undefined, undefined))).toEqual(
+  expect(barFills(stripKeyReserve(bars, frame, undefined, undefined))).toEqual(
     expect.arrayContaining([WALK_ON_PATH_STRIP_INK]),
   )
+})
+
+test('a strip of rows too close for the grey on-path strip keys none', () => {
+  const graph = loadGraph(REPEAT, 'repeat')
+  const bars = rowsOf(graph, undefined)!
+  const frame = walkStripFrame(bars, { width: 800 })
+  const dense = { ...frame, rowPx: 8, barPx: 5 }
+  const inks = rowInksOf(
+    walkView(
+      graph,
+      [{ walk: 'hap#1#ctg', color: { field: 'progress' } }],
+      undefined,
+      false,
+      '',
+    ),
+  )
+  const strips = (f: typeof frame) =>
+    serializeEl(stripTree(bars, f, undefined, undefined, inks))
+  expect(strips(frame)).toContain(WALK_ON_PATH_STRIP_INK)
+  expect(strips(dense)).not.toContain(WALK_ON_PATH_STRIP_INK)
+  expect(
+    barFills(stripKey(bars, dense, undefined, undefined, inks)),
+  ).not.toContain(WALK_ON_PATH_STRIP_INK)
+  expect(
+    barFills(stripKeyReserve(bars, dense, undefined, undefined)),
+  ).not.toContain(WALK_ON_PATH_STRIP_INK)
 })

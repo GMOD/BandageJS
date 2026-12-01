@@ -99,17 +99,23 @@ const TICKS_KEY =
 const keyOf = memo(
   (
     bars: WalkRows,
+    frame: StripFrame,
     ramp: Ramp,
     genes: GeneGaps | undefined,
     inks: readonly RowInk[],
   ) =>
-    walkRowsKeyHtml(stripKey(bars, rampInterval(ramp), genes, inks)) +
+    walkRowsKeyHtml(stripKey(bars, frame, rampInterval(ramp), genes, inks)) +
     TICKS_KEY,
 )
 
 const keyReserveOf = memo(
-  (bars: WalkRows, ramp: Ramp, genes: GeneGaps | undefined) =>
-    walkRowsKeyHtml(stripKeyReserve(bars, rampInterval(ramp), genes)) +
+  (
+    bars: WalkRows,
+    frame: StripFrame,
+    ramp: Ramp,
+    genes: GeneGaps | undefined,
+  ) =>
+    walkRowsKeyHtml(stripKeyReserve(bars, frame, rampInterval(ramp), genes)) +
     TICKS_KEY,
 )
 
@@ -184,8 +190,8 @@ function drawStrip() {
       id === null ? undefined : facts().nodeById.get(id),
     ),
     labels: labelsOf(bars, f, state.walkLayers),
-    key: keyOf(bars, ramp, genes, inks),
-    keyReserve: keyReserveOf(bars, ramp, genes),
+    key: keyOf(bars, f, ramp, genes, inks),
+    keyReserve: keyReserveOf(bars, f, ramp, genes),
     locator,
   }
   ui.stripSvg.setAttribute('width', String(f.width))

@@ -202,9 +202,9 @@ test("the strip under a node layout draws an abridged walk's runs not loaded hol
   expect(
     serializeEl(stripTree(bars, frame, undefined, undefined, [])),
   ).toContain(NOT_LOADED_CSS)
-  expect(stripKey(bars, undefined, undefined, []).map(e => e.label)).toContain(
-    NOT_LOADED_TEXT,
-  )
+  expect(
+    stripKey(bars, frame, undefined, undefined, []).map(e => e.label),
+  ).toContain(NOT_LOADED_TEXT)
 })
 
 test('a walk file cut reads the abridged walks it expands in full', async () => {
