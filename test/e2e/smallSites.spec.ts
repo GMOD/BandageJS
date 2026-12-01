@@ -21,12 +21,15 @@ const NOT_DRAWN =
 
 const SKIPS_NOT_DRAWN = /^[\d,]+ skips? under [\d,]+ bp not drawn$/
 
-test("the key's hover, not a key line, says the nodes and skips the drawing leaves out as too small to draw", async ({
+test('no key line or hover says the nodes and skips the drawing leaves out as too small to draw', async ({
   page,
 }) => {
   await openPage(page, CHRM)
   await waitForDrawing(page, /44 paths/)
-  await expect(page.locator('#legends')).toHaveAttribute('title', NOT_DRAWN)
+  await expect(page.locator('#legends')).toHaveAttribute(
+    'data-not-drawn',
+    NOT_DRAWN,
+  )
   await expect(page.locator('#legends')).not.toContainText(/not drawn/)
 })
 
@@ -40,13 +43,13 @@ async function svgExport(page: Page) {
   return (await (await (await download).createReadStream()).toArray()).join('')
 }
 
-test("View › Small sites draws every node at any zoom, kept in the address, and the key's hover then counts only the skips too short to arch", async ({
+test('View › Small sites draws every node at any zoom, kept in the address, and only the skips too short to arch are then left out', async ({
   page,
 }) => {
   await openPage(page, CHRM)
   await waitForDrawing(page, /44 paths/)
   const key = page.locator('#legends')
-  await expect(key).toHaveAttribute('title', NOT_DRAWN)
+  await expect(key).toHaveAttribute('data-not-drawn', NOT_DRAWN)
   const drawing = () =>
     page.locator('#graph').evaluate((c: HTMLCanvasElement) => c.toDataURL())
   const folded = await drawing()
@@ -57,7 +60,7 @@ test("View › Small sites draws every node at any zoom, kept in the address, an
   await item.click()
   await expect(item).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('Escape')
-  await expect(key).toHaveAttribute('title', SKIPS_NOT_DRAWN)
+  await expect(key).toHaveAttribute('data-not-drawn', SKIPS_NOT_DRAWN)
   await expect(page).toHaveURL(/[?&]smallsites=1(&|$)/)
   expect(await drawing()).not.toBe(folded)
   const svg = await svgExport(page)
@@ -65,7 +68,7 @@ test("View › Small sites draws every node at any zoom, kept in the address, an
   await openPage(page, `${CHRM}&smallsites=1`)
   await waitForDrawing(page, /44 paths/)
   await expect(page.locator('#legends')).toHaveAttribute(
-    'title',
+    'data-not-drawn',
     SKIPS_NOT_DRAWN,
   )
 })
@@ -188,7 +191,7 @@ test('a loop the drawing lays a few dozen px across folds by its few bp at the f
 }) => {
   await openGfa(page, DRAWN_LOOP, '10 nodes')
   await expect(page.locator('#legends')).toHaveAttribute(
-    'title',
+    'data-not-drawn',
     /^8 nodes under \d+ bp not drawn$/,
   )
 })
@@ -198,7 +201,10 @@ test('a node or link the drawing folds is neither hovered nor selected, where dr
 }) => {
   await openLoop(page)
   const key = page.locator('#legends')
-  await expect(key).toHaveAttribute('title', /^8 nodes under \d+ bp not drawn$/)
+  await expect(key).toHaveAttribute(
+    'data-not-drawn',
+    /^8 nodes under \d+ bp not drawn$/,
+  )
   // the view is the user's, so neither key refits it
   await page.keyboard.press('+')
   await page.keyboard.press('-')
@@ -206,7 +212,7 @@ test('a node or link the drawing folds is neither hovered nor selected, where dr
   const folded = new Set(await inked(page, 1))
   await toggleSmallSites(page)
   await expect(page.locator('#legends')).not.toHaveAttribute(
-    'title',
+    'data-not-drawn',
     /bp not drawn/,
   )
   await page.waitForTimeout(300)
@@ -222,7 +228,10 @@ test('a node or link the drawing folds is neither hovered nor selected, where dr
     drawn.some(said => said.startsWith('Edge:') && ON_LOOP.test(said)),
   ).toBe(true)
   await toggleSmallSites(page)
-  await expect(key).toHaveAttribute('title', /^8 nodes under \d+ bp not drawn$/)
+  await expect(key).toHaveAttribute(
+    'data-not-drawn',
+    /^8 nodes under \d+ bp not drawn$/,
+  )
   await page.waitForTimeout(300)
   expect(
     (await hoversAt(page, loop)).filter(said => ON_LOOP.test(said)),
@@ -242,7 +251,7 @@ test('a placeholder the drawing folds carries no length label', async ({
   await expect(labels.filter({ hasText: /^5 bp$/ })).toHaveCount(1)
   await toggleSmallSites(page)
   await expect(page.locator('#legends')).toHaveAttribute(
-    'title',
+    'data-not-drawn',
     /1 node under \d+ bp not drawn/,
   )
   await expect(labels.filter({ hasText: /^5 bp$/ })).toHaveCount(0)
@@ -276,7 +285,7 @@ test('no bubble halo or tick lands on a site the drawing folds', async ({
   await expect(page.locator('#overlay-svg rect.tick')).toHaveCount(1)
   await toggleSmallSites(page)
   await expect(page.locator('#legends')).toHaveAttribute(
-    'title',
+    'data-not-drawn',
     /2 nodes under \d+ bp not drawn/,
   )
   await expect(page.locator('#overlay-svg rect.tick')).toHaveCount(0)
@@ -545,7 +554,7 @@ test('an exon is outlined only on nodes the drawing draws', async ({
   await expect(exons).toHaveCount(4)
   await toggleSmallSites(page)
   await expect(page.locator('#legends')).toHaveAttribute(
-    'title',
+    'data-not-drawn',
     /2 nodes under/,
   )
   await expect(exons).toHaveCount(3)
@@ -568,7 +577,7 @@ test('an exon is not outlined on a reference node that only the lanes across a f
   await expect(exons).toHaveCount(4)
   await toggleSmallSites(page)
   await expect(page.locator('#legends')).toHaveAttribute(
-    'title',
+    'data-not-drawn',
     /2 nodes under/,
   )
   await expect(exons).toHaveCount(2)
@@ -579,7 +588,10 @@ test('the fit leaves the key a column of its own down the right edge', async ({
 }) => {
   await openLoop(page)
   const key = page.locator('#legends')
-  await expect(key).toHaveAttribute('title', /^8 nodes under \d+ bp not drawn$/)
+  await expect(key).toHaveAttribute(
+    'data-not-drawn',
+    /^8 nodes under \d+ bp not drawn$/,
+  )
   await page.waitForTimeout(500)
   const column = await key.evaluate(k => {
     const pane = k.parentElement!.getBoundingClientRect()
@@ -619,15 +631,15 @@ test('Find zooms until the folded node it names is drawn, and so does a link nam
 }) => {
   await openGfa(page, LONG_LOOP, '10 nodes')
   const key = page.locator('#legends')
-  await expect(key).toHaveAttribute('title', /8 nodes under/)
+  await expect(key).toHaveAttribute('data-not-drawn', /8 nodes under/)
   await page.locator('#find').fill('a3')
   await page.locator('#find').press('Enter')
   await expect(page.locator('#details h2')).toHaveText('a3')
-  await expect(key).not.toHaveAttribute('title', /bp not drawn/)
+  await expect(key).not.toHaveAttribute('data-not-drawn', /bp not drawn/)
   await expect(rings(page)).toHaveCount(1)
   await openGfa(page, LONG_LOOP, '10 nodes', '&node=a5')
   await expect(page.locator('#details h2')).toHaveText('a5')
-  await expect(key).not.toHaveAttribute('title', /bp not drawn/)
+  await expect(key).not.toHaveAttribute('data-not-drawn', /bp not drawn/)
   await expect(rings(page)).toHaveCount(1)
 })
 
@@ -765,17 +777,20 @@ test("a walk lifted by pass gets bandage-core's pass bar under the drawing, its 
   await expect(bars).toHaveCount(0)
 })
 
-test("side by side, the key line's hover under the panels says what the panels leave undrawn", async ({
+test('side by side, no key line under the panels says what the panels leave undrawn', async ({
   page,
 }) => {
   const both = `&walk=${encodeURIComponent('ref#0#chr')}&walk=${encodeURIComponent('alt#1#chr')}`
   await openLoop(page, `&facet=walk${both}`)
   await expect(page.locator('#facets .facet')).toHaveCount(2)
   const key = page.locator('#facets .facet-key')
-  await expect(key).toHaveAttribute('title', /^8 nodes under \d+ bp not drawn$/)
+  await expect(key).toHaveAttribute(
+    'data-not-drawn',
+    /^8 nodes under \d+ bp not drawn$/,
+  )
   await expect(key).not.toContainText(/not drawn/)
   await toggleSmallSites(page)
-  await expect(key).not.toHaveAttribute('title', /bp not drawn/)
+  await expect(key).not.toHaveAttribute('data-not-drawn', /bp not drawn/)
   // six panels of the loop down a wide pane fill its height, and leave the
   // line its room
   await page.setViewportSize({ width: 3000, height: 720 })

@@ -440,7 +440,7 @@ function drawFacetKey(panels: WalkLift[]) {
   const key = ui.facets.querySelector('.facet-key')
   if (key && graph && layout) {
     setHtml(key, facetKeyOf(graph, layout, panels, uploads))
-    key.setAttribute('title', notDrawnOf(facets.map(f => f.batch)))
+    key.setAttribute('data-not-drawn', notDrawnOf(facets.map(f => f.batch)))
   }
 }
 
@@ -926,8 +926,8 @@ function showLegends(html: string) {
 
 type KeyedBatch = Parameters<typeof drawnMarks>[0][number]
 
-// What the drawing folds as too small to draw, which the key's hover says and
-// no key line does
+// What the drawing folds as too small to draw, which no key line says and the
+// page shows nowhere: the e2e tests read it off the key's element
 function notDrawnOf(batches: KeyedBatch[], view?: ReturnType<typeof keyView>) {
   const marks = drawnMarks(batches, view)
   return state.graph?.threadFold
@@ -1071,7 +1071,7 @@ function drawOverlays() {
   overlayBubbles = halos.map(h => h.bubble)
 
   const column = layoutFit().width
-  ui.legends.title = notDrawnOf([paneBatch], keyView())
+  ui.legends.dataset.notDrawn = notDrawnOf([paneBatch], keyView())
   if (showLegends(legendsOf(layout, halos, labels.unlabelled, paneBatch))) {
     if (keyMovesFit(column)) {
       fit()
