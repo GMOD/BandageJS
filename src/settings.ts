@@ -6,6 +6,7 @@ import {
   LAYOUT_ENGINES,
   LAYOUT_MODES,
   LAYOUT_QUALITIES,
+  LINE_ENDS,
   NODE_WIDTHS,
 } from '@jbrowse/bandage-core'
 
@@ -15,6 +16,7 @@ import type {
   FacetSetting,
   LayoutEngineKind,
   LayoutModeValue,
+  LineEnds,
   NodeWidth,
 } from '@jbrowse/bandage-core'
 
@@ -31,6 +33,9 @@ export interface Settings {
   // every node at any zoom, where off a site too small to see at the zoom is
   // left out, counted in the key and drawn again on zooming in
   showSmallSites: boolean
+  // how a line ends whose sequence leads on outside the loaded region: in a
+  // small arrow tip, or it just stops
+  lineEnds: LineEnds
   drawPaths: boolean
   showGenes: boolean
   // each node's length written on it
@@ -59,6 +64,7 @@ export const DEFAULTS: Settings = {
   showBubbles: false,
   showDeletionEdges: true,
   showSmallSites: false,
+  lineEnds: 'tip',
   drawPaths: false,
   showGenes: true,
   nodeLengthLabels: LABEL_DEFAULTS.nodeLengths,
@@ -176,6 +182,11 @@ const FIELDS: readonly Field[] = [
   flag('showBubbles', 'bubbles'),
   flag('showDeletionEdges', 'deletions'),
   flag('showSmallSites', 'smallsites'),
+  choice(
+    'lineEnds',
+    'lineends',
+    LINE_ENDS.map(value => ({ value })),
+  ),
   flag('drawPaths', 'paths'),
   flag('showGenes', 'genes'),
   flag('nodeLengthLabels', 'lengths'),

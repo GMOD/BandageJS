@@ -491,6 +491,7 @@ function buildOptions(
     referenceRamp: d.ramp,
     version: state.positionsVersion,
     smallSites: smallSites(),
+    lineEnds: settings.lineEnds,
   }
 }
 

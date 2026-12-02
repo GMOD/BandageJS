@@ -46,6 +46,7 @@ export function exportSvg() {
     referenceName: referenceName(),
     showDeletionEdges: settings.showDeletionEdges,
     smallSites: smallSites(),
+    lineEnds: settings.lineEnds,
     region: state.region,
     // a popped bubble is drawn to its own extent, as it is on screen
     fitToDrawing: state.stack.length > 0,

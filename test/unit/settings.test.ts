@@ -21,6 +21,7 @@ test('validSettings keeps stored values that are choices this build offers', () 
     showBubbles: false,
     showDeletionEdges: true,
     showSmallSites: true,
+    lineEnds: 'stop',
     drawPaths: true,
     showGenes: false,
     nodeLengthLabels: true,
@@ -204,4 +205,20 @@ test('small sites are drawn only where a save or a link turns them on', () => {
   const s = { ...DEFAULTS }
   readSettingsParams(new URLSearchParams('smallsites=1'), s)
   expect(s.showSmallSites).toBe(true)
+})
+
+test('line ends end in a tip unless a save or a link stops them', () => {
+  expect(DEFAULTS.lineEnds).toBe('tip')
+  expect(settingsParams({ ...DEFAULTS, lineEnds: 'stop' })).toEqual([
+    ['layout', 'force'],
+    ['lineends', 'stop'],
+  ])
+  expect(changedSettings({ ...DEFAULTS, lineEnds: 'stop' })).toEqual({
+    lineEnds: 'stop',
+  })
+  const s = { ...DEFAULTS }
+  readSettingsParams(new URLSearchParams('lineends=stop'), s)
+  expect(s.lineEnds).toBe('stop')
+  readSettingsParams(new URLSearchParams('lineends=chevron'), s)
+  expect(s.lineEnds).toBe('stop')
 })

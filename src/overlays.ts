@@ -4,11 +4,13 @@ import {
   HALO_FACTOR,
   LABEL_PAD,
   LABEL_PX,
+  LINE_END_SWATCH_HALF_WIDTH,
   RAMP_GRADIENT_CSS,
   abgrToCssRgba,
   exonOutlineTree,
   exonStretches,
   geneLeader,
+  lineEndSwatch,
   passLeader,
   sizeLeader,
   walkKeyEntry,
@@ -423,6 +425,12 @@ function swatchHtml(swatch: GraphKeySwatch) {
           )
           .join(''),
       )
+    case 'lineEnd': {
+      const mark = lineEndSwatch(LINE_END_SWATCH_HALF_WIDTH)
+      return svgSwatch(
+        `<g transform="translate(0 6)" fill="none" stroke="${css(swatch.ink)}" stroke-linecap="round"><path d="${mark.line}" stroke-width="${mark.lineWidth}"/><path d="${mark.tip}" stroke-width="${mark.tipWidth}" stroke-linejoin="round"/></g>`,
+      )
+    }
     default:
       return headsSwatch(swatch.ink, swatch.haloed)
   }

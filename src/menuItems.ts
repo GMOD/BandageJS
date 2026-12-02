@@ -197,6 +197,18 @@ export function viewItems(): MenuItem[] {
           ),
         ]
       : []),
+    {
+      label: 'Line end tips',
+      checked: settings.lineEnds === 'tip',
+      disabled: !mode.drawsNodes,
+      detail: mode.drawsNodes
+        ? undefined
+        : `Not drawn in the ${mode.label} layout`,
+      onClick: () => {
+        settings.lineEnds = settings.lineEnds === 'tip' ? 'stop' : 'tip'
+        applySettings('geometry')
+      },
+    },
     toggle(
       'Node lengths',
       'nodeLengthLabels',
