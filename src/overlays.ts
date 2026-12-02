@@ -423,12 +423,8 @@ function swatchHtml(swatch: GraphKeySwatch) {
           )
           .join(''),
       )
-    case 'heads':
-      return headsSwatch(swatch.ink, swatch.haloed)
     default:
-      return svgSwatch(
-        '<path d="M0,6 L8,1 L8,11 Z M18,6 L10,1 L10,11 Z" fill="#18181c"/>',
-      )
+      return headsSwatch(swatch.ink, swatch.haloed)
   }
 }
 
