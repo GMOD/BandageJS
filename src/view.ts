@@ -93,11 +93,11 @@ import type {
   FacetGrid,
   FacetSetting,
   Graph,
-  GraphSpec,
   LayoutResult,
   LiftedWalk,
   MinigraphBubble,
   PaneTransform,
+  ResolvedGraphSpec,
   UnlabelledPlaceholders,
   WalkLift,
   WalkRows,
@@ -105,7 +105,7 @@ import type {
 
 const HOVER_BRIGHTEN = 1.4
 
-const withoutPaths = (spec: GraphSpec): GraphSpec => ({
+const withoutPaths = (spec: ResolvedGraphSpec): ResolvedGraphSpec => ({
   ...spec,
   paths: { ...spec.paths, show: false },
 })
@@ -478,7 +478,7 @@ function buildOptions(
   layout: LayoutResult,
   viewportBounds: Bounds,
   highlight: WalkLift | undefined,
-  spec: GraphSpec,
+  spec: ResolvedGraphSpec,
 ) {
   const d = current()
   return {
@@ -512,7 +512,7 @@ export function rebuild() {
   }
   const start = performance.now()
   const viewportBounds = padded(viewport(), 1)
-  const build = (highlight: WalkLift | undefined, spec: GraphSpec) =>
+  const build = (highlight: WalkLift | undefined, spec: ResolvedGraphSpec) =>
     buildGeometry(buildOptions(graph, layout, viewportBounds, highlight, spec))
   const g = grid()
   uploadPane(g ? EMPTY_BATCH : build(walks().lift, resolved()))

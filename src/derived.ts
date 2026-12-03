@@ -41,6 +41,7 @@ import type {
   MinigraphBubble,
   NodeInk,
   NodeSegment,
+  ResolvedGraphSpec,
   RowGene,
   RowInk,
   StripFrame,
@@ -113,7 +114,7 @@ const NO_INK: NodeInk = { halfWidthPx: () => 0, maxHalfWidthPx: 0 }
 export const inkOf = memo(
   (
     graph: Graph | undefined,
-    spec: GraphSpec,
+    spec: ResolvedGraphSpec,
     through: Fold['through'] | undefined,
   ) =>
     graph
@@ -248,7 +249,10 @@ export const drawnHalos = memo(
 
 // The reference interval a spec colours nodes along, where it colours them by
 // position: what the walk strip's bars and the key's ramp span
-export function positionRamp(spec: GraphSpec, graph: Graph | undefined) {
+export function positionRamp(
+  spec: ResolvedGraphSpec,
+  graph: Graph | undefined,
+) {
   const color = spec.nodes?.encoding?.color
   const start = color?.scale?.domainMin
   const end = color?.scale?.domainMax
@@ -279,7 +283,7 @@ export const drawnExtras = memo(
     bubblesShown: boolean,
     span: MinigraphBubble | undefined,
     deletionsShown: boolean,
-    spec: GraphSpec,
+    spec: ResolvedGraphSpec,
     region: Region | undefined,
     genesShown: boolean,
     genes: GeneModel[] | undefined,
@@ -321,7 +325,7 @@ export const drawnExtras = memo(
 export const walkView = memo(
   (
     graph: Graph | undefined,
-    resolved: GraphSpec,
+    resolved: ResolvedGraphSpec,
     drawn: GraphSpec,
     tubeMap: boolean,
     facet: FacetSetting['field'],
