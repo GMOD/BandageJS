@@ -6,7 +6,7 @@ import {
 import { cancelLayout, isSuperseded, workerEngine } from './engine'
 import { done, fail, progress } from './feedback'
 import { takeAskedView } from './linkView'
-import { effectiveMode, layoutFit, spec, state } from './state'
+import { effectiveMode, full, layoutFit, spec, state } from './state'
 import { fitBesideKey, rebuild } from './view'
 
 import type { Work } from './feedback'
@@ -38,7 +38,7 @@ export async function relayout() {
     // A force run still going keeps its worker: the cache stores what it
     // finds, so switching back to force draws at once. cancelLayout() here
     // would free the core and make that switch slow again.
-    let result = m.run(graph, state.region)
+    let result = m.run(graph, state.region, { spec: full() })
     let duration = performance.now() - start
     const layoutMode = result ? m.value : 'force'
     if (!result) {
