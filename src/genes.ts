@@ -16,14 +16,8 @@ import {
   onBindingChange,
   referenceWindow,
 } from './reference'
-import { TOGGLES } from './settings'
-import {
-  drawnMode,
-  settings,
-  state,
-  stripRowsWanted,
-  updateSpec,
-} from './state'
+import { withShown } from './settings'
+import { drawnMode, shown, state, stripRowsWanted, updateSpec } from './state'
 import { scheduleDraw } from './view'
 
 import type { GeneSource, HubAssembly } from './hubConfig'
@@ -174,7 +168,7 @@ function loadWalkGenes() {
     drawnMode().value === 'walkrows'
       ? rowsOf(graph, state.region)
       : stripRowsWanted()
-  if (!settings.showGenes || !graph || !bars || b.status !== 'bound') {
+  if (!shown('genes') || !graph || !bars || b.status !== 'bound') {
     return
   }
   const placed = bars.rows.flatMap(row =>
@@ -236,7 +230,7 @@ export function loadGenes() {
   const w = referenceWindow()
   const track = w && geneTrackOf(w)
   const src = track?.genes
-  if (state.genes || !w || !track || !src || !settings.showGenes) {
+  if (state.genes || !w || !track || !src || !shown('genes')) {
     return
   }
   const key = `${src.file} ${JSON.stringify(w.contigs)} ${w.regions.map(regionKey).join(' ')}`
@@ -320,7 +314,7 @@ async function readGenes(file: File) {
     }
     state.genes = genes
     state.genesFrom = file.name
-    updateSpec(s => TOGGLES.showGenes(s, true))
+    updateSpec(s => withShown(s, 'genes', true))
     scheduleDraw()
   } catch (e) {
     fail(e)

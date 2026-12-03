@@ -70,14 +70,15 @@ import {
   abridged as abridgedWalks,
   axis,
   current,
-  drawPaths,
   drawnMode,
+  facetOf,
   facts,
   keyMovesFit,
   layoutFit,
+  pathsDrawn,
   pixelRows,
   resolved,
-  settings,
+  shown,
   state,
   stripRows,
   tube,
@@ -87,10 +88,10 @@ import { eventElement, ui } from './ui'
 
 import type { Region } from './jbrowse'
 import type { Pane } from './overlays'
-import type { Facet } from './settings'
 import type {
   Bounds,
   FacetGrid,
+  FacetSetting,
   Graph,
   LayoutResult,
   LiftedWalk,
@@ -175,18 +176,19 @@ function laidOutBounds() {
   return laidOutOf(...boundsKeys())
 }
 
-const placementOf = memo((panels: WalkLift[] | undefined, facet: Facet) =>
-  panels && facet
-    ? facetCells(
-        panels.map(p => p.walks[0]!.name),
-        facet,
-      )
-    : undefined,
+const placementOf = memo(
+  (panels: WalkLift[] | undefined, facet: FacetSetting['field']) =>
+    panels && facet
+      ? facetCells(
+          panels.map(p => p.walks[0]!.name),
+          facet,
+        )
+      : undefined,
 )
 
 // Which grid cell each facet panel takes; see facetCells
 function placement() {
-  return placementOf(walks().panels, settings.facet)
+  return placementOf(walks().panels, facetOf().field)
 }
 
 // The faceted pane's one key line under its panels, a gap and a line of text
@@ -199,7 +201,7 @@ const gridOf = memo(
     rows: boolean,
     width: number,
     height: number,
-    columns: number,
+    columns: number | undefined,
   ) =>
     place && b && b.w > 0
       ? facetGrid({
@@ -208,7 +210,7 @@ const gridOf = memo(
           pixelRows: rows,
           width,
           room: height - FACET_KEY_PX,
-          columns: place.columns ?? (columns || undefined),
+          columns: place.columns ?? columns,
         })
       : undefined,
 )
@@ -221,7 +223,7 @@ export function grid() {
     pixelRows(),
     state.width,
     state.height,
-    settings.facetColumns,
+    facetOf().columns,
   )
 }
 
@@ -334,7 +336,7 @@ interface FacetPanel {
 let facets: FacetPanel[] = []
 // what the pane's canvas holds, which the hover layer lights over it
 let paneBatch = EMPTY_BATCH
-let shown: { panels?: WalkLift[]; grid?: FacetGrid } = {}
+let tiled: { panels?: WalkLift[]; grid?: FacetGrid } = {}
 const surfaceHooks: ((canvas: HTMLCanvasElement) => void)[] = []
 
 // `fn` runs on each canvas drawing the pane's transform: the pane's own, and
@@ -350,12 +352,12 @@ export function onSurface(fn: (canvas: HTMLCanvasElement) => void) {
 function syncFacets() {
   const { panels } = walks()
   const g = grid()
-  if (panels === shown.panels && g === shown.grid) {
+  if (panels === tiled.panels && g === tiled.grid) {
     return undefined
   }
-  const flipped = (shown.grid !== undefined) !== (g !== undefined)
+  const flipped = (tiled.grid !== undefined) !== (g !== undefined)
   const change = flipped ? 'flipped' : 'changed'
-  shown = { panels, grid: g }
+  tiled = { panels, grid: g }
   facets.forEach(f => {
     f.renderer.dispose()
     f.hover.dispose()
@@ -446,7 +448,7 @@ function drawFacetKey(panels: WalkLift[]) {
 // The panels' titles are built once per set of panels, so the hover's line
 // under each is written in place
 function drawFacetTitles() {
-  const { panels } = shown
+  const { panels } = tiled
   if (!panels || facets.length === 0) {
     return
   }
@@ -508,7 +510,7 @@ export function rebuild() {
   const build = (highlight: WalkLift | undefined, paths: boolean) =>
     buildGeometry(buildOptions(graph, layout, viewportBounds, highlight, paths))
   const g = grid()
-  uploadPane(g ? EMPTY_BATCH : build(walks().lift, drawPaths()))
+  uploadPane(g ? EMPTY_BATCH : build(walks().lift, pathsDrawn()))
   for (const f of facets) {
     f.renderer.resize(g!.width, g!.height)
     f.hover.resize(g!.width, g!.height)
@@ -888,7 +890,7 @@ function legendsOf(
           ? unlabelledCount(unlabelled, f.placeholders)
           : undefined,
         at: hoveredOn,
-        paths: drawPaths() && graph.paths ? pathLegend(graph.paths) : [],
+        paths: pathsDrawn() && graph.paths ? pathLegend(graph.paths) : [],
         walkBars: d.bars,
         rowGenes: d.rowGenes?.size ? state.walkGeneNote : undefined,
         walkRamp: d.bars ? rampInterval(d.ramp) : undefined,
@@ -943,7 +945,7 @@ export function fitBesideKey() {
           layout,
           padded(viewport(), 1),
           walks().lift,
-          drawPaths(),
+          pathsDrawn(),
         ),
       )
       const halos = drawnHalos(
@@ -1007,7 +1009,7 @@ function drawOverlays() {
     poppedFrom: backLabel ? { label: backLabel } : undefined,
     nodePositions: layout?.nodePositions,
     labelsNodeSizes,
-    nodeLengths: labelledLengths(graph, settings.nodeLengthLabels),
+    nodeLengths: labelledLengths(graph, shown('labels.lengths')),
     nodeById: f.nodeById,
     alleleDeletions: layout?.alleleDeletions ?? [],
     positionsVersion: state.positionsVersion,
@@ -1068,10 +1070,10 @@ function drawOverlays() {
   ui.back.hidden = !backLabel
   ui.back.textContent = backLabel ?? ''
   // the hint teaches the bubble chips only while they are on screen
-  ui.hint.classList.toggle('no-bubbles', !settings.showBubbles)
+  ui.hint.classList.toggle('no-bubbles', !shown('bubbles'))
 }
 
-const shownGenes = () => (settings.showGenes ? state.genes : undefined)
+const shownGenes = () => (shown('genes') ? state.genes : undefined)
 
 const INFO_OFFSET_PX = 14
 

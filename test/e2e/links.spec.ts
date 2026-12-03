@@ -175,6 +175,9 @@ test('an older link, its settings in the query, says it no longer opens', async 
 }) => {
   await page.goto('/?gfa=examples/hprc_cfh.gfa&layout=ordered')
   await expect(page.locator('#toast')).toContainText('older BandageJS')
+  await expect(page.locator('#toast')).toContainText(
+    'gfa is now data.url, layout is now layout.mode',
+  )
   await waitForDrawing(page, '58 nodes')
   expect(new URL(page.url()).search).toBe('')
 })

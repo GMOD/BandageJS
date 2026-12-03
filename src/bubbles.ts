@@ -7,7 +7,7 @@ import {
 import { notify } from './feedback'
 import { relayout } from './layout'
 import { recut } from './sources'
-import { clearInteraction, effectiveMode, settings, state } from './state'
+import { clearInteraction, effectiveMode, layoutOf, state } from './state'
 import { showCaption } from './view'
 
 import type { MinigraphBubble } from '@jbrowse/bandage-core'
@@ -49,7 +49,7 @@ export function unpopBubble() {
   if (from) {
     state.graph = from.graph
     state.layout = undefined
-    state.modeOverride = from.mode === settings.mode ? undefined : from.mode
+    state.modeOverride = from.mode === layoutOf().mode ? undefined : from.mode
     keepingSelection(clearInteraction)
     showCaption()
     if (!recut()) {

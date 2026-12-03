@@ -25,10 +25,10 @@ import {
 import { abridgedWalks } from '@gmod/gfa-tabix'
 
 import type { Region } from './jbrowse'
-import type { Facet } from './settings'
 import type {
   BubbleHalo,
   DeletionDrawing,
+  FacetSetting,
   Fold,
   GeneGaps,
   GeneModel,
@@ -276,12 +276,12 @@ export const drawnExtras = memo(
     layout: LayoutResult | undefined,
     _positions: number,
     m: string,
-    showBubbles: boolean,
+    bubblesShown: boolean,
     span: MinigraphBubble | undefined,
-    showDeletionEdges: boolean,
+    deletionsShown: boolean,
     spec: GraphSpec,
     region: Region | undefined,
-    showGenes: boolean,
+    genesShown: boolean,
     genes: GeneModel[] | undefined,
     walkGenes: Map<string, GeneModel[]> | undefined,
   ) => {
@@ -290,21 +290,21 @@ export const drawnExtras = memo(
     const tubeMap = layout?.tubeMap
     const onNodes = m !== 'walkrows' && !tubeMap
     const drawing = graph
-      ? deletionDrawing(graph, onNodes ? f.allDeletions : [], showDeletionEdges)
+      ? deletionDrawing(graph, onNodes ? f.allDeletions : [], deletionsShown)
       : NO_DELETIONS
     const bars = m === 'walkrows' ? rowsOf(graph, region) : undefined
     return {
       halos:
-        showBubbles && onNodes && graph && positions
+        bubblesShown && onNodes && graph && positions
           ? bubbleHalos(graph, bubblesOf(graph, span), positions)
           : [],
       genePins:
-        showGenes && onNodes && graph && positions && genes
+        genesShown && onNodes && graph && positions && genes
           ? genePins(graph, genes, positions, layout.stranded)
           : [],
       bars,
       rowGenes:
-        showGenes && bars ? rowGenesOf(bars, genes, walkGenes) : undefined,
+        genesShown && bars ? rowGenesOf(bars, genes, walkGenes) : undefined,
       rowLabels: walkRowLabels(bars, layout),
       deletions: drawing.shown,
       drawing,
@@ -324,7 +324,7 @@ export const walkView = memo(
     resolved: GraphSpec,
     drawn: GraphSpec,
     tubeMap: boolean,
-    facet: Facet,
+    facet: FacetSetting['field'],
   ) => {
     if (!graph || !drawn.walks?.length || tubeMap) {
       return { lift: undefined, panels: undefined }

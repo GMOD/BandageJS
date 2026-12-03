@@ -191,10 +191,10 @@ test('Layout settings relay the graph out and hide what the layout ignores', asy
     .getByRole('menuitem', { name: 'Layout settings…' })
     .click()
   await expect(settings).toBeVisible()
-  await settings.locator('input[data-key="spacing"]').fill('2')
-  await expect(settings.locator('output[data-for="spacing"]')).toHaveText(
-    'Loose',
-  )
+  await settings.locator('input[data-key="layout.spacing"]').fill('2')
+  await expect(
+    settings.locator('output[data-for="layout.spacing"]'),
+  ).toHaveText('Loose')
   await waitForDrawing(page, /nodes/)
   expect((await savedSpec(page)).layout?.spacing).toBe(2)
   // the stats tooltip carries the layout's time, so a new one proves the

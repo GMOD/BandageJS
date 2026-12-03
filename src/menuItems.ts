@@ -31,19 +31,27 @@ import {
 import {
   abridged as abridgedWalks,
   drawnMode,
+  facetOf,
   facts,
+  layoutOf,
   resolvedDefaults,
-  settings,
+  shown,
+  spec,
   state,
   tube,
   updateSpec,
 } from './state'
-import { TOGGLES, withEnds, withLayout, withNodeColor } from './settings'
+import {
+  nodeColorPreset,
+  withLayout,
+  withNodeColor,
+  withShown,
+} from './settings'
 import { rebuild, scheduleDraw } from './view'
 import { liftWalks, setFacet, toggleWalk } from './walks'
 
 import type { MenuItem } from './menus'
-import type { Toggle } from './settings'
+import type { ShownPart } from './settings'
 import type { Example } from './sources'
 import type {
   Graph,
@@ -53,7 +61,7 @@ import type {
 
 function toggle(
   label: string,
-  key: Toggle,
+  part: ShownPart,
   disabled?: string,
   applied = () => {
     applySettings('geometry')
@@ -61,11 +69,12 @@ function toggle(
 ): MenuItem {
   return {
     label,
-    checked: settings[key],
+    checked: shown(part),
     disabled: disabled !== undefined,
     detail: disabled,
     onClick: () => {
-      updateSpec(s => TOGGLES[key](s, !settings[key]))
+      const show = !shown(part)
+      updateSpec(s => withShown(s, part, show))
       applied()
     },
   }
@@ -96,7 +105,7 @@ export function layoutItems(): MenuItem[] {
         ? ENGINE_NAMES.map(([engine, name]) => ({
             label: `${layoutName(m.label)} (${name})`,
             radio: true,
-            checked: drawn === m.value && settings.engine === engine,
+            checked: drawn === m.value && layoutOf().engine === engine,
             onClick: () => {
               chooseLayout(m.value, engine)
             },
@@ -147,9 +156,9 @@ function colourItems(): MenuItem[] {
   ).map(p => ({
     label: presetLabel(p.value),
     radio: true,
-    checked: p.value === settings.color,
+    checked: p.value === nodeColorPreset(spec()),
     onClick: () => {
-      updateSpec(spec => withNodeColor(spec, p.value))
+      updateSpec(s => withNodeColor(s, p.value))
       applySettings('geometry')
     },
   }))
@@ -163,24 +172,24 @@ export function viewItems(): MenuItem[] {
   const mode = drawnMode()
   return [
     {
-      label: `Colour: ${presetLabel(settings.color)}`,
+      label: `Colour: ${presetLabel(nodeColorPreset(spec()))}`,
       submenu: colourItems,
     },
     { divider: true },
-    toggle('Bubbles', 'showBubbles'),
-    toggle('Deletion edges', 'showDeletionEdges', undefined, () => {
+    toggle('Bubbles', 'bubbles'),
+    toggle('Deletion edges', 'deletions', undefined, () => {
       applySettings(state.layoutMode === 'force' ? 'layout' : 'geometry')
     }),
     toggle(
       'Small sites',
-      'showSmallSites',
+      'sites.small',
       mode.drawsNodes ? undefined : `Not drawn in the ${mode.label} layout`,
     ),
     ...(backboneOf(state.graph)
       ? [
           toggle(
             'Genes',
-            'showGenes',
+            'genes',
             GENELESS_MODES.has(mode.value)
               ? `Not drawn in the ${mode.label} layout`
               : noGenesReason(),
@@ -191,21 +200,14 @@ export function viewItems(): MenuItem[] {
           ),
         ]
       : []),
-    {
-      label: 'Line end tips',
-      checked: settings.lineEnds === 'tip',
-      disabled: !mode.drawsNodes,
-      detail: mode.drawsNodes
-        ? undefined
-        : `Not drawn in the ${mode.label} layout`,
-      onClick: () => {
-        updateSpec(s => withEnds(s, settings.lineEnds !== 'tip'))
-        applySettings('geometry')
-      },
-    },
+    toggle(
+      'Line end tips',
+      'ends',
+      mode.drawsNodes ? undefined : `Not drawn in the ${mode.label} layout`,
+    ),
     toggle(
       'Node lengths',
-      'nodeLengthLabels',
+      'labels.lengths',
       mode.drawsNodes ? undefined : `Not drawn in the ${mode.label} layout`,
       scheduleDraw,
     ),
@@ -300,7 +302,7 @@ function highlightItems(): MenuItem[] {
           ...FACET_FIELDS.map((f): MenuItem => ({
             label: f.label,
             radio: true,
-            checked: settings.facet === f.value,
+            checked: facetOf().field === f.value,
             onClick: () => {
               setFacet(f.value)
             },
@@ -321,13 +323,13 @@ export function haplotypeItems(): MenuItem[] {
   const cut = state.source?.gbz
   const others = [
     ...(!tube() && pathColorsLegible(paths)
-      ? [toggle('Colour every haplotype', 'drawPaths')]
+      ? [toggle('Colour every haplotype', 'paths')]
       : []),
     ...(paths > 1
       ? [
           toggle(
             'Bars under the graph',
-            'walkStrip',
+            'rows',
             mode.drawsNodes
               ? undefined
               : `Not drawn under the ${mode.label} layout`,

@@ -1,5 +1,4 @@
 import {
-  FACET_FIELDS,
   GRAPH_DEFAULTS,
   LINK_WIDTH_PRESETS,
   NODE_COLOR_PRESETS,
@@ -12,41 +11,11 @@ import {
 } from '@jbrowse/bandage-core'
 
 import type {
-  BubbleSpread,
   FacetSetting,
   GraphSpec,
   LayoutSpec,
-  LayoutEngineKind,
-  LayoutModeValue,
-  LineEnds,
+  Shown,
 } from '@jbrowse/bandage-core'
-
-// The stated spec as the menus and dialogs read it: the preset each channel
-// is, where it is one, and each switch with its default filled
-export interface Settings {
-  mode: LayoutModeValue
-  // the node colour's and width's presets, '' for a channel no preset states
-  color: string
-  nodeWidth: string
-  engine: LayoutEngineKind
-  quality: number
-  bubbleSpread: BubbleSpread
-  showBubbles: boolean
-  showDeletionEdges: boolean
-  showSmallSites: boolean
-  lineEnds: LineEnds
-  drawPaths: boolean
-  showGenes: boolean
-  nodeLengthLabels: boolean
-  walkStrip: boolean
-  facet: Facet
-  facetColumns: number
-  spacing: number
-  componentSeparation: number
-  nodeThickness: number
-}
-
-export type Facet = FacetSetting['field']
 
 export const SPACINGS = [
   { value: 0.5, label: 'Compact' },
@@ -68,85 +37,85 @@ export const THICKNESSES = [
   { value: 16, label: 'Very thick' },
 ]
 
-const facetOf = (field: string | undefined) =>
-  FACET_FIELDS.find(f => f.value === field)?.value ?? ''
-
-const { layout: LAYOUT } = GRAPH_DEFAULTS
-
-export function flatOf(spec: GraphSpec): Settings {
-  const full = withDefaults(spec)
-  const layout = full.layout
-  const width = full.nodes?.encoding?.strokeWidth
-  return {
-    mode: layout?.mode ?? LAYOUT.mode,
-    color:
-      presetOf(NODE_COLOR_PRESETS, spec.nodes?.encoding?.color)?.value ?? '',
-    nodeWidth: presetOf(NODE_WIDTH_PRESETS, width)?.value ?? '',
-    engine: layout?.engine ?? LAYOUT.engine,
-    quality: layout?.quality ?? LAYOUT.quality,
-    bubbleSpread: layout?.spread ?? LAYOUT.spread,
-    showBubbles: full.bubbles?.show ?? false,
-    showDeletionEdges: full.deletions?.show ?? true,
-    showSmallSites: full.sites?.small?.show ?? false,
-    lineEnds: full.ends?.show === false ? 'stop' : 'tip',
-    drawPaths: full.paths?.show ?? false,
-    showGenes: full.genes?.show ?? true,
-    nodeLengthLabels: full.labels?.lengths?.show ?? true,
-    walkStrip: full.rows?.show ?? false,
-    facet: facetOf(full.facet?.field),
-    facetColumns: full.facet?.columns ?? 0,
-    spacing: layout?.spacing ?? LAYOUT.spacing,
-    componentSeparation: layout?.separation ?? LAYOUT.separation,
-    nodeThickness: width?.value ?? width?.scale?.range?.at(-1) ?? NODE_PX,
-  }
-}
-
-export const DEFAULTS = flatOf({})
-
-export type Toggle =
-  | 'showBubbles'
-  | 'showDeletionEdges'
-  | 'showSmallSites'
-  | 'drawPaths'
-  | 'showGenes'
-  | 'nodeLengthLabels'
-  | 'walkStrip'
-
 type Change<V> = (s: GraphSpec, value: V) => GraphSpec
 
-export const TOGGLES: Record<Toggle, Change<boolean>> = {
-  showBubbles: (s, show) => ({ ...s, bubbles: { ...s.bubbles, show } }),
-  showDeletionEdges: (s, show) => ({
-    ...s,
-    deletions: { ...s.deletions, show },
-  }),
-  showSmallSites: (s, show) => ({
-    ...s,
-    sites: { ...s.sites, small: { ...s.sites?.small, show } },
-  }),
-  drawPaths: (s, show) => ({ ...s, paths: { ...s.paths, show } }),
-  showGenes: (s, show) => ({ ...s, genes: { ...s.genes, show } }),
-  nodeLengthLabels: (s, show) => ({
-    ...s,
-    labels: { ...s.labels, lengths: { ...s.labels?.lengths, show } },
-  }),
-  walkStrip: (s, show) => ({ ...s, rows: { ...s.rows, show } }),
+// The parts of the drawing the menus show or hide, by their place in the spec
+export type ShownPart =
+  | 'bubbles'
+  | 'deletions'
+  | 'sites.small'
+  | 'paths'
+  | 'genes'
+  | 'labels.lengths'
+  | 'rows'
+  | 'ends'
+
+interface Switch {
+  of: (s: GraphSpec) => Shown | undefined
+  with: Change<boolean>
 }
+
+const SWITCHES: Record<ShownPart, Switch> = {
+  bubbles: {
+    of: s => s.bubbles,
+    with: (s, show) => ({ ...s, bubbles: { ...s.bubbles, show } }),
+  },
+  deletions: {
+    of: s => s.deletions,
+    with: (s, show) => ({ ...s, deletions: { ...s.deletions, show } }),
+  },
+  'sites.small': {
+    of: s => s.sites?.small,
+    with: (s, show) => ({
+      ...s,
+      sites: { ...s.sites, small: { ...s.sites?.small, show } },
+    }),
+  },
+  paths: {
+    of: s => s.paths,
+    with: (s, show) => ({ ...s, paths: { ...s.paths, show } }),
+  },
+  genes: {
+    of: s => s.genes,
+    with: (s, show) => ({ ...s, genes: { ...s.genes, show } }),
+  },
+  'labels.lengths': {
+    of: s => s.labels?.lengths,
+    with: (s, show) => ({
+      ...s,
+      labels: { ...s.labels, lengths: { ...s.labels?.lengths, show } },
+    }),
+  },
+  rows: {
+    of: s => s.rows,
+    with: (s, show) => ({ ...s, rows: { ...s.rows, show } }),
+  },
+  ends: {
+    of: s => s.ends,
+    with: (s, show) => ({ ...s, ends: { ...s.ends, show } }),
+  },
+}
+
+// Whether a spec, its defaults filled, shows `part`
+export const shownIn = (full: GraphSpec, part: ShownPart) =>
+  SWITCHES[part].of(full)?.show === true
+
+export const withShown = (s: GraphSpec, part: ShownPart, show: boolean) =>
+  SWITCHES[part].with(s, show)
 
 export const withLayout: Change<LayoutSpec> = (s, layout) => ({
   ...s,
   layout: { ...s.layout, ...layout },
 })
 
-export const withEnds: Change<boolean> = (s, show) => ({
-  ...s,
-  ends: { ...s.ends, show },
-})
-
-export const withFacet: Change<Facet> = (s, field) => ({
+export const withFacet: Change<FacetSetting['field']> = (s, field) => ({
   ...s,
   facet: field ? { field } : undefined,
 })
+
+// The preset the stated node colour is, '' for a colour no preset states
+export const nodeColorPreset = (s: GraphSpec) =>
+  presetOf(NODE_COLOR_PRESETS, s.nodes?.encoding?.color)?.value ?? ''
 
 export const withNodeColor: Change<string> = (s, preset) => ({
   ...s,
@@ -161,6 +130,17 @@ export const withNodeColor: Change<string> = (s, preset) => ({
 
 const nodeWidthChannel = (s: GraphSpec) =>
   withDefaults(s).nodes?.encoding?.strokeWidth
+
+// The preset the node width is, its default filled, '' for a width no preset
+// states
+export const nodeWidthPreset = (s: GraphSpec) =>
+  presetOf(NODE_WIDTH_PRESETS, nodeWidthChannel(s))?.value ?? ''
+
+// How wide the widest node draws: the one width, else the top of the range
+export function nodeStrokePx(s: GraphSpec) {
+  const width = nodeWidthChannel(s)
+  return width?.value ?? width?.scale?.range?.at(-1) ?? NODE_PX
+}
 
 const LEAST_PX = GRAPH_DEFAULTS.nodes.encoding.strokeWidth.scale.range[0]
 
@@ -204,13 +184,13 @@ export const withNodeWidth: Change<string> = (s, width) =>
       s,
       sized(
         NODE_WIDTH_PRESETS.find(p => p.value === width)?.channel,
-        flatOf(s).nodeThickness,
+        nodeStrokePx(s),
       ),
     ),
     width === 'uniform',
   )
 
-export const withNodeThickness: Change<number> = (s, px) =>
+export const withNodeStrokePx: Change<number> = (s, px) =>
   withNodeWidthChannel(s, sized(nodeWidthChannel(s), px))
 
 const KEY = 'bandagejs-spec'

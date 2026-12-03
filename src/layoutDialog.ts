@@ -9,16 +9,17 @@ import { depthVaries } from './derived'
 import { relayout } from './layout'
 import { esc } from './overlays'
 import {
-  DEFAULTS,
   SEPARATIONS,
   SPACINGS,
   THICKNESSES,
+  nodeStrokePx,
+  nodeWidthPreset,
   withLayout,
-  withNodeThickness,
+  withNodeStrokePx,
   withNodeWidth,
 } from './settings'
 import { recut } from './sources'
-import { effectiveMode, settings, state, updateSpec } from './state'
+import { effectiveMode, layoutOf, spec, state, updateSpec } from './state'
 import { ui } from './ui'
 import { rebuild } from './view'
 
@@ -37,56 +38,60 @@ export function applySettings(effect: Effect) {
   }
 }
 
-type NumberKey = 'nodeThickness' | 'quality' | 'spacing' | 'componentSeparation'
-
-// A setting of a few ordered values, as a slider over them
+// A number in the spec of a few ordered values, as a slider over them, keyed by
+// its path
 interface Slider {
-  key: NumberKey
+  path: string
   label: string
   choices: readonly { value: number; label: string }[]
   effect: Effect
+  value: () => number
   change: (s: GraphSpec, value: number) => GraphSpec
 }
 
 const THICKNESS: Slider = {
-  key: 'nodeThickness',
+  path: 'nodes.encoding.strokeWidth',
   label: 'Node thickness',
   choices: THICKNESSES,
   effect: 'geometry',
-  change: withNodeThickness,
+  value: () => nodeStrokePx(spec()),
+  change: withNodeStrokePx,
 }
 
 const FORCE: Slider[] = [
   {
-    key: 'quality',
+    path: 'layout.quality',
     label: 'Quality',
     choices: LAYOUT_QUALITIES,
     effect: 'layout',
+    value: () => layoutOf().quality,
     change: (s, value) =>
       withLayout(s, {
         quality: LAYOUT_QUALITIES.find(q => q.value === value)?.value,
       }),
   },
   {
-    key: 'spacing',
+    path: 'layout.spacing',
     label: 'Spacing',
     choices: SPACINGS,
     effect: 'layout',
+    value: () => layoutOf().spacing,
     change: (s, spacing) => withLayout(s, { spacing }),
   },
   {
-    key: 'componentSeparation',
+    path: 'layout.separation',
     label: 'Component separation',
     choices: SEPARATIONS,
     effect: 'layout',
+    value: () => layoutOf().separation,
     change: (s, separation) => withLayout(s, { separation }),
   },
 ]
 
 function sliderHtml(s: Slider) {
   return `<label class="slider">
-    <span>${esc(s.label)} <output data-for="${s.key}"></output></span>
-    <input type="range" data-key="${s.key}" min="0" max="${s.choices.length - 1}" step="1" />
+    <span>${esc(s.label)} <output data-for="${s.path}"></output></span>
+    <input type="range" data-key="${s.path}" min="0" max="${s.choices.length - 1}" step="1" />
   </label>`
 }
 
@@ -116,22 +121,25 @@ const engineSelect = force.querySelector<HTMLSelectElement>('#layout-engine')!
 const sliders = [THICKNESS, ...FORCE]
 
 const inputOf = (s: Slider) =>
-  ui.layoutDialog.querySelector<HTMLInputElement>(`input[data-key="${s.key}"]`)!
+  ui.layoutDialog.querySelector<HTMLInputElement>(
+    `input[data-key="${s.path}"]`,
+  )!
 const outputOf = (s: Slider) =>
-  ui.layoutDialog.querySelector(`output[data-for="${s.key}"]`)!
+  ui.layoutDialog.querySelector(`output[data-for="${s.path}"]`)!
 
 function draw() {
   for (const s of sliders) {
     const i = Math.max(
       0,
-      s.choices.findIndex(c => c.value === settings[s.key]),
+      s.choices.findIndex(c => c.value === s.value()),
     )
     inputOf(s).value = String(i)
     outputOf(s).textContent = s.choices[i]!.label
   }
-  depth.checked = settings.nodeWidth !== 'uniform'
-  spread.value = settings.bubbleSpread
-  engineSelect.value = settings.engine
+  const layout = layoutOf()
+  depth.checked = nodeWidthPreset(spec()) !== 'uniform'
+  spread.value = layout.spread
+  engineSelect.value = layout.engine
   const graph = state.graph
   const uniform = !!graph && !depthVaries(graph)
   depth.disabled = uniform
@@ -145,7 +153,9 @@ function draw() {
 for (const s of sliders) {
   const input = inputOf(s)
   const commit = () => {
-    updateSpec(spec => s.change(spec, s.choices[Number(input.value)]!.value))
+    updateSpec(stated =>
+      s.change(stated, s.choices[Number(input.value)]!.value),
+    )
     applySettings(s.effect)
   }
   input.addEventListener('input', () => {
@@ -161,7 +171,7 @@ for (const s of sliders) {
 
 depth.addEventListener('change', () => {
   updateSpec(s =>
-    withNodeWidth(s, depth.checked ? DEFAULTS.nodeWidth : 'uniform'),
+    withNodeWidth(s, depth.checked ? nodeWidthPreset({}) : 'uniform'),
   )
   applySettings('geometry')
 })
@@ -183,10 +193,8 @@ engineSelect.addEventListener('change', () => {
 })
 
 ui.layoutReset.addEventListener('click', () => {
-  const relaid =
-    FORCE.some(s => settings[s.key] !== DEFAULTS[s.key]) ||
-    settings.bubbleSpread !== DEFAULTS.bubbleSpread ||
-    settings.engine !== DEFAULTS.engine
+  const { mode: _mode, along: _along, ...tuned } = spec().layout ?? {}
+  const relaid = Object.keys(tuned).length > 0
   updateSpec(s => ({
     ...s,
     layout: { mode: s.layout?.mode, along: s.layout?.along },

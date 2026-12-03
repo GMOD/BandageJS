@@ -1,6 +1,8 @@
 import {
+  GRAPH_DEFAULTS,
   axisScaleOf,
   cutsWholeWalks as wholeWalksRule,
+  facetSettingOf,
   fitBesideKey,
   layoutModeByValue,
   pathColorsLegible,
@@ -22,12 +24,13 @@ import {
   walkView,
 } from './derived'
 import { coreRegion } from './region'
-import { flatOf, loadSpec, saveSpec } from './settings'
+import { loadSpec, saveSpec, shownIn } from './settings'
 
 import type { GbzSource } from './gbz'
 import type { Region } from './jbrowse'
 import type { Entry } from './recent'
 import type { Declaration } from './reference'
+import type { ShownPart } from './settings'
 import type {
   Bounds,
   GeneGaps,
@@ -47,7 +50,16 @@ let stated = loadSpec()
 // what the spec states, only what differs from the defaults
 export const spec = () => stated
 
-export const settings = flatOf(stated)
+const fullOf = memo(withDefaults)
+
+// the stated spec with every default filled
+export const full = () => fullOf(stated)
+
+export const shown = (part: ShownPart) => shownIn(full(), part)
+
+export const layoutOf = () => ({ ...GRAPH_DEFAULTS.layout, ...stated.layout })
+
+export const facetOf = () => facetSettingOf(stated.facet)
 
 const specListeners: (() => void)[] = []
 
@@ -57,7 +69,6 @@ export function onSpecChange(listener: () => void) {
 
 function setSpec(next: GraphSpec) {
   stated = statedSpec(next)
-  Object.assign(settings, flatOf(stated))
   for (const listener of specListeners) {
     listener()
   }
@@ -173,7 +184,7 @@ export const keyMovesFit = (room: number) =>
   state.owner === 'fit' && layoutFit().width < room
 
 export function effectiveMode() {
-  return state.modeOverride ?? settings.mode
+  return state.modeOverride ?? layoutOf().mode
 }
 
 export const facts = () => graphFacts(state.graph)
@@ -247,22 +258,22 @@ export const current = () =>
     state.layout,
     state.positionsVersion,
     state.layoutMode,
-    settings.showBubbles,
+    shown('bubbles'),
     state.stack.at(-1)?.bubble,
-    settings.showDeletionEdges,
+    shown('deletions'),
     resolved(),
     state.region,
-    settings.showGenes,
+    shown('genes'),
     state.genes,
     state.walkGenes,
   )
 
 // The lifted walks, and a lift of each alone while they are side by side
 export const walks = () =>
-  walkView(state.graph, resolved(), drawSpec(), !!tube(), settings.facet)
+  walkView(state.graph, resolved(), drawSpec(), !!tube(), facetOf().field)
 
-export const drawPaths = () =>
-  (settings.drawPaths || !!tube()) &&
+export const pathsDrawn = () =>
+  (shown('paths') || !!tube()) &&
   pathColorsLegible(state.graph?.paths?.length ?? 0)
 
 // Walk rows under the drawing: asked for, under a layout that draws nodes and
@@ -270,7 +281,7 @@ export const drawPaths = () =>
 // walks, and not while a bubble is popped
 export const stripRows = () =>
   walkStripApplies({
-    walkStrip: settings.walkStrip,
+    walkStrip: shown('rows'),
     mode: drawnMode(),
     drawsPicture: !!tube() || !!current().bars,
     popped: state.stack.length > 0,
@@ -286,7 +297,7 @@ export function stripRowsWanted() {
   const graph = root?.graph ?? state.graph
   const mode = root ? layoutModeByValue(root.mode) : drawnMode()
   return walkStripApplies({
-    walkStrip: settings.walkStrip,
+    walkStrip: shown('rows'),
     mode,
     walks: graph?.paths?.length ?? 0,
   })
@@ -295,14 +306,12 @@ export function stripRowsWanted() {
 }
 
 export const stripGenes = (bars: WalkRows) =>
-  settings.showGenes
-    ? rowGenesOf(bars, state.genes, state.walkGenes)
-    : undefined
+  shown('genes') ? rowGenesOf(bars, state.genes, state.walkGenes) : undefined
 
 // Walk rows measure whole walks, which a gbz cut only follows when asked
 export function cutsWholeWalks() {
-  return wholeWalksRule(layoutModeByValue(settings.mode), {
-    walkStrip: settings.walkStrip,
+  return wholeWalksRule(layoutModeByValue(layoutOf().mode), {
+    walkStrip: shown('rows'),
   })
 }
 

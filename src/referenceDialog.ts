@@ -36,7 +36,7 @@ import {
 } from './reference'
 import { genomeHubUrl, mergeOverlays } from './siteConfig'
 import { rememberSource, writeLink } from './sources'
-import { settings, state } from './state'
+import { shown, state } from './state'
 import { eventElement, ui } from './ui'
 import { scheduleDraw } from './view'
 
@@ -144,7 +144,7 @@ onBindingChange(() => {
     b &&
     bound.status === 'unknown' &&
     bound.candidates.length &&
-    settings.showGenes &&
+    shown('genes') &&
     !prompted.has(key)
   ) {
     prompted.add(key)

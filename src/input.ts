@@ -18,7 +18,7 @@ import { focusLocate } from './locate'
 import { droppedHandle } from './recent'
 import { store, stored } from './settings'
 import { openFile } from './sources'
-import { axis, current, drawPaths, pixelRows, state, tube } from './state'
+import { axis, current, pathsDrawn, pixelRows, state, tube } from './state'
 import { eventElement, ui } from './ui'
 import {
   bubbleAt,
@@ -109,7 +109,7 @@ function edgeAtScreen(sx: number, sy: number) {
     x,
     y,
     axis(),
-    drawPaths(),
+    pathsDrawn(),
     state.positionsVersion,
     current().drawing.bypassed,
     current().drawing.hidden,

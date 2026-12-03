@@ -182,7 +182,7 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 | `data.url`, `data.format.type`                                                         | The graph: a GFA (`gfa`), a walk file (`walks`) or a gbz-base database (`gbz`), and its url |
 | `data.region`, `data.reference`, `data.haplotypes`                                     | A cut: the region, the reference sample, the haplotypes                                     |
 | `data.expand`, `data.links`                                                            | Abridged walks the cut reads in full; `between` also draws the links any haplotype takes    |
-| `genes.data.hub`, `genes.data.assembly`, `genes.data.contigs`                          | Genes: JBrowse config, assembly, contig names by graph contig                               |
+| `genes.data.hubs`, `genes.data.assembly`, `genes.data.contigs`                         | Genes: JBrowse config, assembly, contig names by graph contig                               |
 | `layout.mode`                                                                          | `force`, `auto` (anchored), `ordered`, `samplerows`, `walkrows`, `tubemap` or `tubemapref`  |
 | `layout.along`                                                                         | Walk that a walk-anchored graph draws along                                                 |
 | `layout.engine`, `quality`, `spacing`, `separation`, `spread`                          | Force layout settings                                                                       |
@@ -198,4 +198,5 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 `chr6:160,614,798-160,647,758`, or `chr6:160,614,798` for one base.
 
 A link from before the spec, its settings after `?`, no longer opens; the page
-says so and shows the first example.
+says so, naming the spec path each of its settings became, and shows the first
+example.

@@ -5,8 +5,8 @@ import { withFacet } from './settings'
 import { state, updateSpec } from './state'
 import { rebuild } from './view'
 
-import type { Facet } from './settings'
 import type {
+  FacetSetting,
   Graph,
   WalkEncoding,
   WalkLayer,
@@ -70,7 +70,7 @@ export function setWalkColor(name: string, color: Partial<WalkEncoding>) {
   changed()
 }
 
-export function setFacet(facet: Facet) {
+export function setFacet(facet: FacetSetting['field']) {
   updateSpec(s => withFacet(s, facet))
   changed()
 }

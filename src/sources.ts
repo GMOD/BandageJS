@@ -1,6 +1,6 @@
 import { loadGraph, statedSpec } from '@jbrowse/bandage-core'
 
-import { readAddress, retiredQuery, writeSpec } from './address'
+import { readAddress, retiredNote, retiredQuery, writeSpec } from './address'
 import {
   dismiss,
   done,
@@ -603,10 +603,9 @@ function openLinked(linked: GraphSpec) {
 // first example. An address from before the spec says it no longer opens.
 export function openFromAddress(hash: string, search: string) {
   const { spec: linked, view, node, problems } = readAddress(hash)
-  if (retiredQuery(search)) {
-    notify(
-      'This link is from an older BandageJS, whose settings sat after "?"; they now sit after "#" as one spec, so ask for a new link',
-    )
+  const retired = retiredQuery(search)
+  if (retired) {
+    notify(retiredNote(retired))
   } else if (problems.length) {
     notify(`The link does not read: ${problems.join('; ')}`)
   }

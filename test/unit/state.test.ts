@@ -3,9 +3,13 @@ import { expect, test } from '@playwright/test'
 import {
   clearInteraction,
   cutsWholeWalks,
+  facetOf,
+  followSpec,
   keyMovesFit,
   layoutFit,
-  settings,
+  layoutOf,
+  shown,
+  spec,
   state,
 } from '../../src/state'
 
@@ -18,23 +22,49 @@ test('a graph opened or a bubble popped selects neither a node nor a row', () =>
 })
 
 test('a gbz cut follows whole walks for walk rows, as the layout or under it', () => {
-  const was = { ...settings }
-  settings.mode = 'force'
-  settings.walkStrip = false
+  const was = spec()
+  followSpec({ layout: { mode: 'force' } })
   expect(cutsWholeWalks()).toBe(false)
-  settings.walkStrip = true
+  followSpec({ rows: { show: true } })
   expect(cutsWholeWalks()).toBe(true)
-  settings.walkStrip = false
-  settings.mode = 'walkrows'
+  followSpec({ layout: { mode: 'walkrows' } })
   expect(cutsWholeWalks()).toBe(true)
   // The strip draws nothing under a tube map, but the answer holds there: a
   // cut that follows the snarls comes back the same graph, and keeping the
   // answer steady is what saves re-fetching the window on the way back to a
   // layout that does draw the strip.
-  settings.mode = 'tubemap'
-  settings.walkStrip = true
+  followSpec({ layout: { mode: 'tubemap' }, rows: { show: true } })
   expect(cutsWholeWalks()).toBe(true)
-  Object.assign(settings, was)
+  followSpec(was)
+})
+
+test('the spec is read with its defaults filled and nothing kept beside it', () => {
+  const was = spec()
+  followSpec({})
+  expect(layoutOf()).toMatchObject({ mode: 'force', engine: 'fmmm' })
+  expect(shown('genes')).toBe(true)
+  expect(shown('ends')).toBe(true)
+  expect(shown('rows')).toBe(false)
+  expect(facetOf()).toMatchObject({ field: '' })
+  followSpec({
+    layout: { engine: 'stress', spacing: 2 },
+    genes: { show: false },
+    ends: { show: false },
+    rows: { show: true },
+    facet: { field: 'sample', columns: 2 },
+  })
+  expect(layoutOf()).toMatchObject({
+    mode: 'force',
+    engine: 'stress',
+    spacing: 2,
+  })
+  expect([shown('genes'), shown('ends'), shown('rows')]).toEqual([
+    false,
+    false,
+    true,
+  ])
+  expect(facetOf()).toMatchObject({ field: 'sample', columns: 2 })
+  followSpec(was)
 })
 
 test('the fit and a force layout take the pane less the key column', () => {

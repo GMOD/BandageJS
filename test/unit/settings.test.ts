@@ -3,72 +3,62 @@ import {
   NODE_COLOR_PRESETS,
   NODE_WIDTH_PRESETS,
   statedSpec,
+  withDefaults,
 } from '@jbrowse/bandage-core'
 import { expect, test } from '@playwright/test'
 
 import {
-  DEFAULTS,
-  TOGGLES,
   THICKNESSES,
-  flatOf,
+  nodeColorPreset,
+  nodeStrokePx,
+  nodeWidthPreset,
   persisted,
   readStored,
-  withEnds,
+  shownIn,
   withFacet,
   withLayout,
   withNodeColor,
-  withNodeThickness,
+  withNodeStrokePx,
   withNodeWidth,
+  withShown,
 } from '../../src/settings'
 
-import type { Toggle } from '../../src/settings'
+import type { ShownPart } from '../../src/settings'
 import type { GraphSpec } from '@jbrowse/bandage-core'
 
+const SHOWN: [ShownPart, boolean, GraphSpec][] = [
+  ['bubbles', false, { bubbles: { show: true } }],
+  ['deletions', true, { deletions: { show: false } }],
+  ['sites.small', false, { sites: { small: { show: true } } }],
+  ['paths', false, { paths: { show: true } }],
+  ['genes', true, { genes: { show: false } }],
+  ['labels.lengths', true, { labels: { lengths: { show: false } } }],
+  ['rows', false, { rows: { show: true } }],
+  ['ends', true, { ends: { show: false } }],
+]
+
 test('the defaults are what the page drew before the spec', () => {
-  expect(DEFAULTS).toEqual({
-    mode: 'force',
-    color: 'auto',
-    nodeWidth: 'walks',
-    engine: 'fmmm',
-    quality: 2,
-    bubbleSpread: 'auto',
-    showBubbles: false,
-    showDeletionEdges: true,
-    showSmallSites: false,
-    lineEnds: 'tip',
-    drawPaths: false,
-    showGenes: true,
-    nodeLengthLabels: true,
-    walkStrip: false,
-    facet: '',
-    facetColumns: 0,
-    spacing: 1,
-    componentSeparation: 1,
-    nodeThickness: 6,
-  })
+  const full = withDefaults({})
+  for (const [part, byDefault] of SHOWN) {
+    expect(shownIn(full, part)).toBe(byDefault)
+  }
+  expect(nodeColorPreset({})).toBe('auto')
+  expect(nodeWidthPreset({})).toBe('walks')
+  expect(nodeStrokePx({})).toBe(6)
 })
 
 test('each switch states only itself, and back off states nothing', () => {
-  const stated: [Toggle, GraphSpec][] = [
-    ['showBubbles', { bubbles: { show: true } }],
-    ['showDeletionEdges', { deletions: { show: false } }],
-    ['showSmallSites', { sites: { small: { show: true } } }],
-    ['drawPaths', { paths: { show: true } }],
-    ['showGenes', { genes: { show: false } }],
-    ['nodeLengthLabels', { labels: { lengths: { show: false } } }],
-    ['walkStrip', { rows: { show: true } }],
-  ]
-  for (const [key, expected] of stated) {
-    const flipped = statedSpec(TOGGLES[key]({}, !DEFAULTS[key]))
+  for (const [part, byDefault, expected] of SHOWN) {
+    const flipped = statedSpec(withShown({}, part, !byDefault))
     expect(flipped).toEqual(expected)
-    expect(flatOf(flipped)[key]).toBe(!DEFAULTS[key])
-    expect(statedSpec(TOGGLES[key](flipped, DEFAULTS[key]))).toEqual({})
+    expect(shownIn(withDefaults(flipped), part)).toBe(!byDefault)
+    expect(statedSpec(withShown(flipped, part, byDefault))).toEqual({})
   }
 })
 
 test('every colour the menu offers reads back as itself', () => {
   for (const { value } of NODE_COLOR_PRESETS) {
-    expect(flatOf(statedSpec(withNodeColor({}, value))).color).toBe(value)
+    expect(nodeColorPreset(statedSpec(withNodeColor({}, value)))).toBe(value)
   }
   expect(statedSpec(withNodeColor({}, 'auto'))).toEqual({})
   expect(statedSpec(withNodeColor({}, 'depth'))).toEqual({
@@ -79,10 +69,11 @@ test('every colour the menu offers reads back as itself', () => {
 test('node width and thickness each keep the other', () => {
   for (const { value: width } of NODE_WIDTH_PRESETS) {
     for (const { value: px } of THICKNESSES) {
-      const a = flatOf(withNodeThickness(withNodeWidth({}, width), px))
-      const b = flatOf(withNodeWidth(withNodeThickness({}, px), width))
-      for (const s of [a, b]) {
-        expect([s.nodeWidth, s.nodeThickness]).toEqual([width, px])
+      for (const s of [
+        withNodeStrokePx(withNodeWidth({}, width), px),
+        withNodeWidth(withNodeStrokePx({}, px), width),
+      ]) {
+        expect([nodeWidthPreset(s), nodeStrokePx(s)]).toEqual([width, px])
       }
     }
   }
@@ -95,34 +86,19 @@ test('node width and thickness each keep the other', () => {
   ).toEqual({})
 })
 
-test('the layout, the line ends and the facet read back as set', () => {
-  const s = withFacet(
-    withEnds(
-      withLayout(
-        {},
-        {
-          mode: 'ordered',
-          engine: 'stress',
-          quality: 0,
-          spread: 'open',
-          spacing: 2,
-          separation: 3,
-        },
-      ),
-      false,
-    ),
-    'sample',
-  )
-  expect(flatOf(s)).toEqual({
-    ...DEFAULTS,
+test('the layout and the facet state what was set', () => {
+  const layout = {
     mode: 'ordered',
     engine: 'stress',
     quality: 0,
-    bubbleSpread: 'open',
+    spread: 'open',
     spacing: 2,
-    componentSeparation: 3,
-    lineEnds: 'stop',
-    facet: 'sample',
+    separation: 3,
+  } as const
+  const s = withFacet(withLayout({ layout: { along: 'a' } }, layout), 'sample')
+  expect(statedSpec(s)).toEqual({
+    layout: { ...layout, along: 'a' },
+    facet: { field: 'sample' },
   })
   expect(withFacet(s, '').facet).toBeUndefined()
 })
@@ -147,7 +123,7 @@ test('a saved spec this build cannot read starts over from the defaults', () => 
   expect(readStored({ bubbles: { show: true } })).toEqual({
     bubbles: { show: true },
   })
-  expect(readStored({ showBubbles: true, format: 2 })).toEqual({})
+  expect(readStored({ nodeColour: 'depth', format: 2 })).toEqual({})
   expect(readStored({ bubbles: { show: 'yes' } })).toEqual({})
   for (const raw of [null, 'force', 3, []]) {
     expect(readStored(raw)).toEqual({})

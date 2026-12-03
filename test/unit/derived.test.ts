@@ -20,8 +20,7 @@ import {
   walkView,
 } from '../../src/derived'
 
-import type { Facet } from '../../src/settings'
-import type { Graph, WalkSpec } from '@jbrowse/bandage-core'
+import type { FacetSetting, Graph, WalkSpec } from '@jbrowse/bandage-core'
 
 test('memo recomputes only when a key changes identity', () => {
   let calls = 0
@@ -58,7 +57,7 @@ const WALKS = [
 function lifted(
   graph: Graph,
   walks: WalkSpec[],
-  facet: Facet = '',
+  facet: FacetSetting['field'] = '',
   tubeMap = false,
 ) {
   const drawn = { walks }
