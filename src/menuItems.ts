@@ -57,6 +57,7 @@ import type { ShownPart } from './settings'
 import type { Example } from './sources'
 import type {
   FoldStep,
+  GraphSpec,
   Graph,
   LayoutEngineKind,
   LayoutModeValue,
@@ -165,6 +166,31 @@ function transformItems(): MenuItem[] {
     : []
 }
 
+// The spec's tubes with the arrows on, the default, stated as nothing
+function withTubeArrows(s: GraphSpec, on: boolean): GraphSpec {
+  const { arrows: _replaced, ...tubes } = s.tubes ?? {}
+  const { tubes: _tubes, ...rest } = s
+  const next = on ? tubes : { ...tubes, arrows: { show: false } }
+  return Object.keys(next).length > 0 ? { ...rest, tubes: next } : rest
+}
+
+// A tube map's heads where a walk runs a node backwards
+function arrowItems(): MenuItem[] {
+  const on = spec().tubes?.arrows?.show !== false
+  return BOX_MODES.includes(drawnMode().value)
+    ? [
+        {
+          label: 'Arrows where a walk runs backwards',
+          checked: on,
+          onClick: () => {
+            updateSpec(s => withTubeArrows(s, !on))
+            applySettings('layout')
+          },
+        },
+      ]
+    : []
+}
+
 // The layouts the graph can take; force-directed comes once per engine
 export function layoutItems(): MenuItem[] {
   const graph = state.graph
@@ -195,6 +221,7 @@ export function layoutItems(): MenuItem[] {
           ],
     ),
     ...transformItems(),
+    ...arrowItems(),
     { divider: true },
     { label: 'Rerun layout', onClick: rerunLayout, disabled: !graph },
     { label: 'Layout settings…', onClick: showLayoutDialog },

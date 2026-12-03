@@ -231,3 +231,23 @@ test('a fold step folds a walk-file cut into threads, and Haplotypes still lists
   ).toBeVisible()
   expect(consoleErrors).toEqual([])
 })
+
+test('Layout › Arrows where a walk runs backwards is on by default under a tube map, and switched off is stated in the spec', async ({
+  page,
+}) => {
+  const file = 'ecoli_pggb_subgraph.gfa'
+  await openPage(page, gfa(file, { layout: { mode: 'tubemap' } }))
+  await waitForDrawing(page, /Tube map/)
+  const popup = await openMenu(page, 'Layout')
+  const arrows = popup.getByRole('menuitemcheckbox', {
+    name: 'Arrows where a walk runs backwards',
+  })
+  await expect(arrows).toHaveAttribute('aria-checked', 'true')
+  await arrows.click()
+  await expect(arrows).toHaveAttribute('aria-checked', 'false')
+  await expect
+    .poll(() => linkSpec(page).tubes)
+    .toEqual({ arrows: { show: false } })
+  await arrows.click()
+  await expect.poll(() => linkSpec(page).tubes).toBeUndefined()
+})
