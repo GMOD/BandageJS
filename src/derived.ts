@@ -3,7 +3,6 @@ import {
   RAMP_GRADIENT_CSS,
   bubbleHalos,
   graphBubbles,
-  computeReferenceRamp,
   deletionDrawing,
   deletionEdges,
   facetLifts,
@@ -13,7 +12,6 @@ import {
   liftedRowInks,
   nodeInk,
   pathLegend,
-  resolveColorScheme,
   tubeMapPicture,
   walkLabelsOf,
   walkLift,
@@ -22,6 +20,7 @@ import {
   walkRowsKey,
   walkRowsTree,
   placeRowGenes,
+  rampOver,
 } from '@jbrowse/bandage-core'
 import { abridgedWalks } from '@gmod/gfa-tabix'
 
@@ -29,23 +28,22 @@ import type { Region } from './jbrowse'
 import type { Facet } from './settings'
 import type {
   BubbleHalo,
-  ColorScheme,
   DeletionDrawing,
   Fold,
   GeneGaps,
   GeneModel,
   Graph,
   GraphNode,
+  GraphSpec,
   GraphTables,
   KeyEntry,
   LayoutResult,
   MinigraphBubble,
+  NodeInk,
   NodeSegment,
-  NodeWidth,
   RowGene,
   RowInk,
   StripFrame,
-  WalkLayer,
   WalkRows,
 } from '@jbrowse/bandage-core'
 import type { AbridgedWalk } from '@gmod/gfa-tabix'
@@ -99,7 +97,7 @@ export const graphFacts = memo((graph: Graph | undefined) => {
 })
 
 export const labelledLengths = memo((graph: Graph | undefined, on: boolean) =>
-  labelledNodeLengths(graph, on),
+  labelledNodeLengths(graph, { lengths: { show: on } }),
 )
 
 // The bubbles of the graph on screen, `span` the one it was popped out of
@@ -110,13 +108,17 @@ export const bubblesOf = memo(
 
 // how wide each node is drawn, a node inside a run of folded sites as wide
 // as the run's one stroke
+const NO_INK: NodeInk = { halfWidthPx: () => 0, maxHalfWidthPx: 0 }
+
 export const inkOf = memo(
   (
     graph: Graph | undefined,
-    width: NodeWidth,
-    thickness: number,
+    spec: GraphSpec,
     through: Fold['through'] | undefined,
-  ) => nodeInk(graph, graphFacts(graph).nodeById, thickness, width, 0, through),
+  ) =>
+    graph
+      ? nodeInk(graph, graphFacts(graph).nodeById, spec, 0, through)
+      : NO_INK,
 )
 // the rows the walk rows layout draws for the graph and window
 export const rowsOf = memo(
@@ -244,6 +246,20 @@ export const drawnHalos = memo(
         ).filter(h => !h.nodeIds.every(id => fold.within.has(id))),
 )
 
+// The reference interval a spec colours nodes along, where it colours them by
+// position: what the walk strip's bars and the key's ramp span
+export function positionRamp(spec: GraphSpec, graph: Graph | undefined) {
+  const color = spec.nodes?.encoding?.color
+  const start = color?.scale?.domainMin
+  const end = color?.scale?.domainMax
+  return graph &&
+    color?.field === 'position' &&
+    start !== undefined &&
+    end !== undefined
+    ? rampOver(graph, { start, end })
+    : undefined
+}
+
 // A graph that isn't open yet draws no deletions, so the drawing reads the
 // same way as one with none.
 const NO_DELETIONS: DeletionDrawing = {
@@ -263,7 +279,7 @@ export const drawnExtras = memo(
     showBubbles: boolean,
     span: MinigraphBubble | undefined,
     showDeletionEdges: boolean,
-    scheme: ColorScheme,
+    spec: GraphSpec,
     region: Region | undefined,
     showGenes: boolean,
     genes: GeneModel[] | undefined,
@@ -277,7 +293,6 @@ export const drawnExtras = memo(
       ? deletionDrawing(graph, onNodes ? f.allDeletions : [], showDeletionEdges)
       : NO_DELETIONS
     const bars = m === 'walkrows' ? rowsOf(graph, region) : undefined
-    const resolved = resolveColorScheme(scheme, graph)
     return {
       halos:
         showBubbles && onNodes && graph && positions
@@ -293,10 +308,7 @@ export const drawnExtras = memo(
       rowLabels: walkRowLabels(bars, layout),
       deletions: drawing.shown,
       drawing,
-      ramp:
-        resolved === 'reference-position' && graph && !tubeMap
-          ? computeReferenceRamp(graph, region)
-          : undefined,
+      ramp: tubeMap ? undefined : positionRamp(spec, graph),
       picture: tubeMap ? tubeMapPicture(tubeMap) : undefined,
     }
   },
@@ -309,23 +321,20 @@ export const drawnExtras = memo(
 export const walkView = memo(
   (
     graph: Graph | undefined,
-    layers: WalkLayer[],
-    region: Region | undefined,
+    resolved: GraphSpec,
+    drawn: GraphSpec,
     tubeMap: boolean,
     facet: Facet,
   ) => {
-    if (!graph || layers.length === 0 || tubeMap) {
+    if (!graph || !drawn.walks?.length || tubeMap) {
       return { lift: undefined, panels: undefined }
     }
-    const ramp = layers.some(l => l.color?.field === 'reference')
-      ? computeReferenceRamp(graph, region)
-      : undefined
-    const lift = walkLift(graph, layers, ramp)
+    const lift = walkLift(graph, resolved)
     return {
       lift,
       panels:
         facet && lift && lift.walks.length > 1
-          ? facetLifts(graph, lift, layers, ramp)
+          ? facetLifts(graph, lift, drawn)
           : undefined,
     }
   },

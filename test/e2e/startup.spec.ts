@@ -27,7 +27,7 @@ test('a link naming a hub that is no url still opens its graph', async ({
 }) => {
   await openPage(
     page,
-    gfa('assembly_graph.gfa', { genes: { data: { hub: 'http://' } } }),
+    gfa('assembly_graph.gfa', { genes: { data: { hubs: ['http://'] } } }),
   )
   await waitForDrawing(page, '64 nodes')
 })

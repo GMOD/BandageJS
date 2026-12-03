@@ -3,6 +3,7 @@ import {
   abgrHex,
   loadGraph,
   passBars,
+  resolveGraphSpec,
   serializeEl,
   walkStripFrame,
 } from '@jbrowse/bandage-core'
@@ -18,6 +19,9 @@ import {
   tooLargeText,
   walkView,
 } from '../../src/derived'
+
+import type { Facet } from '../../src/settings'
+import type { Graph, WalkSpec } from '@jbrowse/bandage-core'
 
 test('memo recomputes only when a key changes identity', () => {
   let calls = 0
@@ -49,23 +53,39 @@ const WALKS = [
   'W\talt\t1\tchr\t0\t13\t>v1>a1>v3',
 ].join('\n')
 
+// The walks lifted, as the page lifts them: the drawn spec states them and
+// core resolves their colours across the list
+function lifted(
+  graph: Graph,
+  walks: WalkSpec[],
+  facet: Facet = '',
+  tubeMap = false,
+) {
+  const drawn = { walks }
+  return walkView(
+    graph,
+    resolveGraphSpec(drawn, graph).spec ?? drawn,
+    drawn,
+    tubeMap,
+    facet,
+  )
+}
+
 test('walkView lifts walks as lanes, and side by side a lift of each alone', () => {
   const graph = loadGraph(WALKS, 'walks', { referencePath: 'ref' })
-  const layers = [{ walk: 'ref#0#chr' }, { walk: 'alt#1#chr' }]
-  const lanes = walkView(graph, layers, undefined, false, '')
+  const layers = [{ name: 'ref#0#chr' }, { name: 'alt#1#chr' }]
+  const lanes = lifted(graph, layers)
   expect(lanes.lift!.walks.map(w => w.encoding.field)).toEqual(['walk', 'walk'])
   expect(lanes.panels).toBeUndefined()
-  const facets = walkView(graph, layers, undefined, false, 'walk')
+  const facets = lifted(graph, layers, 'walk')
   expect(
     facets.panels!.map(p => [p.walks[0]!.name, p.walks[0]!.encoding]),
   ).toEqual([
     ['ref#0#chr', { field: 'progress', scheme: 'red' }],
     ['alt#1#chr', { field: 'progress', scheme: 'red' }],
   ])
-  expect(
-    walkView(graph, [{ walk: 'alt#1#chr' }], undefined, false, 'walk').panels,
-  ).toBeUndefined()
-  expect(walkView(graph, layers, undefined, true, 'walk')).toEqual({
+  expect(lifted(graph, [{ name: 'alt#1#chr' }], 'walk').panels).toBeUndefined()
+  expect(lifted(graph, layers, 'walk', true)).toEqual({
     lift: undefined,
     panels: undefined,
   })
@@ -104,13 +124,9 @@ const barFills = (key: ReturnType<typeof stripKey>) =>
 
 test("a walk lifted by pass paints its strip row in its passes' colours, and loses its pass bar under the strip", () => {
   const graph = loadGraph(REPEAT, 'repeat')
-  const view = walkView(
-    graph,
-    [{ walk: 'hap#1#ctg', color: { field: 'pass' } }],
-    undefined,
-    false,
-    '',
-  )
+  const view = lifted(graph, [
+    { name: 'hap#1#ctg', encoding: { color: { field: 'pass' } } },
+  ])
   const drawn = view.lift!.walks[0]!.walkPasses!
   const passColors = drawn.passes.map(pass => abgrHex(pass.ink))
   expect(passColors).toHaveLength(2)
@@ -165,13 +181,9 @@ test('a strip of rows too close for the grey on-path strip keys none', () => {
   const frame = walkStripFrame(bars, { width: 800 })
   const dense = { ...frame, rowPx: 8, barPx: 5 }
   const inks = rowInksOf(
-    walkView(
-      graph,
-      [{ walk: 'hap#1#ctg', color: { field: 'progress' } }],
-      undefined,
-      false,
-      '',
-    ),
+    lifted(graph, [
+      { name: 'hap#1#ctg', encoding: { color: { field: 'progress' } } },
+    ]),
   )
   const strips = (f: typeof frame) =>
     serializeEl(stripTree(bars, f, undefined, undefined, inks))

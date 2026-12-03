@@ -106,7 +106,7 @@ function referenceData(): GeneData | undefined {
       )
     : {}
   const data: GeneData = {
-    ...(hubs[0] ? { hub: hubs[0] } : {}),
+    ...(hubs.length ? { hubs } : {}),
     ...(chosen ? { assembly: chosen.assembly.name } : {}),
     ...(Object.keys(contigs).length ? { contigs } : {}),
   }
@@ -572,9 +572,9 @@ function openLinked(linked: GraphSpec) {
   askedAlong = drawn.layout?.along ?? ''
   nodeLimit = data?.limits?.nodes ?? NODE_LIMIT
   linkHubs(
-    [genes?.hub ?? []]
-      .flat()
-      .flatMap(url => URL.parse(url, location.href)?.href ?? []),
+    (genes?.hubs ?? []).flatMap(
+      url => URL.parse(url, location.href)?.href ?? [],
+    ),
   )
   const declare = declarationOf(genes)
   const gbz = data && gbzOfData(data)

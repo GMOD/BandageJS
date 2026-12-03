@@ -27,7 +27,7 @@ import {
   passLabelCandidates,
   padded,
   pathLegend,
-  resolveColorScheme,
+  graphPaint,
   serializeEl,
   skipAt,
   tooSmallText,
@@ -65,7 +65,6 @@ import {
   referenceWindow,
   targetOf,
 } from './reference'
-import { linkWidthOf } from './settings'
 import { expandWalks } from './sources'
 import {
   abridged as abridgedWalks,
@@ -77,8 +76,8 @@ import {
   keyMovesFit,
   layoutFit,
   pixelRows,
+  resolved,
   settings,
-  smallSites,
   state,
   stripRows,
   tube,
@@ -102,7 +101,6 @@ import type {
   WalkRows,
 } from '@jbrowse/bandage-core'
 
-const CONNECTOR_THICKNESS = 2
 const HOVER_BRIGHTEN = 1.4
 const SELECT_BRIGHTEN = 1.6
 const REBUILD_DEBOUNCE_MS = 150
@@ -427,6 +425,7 @@ const facetKeyOf = memo(
       graphKey(graph, layout, {
         region: state.region,
         referenceName: referenceName() ?? referenceAssembly(),
+        spec: resolved(),
         panels,
         walkLabel: name => facts().walkLabels.get(name) ?? name,
         marks: drawnMarks(facets.map(f => f.batch)),
@@ -479,19 +478,12 @@ function buildOptions(
     ...layoutGeometryInputs(layout, d.drawing, { drawsRows: !!d.bars }),
     graph,
     nodeById: facts().nodeById,
-    colorScheme: resolveColorScheme(settings.colorScheme, graph),
-    contigThickness: settings.nodeThickness,
-    connectorThickness: CONNECTOR_THICKNESS,
+    spec: resolved(),
     drawPaths: paths,
-    nodeWidth: settings.nodeWidth,
-    edgeWidth: linkWidthOf(settings),
     highlight,
     axis: axis(),
     viewportBounds,
-    referenceRamp: d.ramp,
     version: state.positionsVersion,
-    smallSites: smallSites(),
-    lineEnds: settings.lineEnds,
   }
 }
 
@@ -538,12 +530,7 @@ export function drawnFold() {
 // how wide the drawing on the canvas draws each node, which the hit test
 // and every mark round a node reach
 export function drawnInk() {
-  return inkOf(
-    state.graph,
-    settings.nodeWidth,
-    settings.nodeThickness,
-    drawnFold()?.through,
-  )
+  return inkOf(state.graph, resolved(), drawnFold()?.through)
 }
 
 function uploadPane(batch: Batch) {
@@ -887,13 +874,9 @@ function legendsOf(
         key: graphKey(graph, layout, {
           region: state.region,
           referenceName: referenceName() ?? referenceAssembly(),
-          referenceRamp: d.ramp,
+          spec: resolved(),
           lift,
           walkLabel: name => f.walkLabels.get(name) ?? name,
-          nodeWidth: settings.nodeWidth,
-          edgeWidth: linkWidthOf(settings),
-          contigThickness: settings.nodeThickness,
-          connectorThickness: CONNECTOR_THICKNESS,
           drawsNodes: !d.bars && !layout.tubeMap,
           marks: drawnMarks([batch], keyView()),
           genePins: d.genePins,
@@ -996,6 +979,7 @@ function drawOverlays() {
   const back = state.stack.at(-1)
   const backLabel = back && `◀ Back to ${back.graph.name}`
   const ink = drawnInk()
+  const thickness = graph ? graphPaint(resolved(), graph).thickness : 0
   const halos = drawnHalos(
     d.halos,
     graph,
@@ -1014,7 +998,7 @@ function drawOverlays() {
     axisScale: axis(),
     translateX: state.translateX,
     translateY: state.translateY,
-    contigThickness: settings.nodeThickness,
+    contigThickness: thickness,
     legendSize: state.legendSize,
     drawnRowLabels: d.rowLabels,
     bubbleHalos: halos,
@@ -1050,7 +1034,7 @@ function drawOverlays() {
     scaleY,
     translateX: state.translateX,
     translateY: state.translateY,
-    contigThickness: settings.nodeThickness,
+    contigThickness: thickness,
     halos,
     genePins: d.genePins,
     halfWidthPx: ink.halfWidthPx,

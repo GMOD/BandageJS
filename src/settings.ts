@@ -1,10 +1,9 @@
 import {
-  COLOR_SCHEMES,
   FACET_FIELDS,
   GRAPH_DEFAULTS,
+  LINK_WIDTH_PRESETS,
   NODE_COLOR_PRESETS,
   NODE_PX,
-  NODE_WIDTHS,
   NODE_WIDTH_PRESETS,
   presetOf,
   readGraphSpec,
@@ -14,21 +13,21 @@ import {
 
 import type {
   BubbleSpread,
-  ColorScheme,
   FacetSetting,
   GraphSpec,
   LayoutSpec,
   LayoutEngineKind,
   LayoutModeValue,
   LineEnds,
-  NodeWidth,
 } from '@jbrowse/bandage-core'
 
-// The spec as the drawing reads it until core draws from the resolved spec
+// The stated spec as the menus and dialogs read it: the preset each channel
+// is, where it is one, and each switch with its default filled
 export interface Settings {
   mode: LayoutModeValue
-  colorScheme: ColorScheme
-  nodeWidth: NodeWidth
+  // the node colour's and width's presets, '' for a channel no preset states
+  color: string
+  nodeWidth: string
   engine: LayoutEngineKind
   quality: number
   bubbleSpread: BubbleSpread
@@ -48,10 +47,6 @@ export interface Settings {
 }
 
 export type Facet = FacetSetting['field']
-
-// links share the nodes' scale where nodes are drawn by walks
-export const linkWidthOf = ({ nodeWidth }: Pick<Settings, 'nodeWidth'>) =>
-  nodeWidth === 'walks' ? ('walks' as const) : ('uniform' as const)
 
 export const SPACINGS = [
   { value: 0.5, label: 'Compact' },
@@ -73,20 +68,6 @@ export const THICKNESSES = [
   { value: 16, label: 'Very thick' },
 ]
 
-const SCHEME_OF_PRESET = new Map<string, ColorScheme>([
-  ['length', 'node-length'],
-  ['rank', 'stable-rank'],
-  ['position', 'reference-position'],
-])
-
-function colorSchemeOf(preset: string | undefined) {
-  const name = SCHEME_OF_PRESET.get(preset ?? '') ?? preset
-  return COLOR_SCHEMES.find(s => s.value === name)?.value ?? 'auto'
-}
-
-const nodeWidthOf = (preset: string | undefined) =>
-  NODE_WIDTHS.find(w => w.value === preset)?.value ?? 'walks'
-
 const facetOf = (field: string | undefined) =>
   FACET_FIELDS.find(f => f.value === field)?.value ?? ''
 
@@ -98,10 +79,9 @@ export function flatOf(spec: GraphSpec): Settings {
   const width = full.nodes?.encoding?.strokeWidth
   return {
     mode: layout?.mode ?? LAYOUT.mode,
-    colorScheme: colorSchemeOf(
-      presetOf(NODE_COLOR_PRESETS, full.nodes?.encoding?.color)?.value,
-    ),
-    nodeWidth: nodeWidthOf(presetOf(NODE_WIDTH_PRESETS, width)?.value),
+    color:
+      presetOf(NODE_COLOR_PRESETS, spec.nodes?.encoding?.color)?.value ?? '',
+    nodeWidth: presetOf(NODE_WIDTH_PRESETS, width)?.value ?? '',
     engine: layout?.engine ?? LAYOUT.engine,
     quality: layout?.quality ?? LAYOUT.quality,
     bubbleSpread: layout?.spread ?? LAYOUT.spread,
@@ -168,14 +148,13 @@ export const withFacet: Change<Facet> = (s, field) => ({
   facet: field ? { field } : undefined,
 })
 
-export const withNodeColor: Change<ColorScheme> = (s, scheme) => ({
+export const withNodeColor: Change<string> = (s, preset) => ({
   ...s,
   nodes: {
     ...s.nodes,
     encoding: {
       ...s.nodes?.encoding,
-      color: NODE_COLOR_PRESETS.find(p => colorSchemeOf(p.value) === scheme)
-        ?.channel,
+      color: NODE_COLOR_PRESETS.find(p => p.value === preset)?.channel,
     },
   },
 })
@@ -204,13 +183,31 @@ const withNodeWidthChannel = (
   nodes: { ...s.nodes, encoding: { ...s.nodes?.encoding, strokeWidth } },
 })
 
-export const withNodeWidth: Change<NodeWidth> = (s, width) =>
-  withNodeWidthChannel(
-    s,
-    sized(
-      NODE_WIDTH_PRESETS.find(p => p.value === width)?.channel,
-      flatOf(s).nodeThickness,
+// Links follow nodes drawn one width, as they did before link width was its
+// own channel
+const withUniformLinks = (s: GraphSpec, uniform: boolean): GraphSpec => ({
+  ...s,
+  links: {
+    ...s.links,
+    encoding: {
+      ...s.links?.encoding,
+      strokeWidth: uniform
+        ? LINK_WIDTH_PRESETS.find(p => p.value === 'uniform')?.channel
+        : undefined,
+    },
+  },
+})
+
+export const withNodeWidth: Change<string> = (s, width) =>
+  withUniformLinks(
+    withNodeWidthChannel(
+      s,
+      sized(
+        NODE_WIDTH_PRESETS.find(p => p.value === width)?.channel,
+        flatOf(s).nodeThickness,
+      ),
     ),
+    width === 'uniform',
   )
 
 export const withNodeThickness: Change<number> = (s, px) =>

@@ -1,4 +1,9 @@
-import { COLOR_SCHEMES, NODE_WIDTHS, statedSpec } from '@jbrowse/bandage-core'
+import {
+  LINK_PX,
+  NODE_COLOR_PRESETS,
+  NODE_WIDTH_PRESETS,
+  statedSpec,
+} from '@jbrowse/bandage-core'
 import { expect, test } from '@playwright/test'
 
 import {
@@ -22,7 +27,7 @@ import type { GraphSpec } from '@jbrowse/bandage-core'
 test('the defaults are what the page drew before the spec', () => {
   expect(DEFAULTS).toEqual({
     mode: 'force',
-    colorScheme: 'auto',
+    color: 'auto',
     nodeWidth: 'walks',
     engine: 'fmmm',
     quality: 2,
@@ -61,9 +66,9 @@ test('each switch states only itself, and back off states nothing', () => {
   }
 })
 
-test('every colour scheme the menu offers reads back as itself', () => {
-  for (const { value } of COLOR_SCHEMES) {
-    expect(flatOf(statedSpec(withNodeColor({}, value))).colorScheme).toBe(value)
+test('every colour the menu offers reads back as itself', () => {
+  for (const { value } of NODE_COLOR_PRESETS) {
+    expect(flatOf(statedSpec(withNodeColor({}, value))).color).toBe(value)
   }
   expect(statedSpec(withNodeColor({}, 'auto'))).toEqual({})
   expect(statedSpec(withNodeColor({}, 'depth'))).toEqual({
@@ -72,7 +77,7 @@ test('every colour scheme the menu offers reads back as itself', () => {
 })
 
 test('node width and thickness each keep the other', () => {
-  for (const { value: width } of NODE_WIDTHS) {
+  for (const { value: width } of NODE_WIDTH_PRESETS) {
     for (const { value: px } of THICKNESSES) {
       const a = flatOf(withNodeThickness(withNodeWidth({}, width), px))
       const b = flatOf(withNodeWidth(withNodeThickness({}, px), width))
@@ -83,7 +88,11 @@ test('node width and thickness each keep the other', () => {
   }
   expect(statedSpec(withNodeWidth({}, 'uniform'))).toEqual({
     nodes: { encoding: { strokeWidth: { value: 6 } } },
+    links: { encoding: { strokeWidth: { value: LINK_PX } } },
   })
+  expect(
+    statedSpec(withNodeWidth(withNodeWidth({}, 'uniform'), 'walks')),
+  ).toEqual({})
 })
 
 test('the layout, the line ends and the facet read back as set', () => {
@@ -125,7 +134,7 @@ test('a visit keeps the settings, not the graph on screen', () => {
       walks: [{ name: 'GRCh38#0#chr6' }],
       layout: { mode: 'ordered', along: 'GRCh38#0#chr6' },
       rows: { show: true, kept: ['HG00097'] },
-      genes: { show: false, data: { hub: 'https://example.org/hub.json' } },
+      genes: { show: false, data: { hubs: ['https://example.org/hub.json'] } },
     }),
   ).toEqual({
     layout: { mode: 'ordered' },

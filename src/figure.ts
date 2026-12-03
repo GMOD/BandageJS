@@ -1,21 +1,30 @@
 import { figureSvg } from '@jbrowse/bandage-core'
 
+import type { GraphSpec } from '@jbrowse/bandage-core'
+
 import { referenceName } from './reference'
-import { linkWidthOf } from './settings'
 import {
   current,
+  drawSpec,
   settings,
-  smallSites,
   state,
   stripGenes,
   stripRows,
 } from './state'
 
-// the column count only a panel per walk takes
-function facetInput() {
-  return settings.facet === 'walk' && settings.facetColumns
-    ? { field: settings.facet, columns: settings.facetColumns }
-    : settings.facet
+// The spec the figure draws: the drawing's, at the pane's size, naming the
+// reference as the key on screen does, and fitted to a popped bubble's own
+// extent as it is on screen
+function figureSpec(): GraphSpec {
+  const s = drawSpec()
+  const name = referenceName()
+  return {
+    ...s,
+    width: state.width,
+    height: state.height,
+    ...(name ? { labels: { ...s.labels, reference: { value: name } } } : {}),
+    ...(state.stack.length > 0 ? { frame: 'drawing' } : {}),
+  }
 }
 
 // why Export SVG can't draw the current layout, if it can't
@@ -35,21 +44,7 @@ export function exportSvg() {
   const d = current()
   const strip = stripRows()
   const svg = figureSvg(graph, layout, {
-    width: state.width,
-    height: state.height,
-    walks: state.walkLayers,
-    facet: facetInput(),
-    colorScheme: settings.colorScheme,
-    nodeWidth: settings.nodeWidth,
-    edgeWidth: linkWidthOf(settings),
-    contigThickness: settings.nodeThickness,
-    referenceName: referenceName(),
-    showDeletionEdges: settings.showDeletionEdges,
-    smallSites: smallSites(),
-    lineEnds: settings.lineEnds,
-    region: state.region,
-    // a popped bubble is drawn to its own extent, as it is on screen
-    fitToDrawing: state.stack.length > 0,
+    spec: figureSpec(),
     genes: settings.showGenes ? state.genes : undefined,
     walkRows: d.bars,
     rowGenes: d.rowGenes,

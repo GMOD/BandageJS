@@ -4,8 +4,11 @@ import {
   fitBesideKey,
   layoutModeByValue,
   pathColorsLegible,
+  resolveGraphSpec,
   statedSpec,
+  walkSpecOf,
   walkStripApplies,
+  withDefaults,
 } from '@jbrowse/bandage-core'
 
 import {
@@ -13,10 +16,12 @@ import {
   bubblesOf,
   drawnExtras,
   graphFacts,
+  memo,
   rowGenesOf,
   rowsOf,
   walkView,
 } from './derived'
+import { coreRegion } from './region'
 import { flatOf, loadSpec, saveSpec } from './settings'
 
 import type { GbzSource } from './gbz'
@@ -33,7 +38,6 @@ import type {
   LayoutModeValue,
   LayoutResult,
   MinigraphBubble,
-  SmallSites,
   WalkLayer,
   WalkRows,
 } from '@jbrowse/bandage-core'
@@ -196,6 +200,47 @@ export const pixelRows = () => state.layout?.pixelRows ?? false
 export const axis = () => axisScaleOf(state.scale, pixelRows())
 export const tube = () => state.layout?.tubeMap
 
+const drawSpecOf = memo(
+  (
+    s: GraphSpec,
+    mode: LayoutModeValue,
+    layers: WalkLayer[],
+    region: Region | undefined,
+    tubeMap: boolean,
+  ): GraphSpec => ({
+    ...s,
+    layout: { ...s.layout, mode },
+    walks:
+      layers.length && !tubeMap ? layers.map(l => walkSpecOf(l)) : undefined,
+    data: region ? { region: coreRegion(region) } : undefined,
+  }),
+)
+
+// The spec the drawing is drawn with: the stated settings in the layout the
+// graph is drawn in, with the walks lifted, which a tube map draws as tubes
+// instead, and the window cut
+export const drawSpec = () =>
+  drawSpecOf(
+    stated,
+    drawnMode().value,
+    state.walkLayers,
+    state.region,
+    !!state.layout?.tubeMap,
+  )
+
+const resolvedOf = memo((s: GraphSpec, graph: Graph | undefined) =>
+  graph
+    ? (resolveGraphSpec(s, graph).spec ?? withDefaults(s))
+    : withDefaults(s),
+)
+
+// The drawn spec as core resolves it on the graph on screen: every default
+// filled, each domain measured and each lifted walk's colour assigned
+export const resolved = () => resolvedOf(drawSpec(), state.graph)
+
+// What the graph on screen draws where the spec states nothing
+export const resolvedDefaults = () => resolvedOf({}, state.graph)
+
 export const current = () =>
   drawnExtras(
     state.graph,
@@ -205,7 +250,7 @@ export const current = () =>
     settings.showBubbles,
     state.stack.at(-1)?.bubble,
     settings.showDeletionEdges,
-    settings.colorScheme,
+    resolved(),
     state.region,
     settings.showGenes,
     state.genes,
@@ -214,16 +259,7 @@ export const current = () =>
 
 // The lifted walks, and a lift of each alone while they are side by side
 export const walks = () =>
-  walkView(
-    state.graph,
-    state.walkLayers,
-    state.region,
-    !!tube(),
-    settings.facet,
-  )
-
-export const smallSites = (): SmallSites =>
-  settings.showSmallSites ? 'nodes' : 'hidden'
+  walkView(state.graph, resolved(), drawSpec(), !!tube(), settings.facet)
 
 export const drawPaths = () =>
   (settings.drawPaths || !!tube()) &&

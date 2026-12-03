@@ -1,13 +1,12 @@
 import {
   createForceLayoutCache,
-  engineSettingsOf,
   layoutModeByValue,
 } from '@jbrowse/bandage-core'
 
 import { cancelLayout, isSuperseded, workerEngine } from './engine'
 import { done, fail, progress } from './feedback'
 import { takeAskedView } from './linkView'
-import { effectiveMode, layoutFit, settings, state } from './state'
+import { effectiveMode, layoutFit, spec, state } from './state'
 import { fitBesideKey, rebuild } from './view'
 
 import type { Work } from './feedback'
@@ -20,14 +19,7 @@ let layoutWork: Work | undefined
 function forceOf(graph: Graph) {
   return forceCache.layout(
     graph,
-    engineSettingsOf({
-      engine: settings.engine,
-      quality: settings.quality,
-      bubbleSpread: settings.bubbleSpread,
-      spacing: settings.spacing,
-      componentSeparation: settings.componentSeparation,
-      showDeletionEdges: settings.showDeletionEdges,
-    }),
+    { layout: spec().layout, deletions: spec().deletions },
     workerEngine,
     layoutFit(),
   )

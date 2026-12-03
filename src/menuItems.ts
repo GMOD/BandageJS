@@ -1,9 +1,9 @@
 import {
-  COLOR_SCHEMES,
   FACET_FIELDS,
   LAYOUT_MODES,
+  NODE_COLOR_PRESETS,
   pathColorsLegible,
-  resolveColorScheme,
+  presetOf,
 } from '@jbrowse/bandage-core'
 import { abridgedText } from '@gmod/gfa-tabix'
 
@@ -32,6 +32,7 @@ import {
   abridged as abridgedWalks,
   drawnMode,
   facts,
+  resolvedDefaults,
   settings,
   state,
   tube,
@@ -45,7 +46,6 @@ import type { MenuItem } from './menus'
 import type { Toggle } from './settings'
 import type { Example } from './sources'
 import type {
-  ColorScheme,
   Graph,
   LayoutEngineKind,
   LayoutModeValue,
@@ -118,35 +118,38 @@ export function layoutItems(): MenuItem[] {
   ]
 }
 
-const NEEDS_REFERENCE = new Set<ColorScheme>([
-  'reference-position',
-  'stable-rank',
-])
+const NEEDS_REFERENCE = new Set(['position', 'rank'])
 
-// A scheme's name with what it means for this graph: Auto says what it
-// resolves to, and the reference ramp names the assembly it runs along
-function schemeLabel(value: ColorScheme): string {
+// A preset's name with what it means for this graph: Auto says what the graph
+// resolves it to, the reference ramp names the assembly it runs along, and a
+// colour no preset states, as a link may, is custom
+function presetLabel(value: string): string {
   const assembly = referenceAssembly()
-  if (value === 'reference-position') {
-    return assembly ? `${assembly} position` : 'Reference position'
-  }
-  if (value === 'auto') {
-    return `Auto (${schemeLabel(resolveColorScheme('auto', state.graph))})`
-  }
-  return COLOR_SCHEMES.find(s => s.value === value)!.label
+  return value === 'position'
+    ? assembly
+      ? `${assembly} position`
+      : 'Reference position'
+    : value === 'auto'
+      ? `Auto (${presetLabel(
+          presetOf(
+            NODE_COLOR_PRESETS,
+            resolvedDefaults().nodes?.encoding?.color,
+          )?.value ?? '',
+        )})`
+      : (NODE_COLOR_PRESETS.find(p => p.value === value)?.label ?? 'Custom')
 }
 
-// Schemes that need reference coordinates are left out for a graph without
+// Colours that need reference coordinates are left out for a graph without
 function colourItems(): MenuItem[] {
   const referenced = !state.graph || !!state.graph.anchoredBy
-  return COLOR_SCHEMES.filter(
-    s => referenced || !NEEDS_REFERENCE.has(s.value),
-  ).map(s => ({
-    label: schemeLabel(s.value),
+  return NODE_COLOR_PRESETS.filter(
+    p => referenced || !NEEDS_REFERENCE.has(p.value),
+  ).map(p => ({
+    label: presetLabel(p.value),
     radio: true,
-    checked: s.value === settings.colorScheme,
+    checked: p.value === settings.color,
     onClick: () => {
-      updateSpec(spec => withNodeColor(spec, s.value))
+      updateSpec(spec => withNodeColor(spec, p.value))
       applySettings('geometry')
     },
   }))
@@ -160,7 +163,7 @@ export function viewItems(): MenuItem[] {
   const mode = drawnMode()
   return [
     {
-      label: `Colour: ${schemeLabel(settings.colorScheme)}`,
+      label: `Colour: ${presetLabel(settings.color)}`,
       submenu: colourItems,
     },
     { divider: true },

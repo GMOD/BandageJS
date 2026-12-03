@@ -10,6 +10,8 @@ import {
   layoutGeometryInputs,
   layoutModeByValue,
   loadGraph,
+  UNIFORM_COLOR,
+  resolveGraphSpec,
   walkLift,
 } from '@jbrowse/bandage-core'
 import { foldThreads } from '@jbrowse/bandage-core/threadFold'
@@ -17,7 +19,14 @@ import { expect, test } from '@playwright/test'
 
 import { legendsHtml, walkAt, walkRowsKeyHtml } from '../../src/overlays'
 
-import type { SmallSites, WalkLayer } from '@jbrowse/bandage-core'
+import type { Graph, GraphSpec, WalkSpec } from '@jbrowse/bandage-core'
+
+const resolvedOn = (spec: GraphSpec, graph: Graph) =>
+  resolveGraphSpec(spec, graph).spec ?? spec
+
+// the walks lifted alone, each in its own lane
+const liftOf = (graph: Graph, walks: WalkSpec[]) =>
+  walkLift(graph, resolvedOn({ walks }, graph))
 
 // the reference walks 0, 1, 2; `a` skips 1 and takes the arched link
 const SKIP = [
@@ -77,21 +86,32 @@ const REPEAT = [
 // fit's scale
 function legendAt(
   width: number,
-  walks: (string | WalkLayer)[] = [],
+  walks: (string | WalkSpec)[] = [],
   gfa = SKIP,
   reference = 'ref#0#chr',
-  smallSites: SmallSites = 'hidden',
+  smallSites = false,
   zoom = 1,
 ) {
   const graph = loadGraph(gfa, 'cut', { referencePath: reference })
   const layout = layoutModeByValue('ordered').run(graph, undefined)!
   const fit = fitTransform(drawingBounds(layout, {}), width, 300, false)!
-  const lift = walks.length
-    ? walkLift(
-        graph,
-        walks.map(walk => (typeof walk === 'string' ? { walk } : walk)),
-      )
-    : undefined
+  const lifted = walks.map(walk =>
+    typeof walk === 'string' ? { name: walk } : walk,
+  )
+  const spec = resolvedOn(
+    {
+      nodes: {
+        encoding: {
+          color: { value: UNIFORM_COLOR },
+          strokeWidth: { field: 'depth', scale: { type: 'sqrt' } },
+        },
+      },
+      sites: { small: { show: smallSites } },
+      ...(lifted.length ? { walks: lifted } : {}),
+    },
+    graph,
+  )
+  const lift = lifted.length ? walkLift(graph, spec) : undefined
   const batch = buildGeometry({
     ...layoutGeometryInputs(
       layout,
@@ -100,17 +120,13 @@ function legendAt(
     ),
     graph,
     nodeById: new Map(graph.nodes.map(n => [n.id, n])),
-    colorScheme: 'uniform',
-    contigThickness: 6,
-    connectorThickness: 2,
+    spec,
     drawPaths: false,
-    nodeWidth: 'depth',
     highlight: lift,
     axis: axisScaleOf(fit.scale * zoom, false),
-    smallSites,
   })
   return legendsHtml({
-    key: graphKey(graph, layout, { lift, marks: drawnMarks([batch]) }),
+    key: graphKey(graph, layout, { spec, lift, marks: drawnMarks([batch]) }),
     at: () => undefined,
     paths: [],
     walkBars: undefined,
@@ -131,7 +147,7 @@ test("the legend is bandage-core's graph key: each skip row only where its mark 
   const narrow = legendAt(150)
   expect(narrow).not.toMatch(/skips .+? sequence/)
   expect(narrow).not.toMatch(/not drawn/)
-  const asNodes = legendAt(150, [], SKIP, 'ref#0#chr', 'nodes')
+  const asNodes = legendAt(150, [], SKIP, 'ref#0#chr', true)
   expect(asNodes).toMatch(/skips .+? sequence/)
   expect(asNodes).not.toContain('short skip')
 })
@@ -163,13 +179,13 @@ test('a lifted walk beside a skip it does not take keys the faded arch', () => {
 // layout gives it; zoomed in ten times it comes to 12 px and is drawn
 test('no key line names the nodes the drawing folds as too small to draw', () => {
   expect(legendAt(1200, [], SNP, 'ref')).not.toContain('not drawn')
-  expect(legendAt(1200, [], SNP, 'ref', 'nodes')).not.toContain('not drawn')
+  expect(legendAt(1200, [], SNP, 'ref', true)).not.toContain('not drawn')
 })
 
 test("a walk lifted by pass keys its threads' heads with core's heads swatch", () => {
   const html = legendAt(
     1200,
-    [{ walk: 'alt#1#chr', color: { field: 'pass' } }],
+    [{ name: 'alt#1#chr', encoding: { color: { field: 'pass' } } }],
     REPEAT,
     'ref',
   )
@@ -198,12 +214,12 @@ test("a hovered node on a lifted walk reads as its stretch of the walk's contig,
   const graph = loadGraph(SNP, 'snp', { referencePath: 'ref#0#chr' })
   const nodeNamed = (name: string) =>
     graph.nodes.find(node => node.name === name)!
-  const alt = walkLift(graph, [{ walk: 'alt#1#chr' }])!.walks[0]!
+  const alt = liftOf(graph, [{ name: 'alt#1#chr' }])!.walks[0]!
   expect(walkAt(alt, nodeNamed('y'))).toBe('chr:1,001-1,001')
   expect(walkAt(alt, nodeNamed('x'))).toBe('not on this walk')
   const fold = foldThreads(graph, 50)
   const folded = fold.folded ? fold.graph : graph
-  const thread = walkLift(folded, [{ walk: folded.paths![0]!.name }])!.walks[0]!
+  const thread = liftOf(folded, [{ name: folded.paths![0]!.name }])!.walks[0]!
   expect(thread.members).toEqual(['ref#0#chr'])
   const on = folded.nodes.find(node => thread.nodeIds.has(node.id))!
   expect(walkAt(thread, on)).toBeUndefined()

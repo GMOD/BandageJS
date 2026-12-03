@@ -666,7 +666,7 @@ test('an accession finds a genome the hubs lack', async ({ page }) => {
     .click()
   await dialog.getByRole('button', { name: 'Use GCF_000005845.2' }).click()
   await expect(genes(page).filter({ hasText: 'ycbF' })).toHaveCount(1)
-  expect(linkSpec(page).genes?.data?.hub).toBe(K12_HUB)
+  expect(linkSpec(page).genes?.data?.hubs).toEqual([K12_HUB])
 })
 
 test('the region link opens the hub with its gene and graph tracks', async ({
