@@ -1,6 +1,6 @@
 import { axisScaleOf, screenToLayout } from '@jbrowse/bandage-core'
 
-import { formatView, parseView, replaceParams } from './address'
+import { formatView, writeBeside } from './address'
 import { notify } from './feedback'
 import { selectNode } from './find'
 import { axis, pixelRows, selectedNode, state } from './state'
@@ -16,11 +16,8 @@ const VIEW_DEBOUNCE_MS = 400
 
 let asked: { node?: string; view?: View } | undefined
 
-export function askView(params: URLSearchParams) {
-  asked = {
-    node: params.get('node') ?? undefined,
-    view: parseView(params.get('view')),
-  }
+export function askView(link: { node?: string; view?: View }) {
+  asked = link
 }
 
 function currentView(): View {
@@ -77,7 +74,7 @@ function writeView() {
   if (pendingView !== undefined) {
     writtenView = pendingView
     pendingView = undefined
-    replaceParams(['view'], writtenView ? [['view', writtenView]] : [])
+    writeBeside('view', writtenView)
   }
 }
 
@@ -88,7 +85,7 @@ onDraw(() => {
   const node = selectedNode()?.name ?? ''
   if (node !== writtenNode) {
     writtenNode = node
-    replaceParams(['node'], node ? [['node', node]] : [])
+    writeBeside('node', node)
   }
   const view = state.owner === 'user' ? formatView(currentView()) : ''
   if (view !== (pendingView ?? writtenView)) {

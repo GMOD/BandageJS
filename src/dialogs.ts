@@ -4,7 +4,8 @@ import { recentDetail } from './describe'
 import { fail } from './feedback'
 import { HPRC_WALKS, isWalksUrl, referenceSamplesAt } from './gbz'
 import { esc } from './overlays'
-import { gbzFromQuery } from './query'
+import { readAddress } from './address'
+import { gbzOfData } from './query'
 import { forget, pickFile, readHandle, recentList } from './recent'
 import { parseRegion } from './region'
 import { openFile, openGbz, openUrl } from './sources'
@@ -132,7 +133,7 @@ const SAMPLE_HAPLOTYPES =
 function showGbzDialog(preset?: Partial<GbzSource>) {
   const src: Partial<GbzSource> = preset ??
     state.source?.gbz ??
-    gbzFromQuery(new URLSearchParams(location.search)) ?? {
+    gbzOfData(readAddress(location.hash).spec?.data ?? {}) ?? {
       db: HPRC_WALKS,
       region: SAMPLE_REGION,
       haplotypes: SAMPLE_HAPLOTYPES.split(','),

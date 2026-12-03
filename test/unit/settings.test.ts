@@ -1,224 +1,143 @@
-import { LABEL_DEFAULTS } from '@jbrowse/bandage-core/graphLabels'
+import { COLOR_SCHEMES, NODE_WIDTHS, statedSpec } from '@jbrowse/bandage-core'
 import { expect, test } from '@playwright/test'
 
 import {
   DEFAULTS,
-  changedSettings,
-  readSettingsParams,
-  settingsParams,
-  upgraded,
-  validSettings,
+  TOGGLES,
+  THICKNESSES,
+  flatOf,
+  persisted,
+  readStored,
+  withEnds,
+  withFacet,
+  withLayout,
+  withNodeColor,
+  withNodeThickness,
+  withNodeWidth,
 } from '../../src/settings'
 
-test('validSettings keeps stored values that are choices this build offers', () => {
-  const saved = {
-    mode: 'walkrows',
-    colorScheme: 'reference-position',
-    nodeWidth: 'uniform',
+import type { Toggle } from '../../src/settings'
+import type { GraphSpec } from '@jbrowse/bandage-core'
+
+test('the defaults are what the page drew before the spec', () => {
+  expect(DEFAULTS).toEqual({
+    mode: 'force',
+    colorScheme: 'auto',
+    nodeWidth: 'walks',
+    engine: 'fmmm',
+    quality: 2,
+    bubbleSpread: 'auto',
+    showBubbles: false,
+    showDeletionEdges: true,
+    showSmallSites: false,
+    lineEnds: 'tip',
+    drawPaths: false,
+    showGenes: true,
+    nodeLengthLabels: true,
+    walkStrip: false,
+    facet: '',
+    facetColumns: 0,
+    spacing: 1,
+    componentSeparation: 1,
+    nodeThickness: 6,
+  })
+})
+
+test('each switch states only itself, and back off states nothing', () => {
+  const stated: [Toggle, GraphSpec][] = [
+    ['showBubbles', { bubbles: { show: true } }],
+    ['showDeletionEdges', { deletions: { show: false } }],
+    ['showSmallSites', { sites: { small: { show: true } } }],
+    ['drawPaths', { paths: { show: true } }],
+    ['showGenes', { genes: { show: false } }],
+    ['nodeLengthLabels', { labels: { lengths: { show: false } } }],
+    ['walkStrip', { rows: { show: true } }],
+  ]
+  for (const [key, expected] of stated) {
+    const flipped = statedSpec(TOGGLES[key]({}, !DEFAULTS[key]))
+    expect(flipped).toEqual(expected)
+    expect(flatOf(flipped)[key]).toBe(!DEFAULTS[key])
+    expect(statedSpec(TOGGLES[key](flipped, DEFAULTS[key]))).toEqual({})
+  }
+})
+
+test('every colour scheme the menu offers reads back as itself', () => {
+  for (const { value } of COLOR_SCHEMES) {
+    expect(flatOf(statedSpec(withNodeColor({}, value))).colorScheme).toBe(value)
+  }
+  expect(statedSpec(withNodeColor({}, 'auto'))).toEqual({})
+  expect(statedSpec(withNodeColor({}, 'depth'))).toEqual({
+    nodes: { encoding: { color: { field: 'depth' } } },
+  })
+})
+
+test('node width and thickness each keep the other', () => {
+  for (const { value: width } of NODE_WIDTHS) {
+    for (const { value: px } of THICKNESSES) {
+      const a = flatOf(withNodeThickness(withNodeWidth({}, width), px))
+      const b = flatOf(withNodeWidth(withNodeThickness({}, px), width))
+      for (const s of [a, b]) {
+        expect([s.nodeWidth, s.nodeThickness]).toEqual([width, px])
+      }
+    }
+  }
+  expect(statedSpec(withNodeWidth({}, 'uniform'))).toEqual({
+    nodes: { encoding: { strokeWidth: { value: 6 } } },
+  })
+})
+
+test('the layout, the line ends and the facet read back as set', () => {
+  const s = withFacet(
+    withEnds(
+      withLayout({}, {
+        mode: 'ordered',
+        engine: 'stress',
+        quality: 0,
+        spread: 'open',
+        spacing: 2,
+        separation: 3,
+      }),
+      false,
+    ),
+    'sample',
+  )
+  expect(flatOf(s)).toEqual({
+    ...DEFAULTS,
+    mode: 'ordered',
     engine: 'stress',
     quality: 0,
     bubbleSpread: 'open',
-    showBubbles: false,
-    showDeletionEdges: true,
-    showSmallSites: true,
+    spacing: 2,
+    componentSeparation: 3,
     lineEnds: 'stop',
-    drawPaths: true,
-    showGenes: false,
-    nodeLengthLabels: true,
-    walkStrip: true,
     facet: 'sample',
-    facetColumns: 2,
-    spacing: 2,
-    componentSeparation: 3,
-    nodeThickness: 10,
-  }
-  expect(validSettings(saved)).toEqual(saved)
+  })
+  expect(withFacet(s, '').facet).toBeUndefined()
 })
 
-test('validSettings replaces each unknown value with its default', () => {
+test('a visit keeps the settings, not the graph on screen', () => {
   expect(
-    validSettings({
-      mode: 'bogus',
-      colorScheme: 7,
-      nodeWidth: 'by-depth',
-      engine: 'ogdf',
-      quality: 9,
-      bubbleSpread: null,
-      showBubbles: 'yes',
-      drawPaths: true,
-      showGenes: 1,
-      facet: 'rows',
-      facetColumns: -2,
-      spacing: 3,
-      componentSeparation: '1',
-      nodeThickness: 0,
+    persisted({
+      data: { url: 'examples/a.gfa', format: { type: 'gfa' } },
+      walks: [{ name: 'GRCh38#0#chr6' }],
+      layout: { mode: 'ordered', along: 'GRCh38#0#chr6' },
+      rows: { show: true, kept: ['HG00097'] },
+      genes: { show: false, data: { hub: 'https://example.org/hub.json' } },
     }),
-  ).toEqual({ ...DEFAULTS, drawPaths: true })
+  ).toEqual({
+    layout: { mode: 'ordered' },
+    rows: { show: true },
+    genes: { show: false },
+  })
 })
 
-test('validSettings falls back to the defaults for anything but an object', () => {
-  for (const raw of [null, undefined, 'force', 3, []]) {
-    expect(validSettings(raw)).toEqual(DEFAULTS)
+test('a saved spec this build cannot read starts over from the defaults', () => {
+  expect(readStored({ bubbles: { show: true } })).toEqual({
+    bubbles: { show: true },
+  })
+  expect(readStored({ showBubbles: true, format: 2 })).toEqual({})
+  expect(readStored({ bubbles: { show: 'yes' } })).toEqual({})
+  for (const raw of [null, 'force', 3, []]) {
+    expect(readStored(raw)).toEqual({})
   }
-})
-
-test('only settings that differ from the defaults are saved', () => {
-  expect(changedSettings(DEFAULTS)).toEqual({})
-  expect(
-    changedSettings({ ...DEFAULTS, spacing: 2, showDeletionEdges: false }),
-  ).toEqual({ spacing: 2, showDeletionEdges: false })
-})
-
-test('a record saved before the format takes the defaults of its time', () => {
-  const nineKeys = {
-    mode: 'force',
-    colorScheme: 'auto',
-    nodeWidth: 'depth',
-    quality: 2,
-    bubbleSpread: 'auto',
-    showBubbles: true,
-    showDeletionEdges: false,
-    drawPaths: false,
-    showGenes: false,
-  }
-  expect(validSettings(upgraded(nineKeys))).toEqual({
-    ...DEFAULTS,
-    showGenes: false,
-  })
-})
-
-test('a record in the format keeps the bubbles it was saved with', () => {
-  expect(validSettings(upgraded({ format: 2, showBubbles: true }))).toEqual({
-    ...DEFAULTS,
-    showBubbles: true,
-  })
-})
-
-test('a record in the format keeps deletion edges off when saved off', () => {
-  expect(
-    validSettings(upgraded({ format: 2, showDeletionEdges: false })),
-  ).toEqual({ ...DEFAULTS, showDeletionEdges: false })
-})
-
-// The facet was stored as 'none' before it took core's vocabulary, where the
-// field panels split on is '' for none
-test('a facet saved as none reads as overlaid', () => {
-  expect(validSettings({ format: 2, facet: 'none' }).facet).toBe('')
-  expect(validSettings({ format: 2, facet: 'walk' }).facet).toBe('walk')
-})
-
-test('a link names the layout and whatever else differs from the defaults', () => {
-  expect(settingsParams(DEFAULTS)).toEqual([['layout', 'force']])
-  expect(
-    settingsParams({
-      ...DEFAULTS,
-      mode: 'ordered',
-      colorScheme: 'depth',
-      showBubbles: true,
-      walkStrip: true,
-      facet: 'walk',
-      facetColumns: 2,
-      spacing: 0.5,
-    }),
-  ).toEqual([
-    ['layout', 'ordered'],
-    ['color', 'depth'],
-    ['bubbles', '1'],
-    ['bars', '1'],
-    ['facet', 'walk'],
-    ['columns', '2'],
-    ['spacing', '0.5'],
-  ])
-})
-
-test('a link sets the settings it names and leaves the rest', () => {
-  const s = { ...DEFAULTS, nodeThickness: 10 }
-  readSettingsParams(
-    new URLSearchParams(
-      'layout=ordered&color=depth&genes=0&bars=true&columns=3&thickness=bogus&quality=4',
-    ),
-    s,
-  )
-  expect(s).toEqual({
-    ...DEFAULTS,
-    mode: 'ordered',
-    colorScheme: 'depth',
-    showGenes: false,
-    walkStrip: true,
-    facetColumns: 3,
-    nodeThickness: 10,
-    quality: 4,
-  })
-})
-
-test('every setting a link states comes back as it went', () => {
-  const s = {
-    ...DEFAULTS,
-    mode: 'walkrows' as const,
-    colorScheme: 'reference-position' as const,
-    nodeWidth: 'uniform' as const,
-    engine: 'stress' as const,
-    quality: 0,
-    bubbleSpread: 'open' as const,
-    showBubbles: false,
-    showDeletionEdges: false,
-    showSmallSites: true,
-    drawPaths: true,
-    showGenes: false,
-    walkStrip: true,
-    facet: 'sample' as const,
-    facetColumns: 2,
-    spacing: 2,
-    componentSeparation: 3,
-    nodeThickness: 10,
-  }
-  const back = { ...DEFAULTS }
-  readSettingsParams(new URLSearchParams(settingsParams(s)), back)
-  expect(back).toEqual(s)
-})
-
-test("node lengths follow core's label default, and a save or a link states only the other choice", () => {
-  const byDefault = LABEL_DEFAULTS.nodeLengths
-  expect(DEFAULTS.nodeLengthLabels).toBe(byDefault)
-  expect(settingsParams({ ...DEFAULTS, nodeLengthLabels: !byDefault })).toEqual(
-    [
-      ['layout', 'force'],
-      ['lengths', byDefault ? '0' : '1'],
-    ],
-  )
-  for (const on of [true, false]) {
-    const s = { ...DEFAULTS }
-    readSettingsParams(new URLSearchParams(`lengths=${on ? 1 : 0}`), s)
-    expect(s.nodeLengthLabels).toBe(on)
-  }
-})
-
-test('small sites are drawn only where a save or a link turns them on', () => {
-  expect(DEFAULTS.showSmallSites).toBe(false)
-  expect(settingsParams({ ...DEFAULTS, showSmallSites: true })).toEqual([
-    ['layout', 'force'],
-    ['smallsites', '1'],
-  ])
-  expect(changedSettings({ ...DEFAULTS, showSmallSites: true })).toEqual({
-    showSmallSites: true,
-  })
-  const s = { ...DEFAULTS }
-  readSettingsParams(new URLSearchParams('smallsites=1'), s)
-  expect(s.showSmallSites).toBe(true)
-})
-
-test('line ends end in a tip unless a save or a link stops them', () => {
-  expect(DEFAULTS.lineEnds).toBe('tip')
-  expect(settingsParams({ ...DEFAULTS, lineEnds: 'stop' })).toEqual([
-    ['layout', 'force'],
-    ['lineends', 'stop'],
-  ])
-  expect(changedSettings({ ...DEFAULTS, lineEnds: 'stop' })).toEqual({
-    lineEnds: 'stop',
-  })
-  const s = { ...DEFAULTS }
-  readSettingsParams(new URLSearchParams('lineends=stop'), s)
-  expect(s.lineEnds).toBe('stop')
-  readSettingsParams(new URLSearchParams('lineends=chevron'), s)
-  expect(s.lineEnds).toBe('stop')
 })

@@ -32,15 +32,22 @@ import {
   abridged as abridgedWalks,
   drawnMode,
   facts,
-  saveSettings,
   settings,
   state,
   tube,
+  updateSpec,
 } from './state'
+import {
+  TOGGLES,
+  withEnds,
+  withLayout,
+  withNodeColor,
+} from './settings'
 import { rebuild, scheduleDraw } from './view'
 import { liftWalks, setFacet, toggleWalk } from './walks'
 
 import type { MenuItem } from './menus'
+import type { Toggle } from './settings'
 import type { Example } from './sources'
 import type {
   ColorScheme,
@@ -51,14 +58,7 @@ import type {
 
 function toggle(
   label: string,
-  key:
-    | 'showBubbles'
-    | 'showDeletionEdges'
-    | 'showSmallSites'
-    | 'drawPaths'
-    | 'showGenes'
-    | 'nodeLengthLabels'
-    | 'walkStrip',
+  key: Toggle,
   disabled?: string,
   applied = () => {
     applySettings('geometry')
@@ -70,7 +70,7 @@ function toggle(
     disabled: disabled !== undefined,
     detail: disabled,
     onClick: () => {
-      settings[key] = !settings[key]
+      updateSpec(s => TOGGLES[key](s, !settings[key]))
       applied()
     },
   }
@@ -82,10 +82,7 @@ const ENGINE_NAMES: readonly (readonly [LayoutEngineKind, string])[] = [
 ]
 
 function chooseLayout(mode: LayoutModeValue, engine?: LayoutEngineKind) {
-  settings.mode = mode
-  if (engine) {
-    settings.engine = engine
-  }
+  updateSpec(s => withLayout(s, engine ? { mode, engine } : { mode }))
   state.modeOverride = undefined
   loadGenes()
   applySettings('layout')
@@ -154,7 +151,7 @@ function colourItems(): MenuItem[] {
     radio: true,
     checked: s.value === settings.colorScheme,
     onClick: () => {
-      settings.colorScheme = s.value
+      updateSpec(spec => withNodeColor(spec, s.value))
       applySettings('geometry')
     },
   }))
@@ -190,7 +187,6 @@ export function viewItems(): MenuItem[] {
               ? `Not drawn in the ${mode.label} layout`
               : noGenesReason(),
             () => {
-              saveSettings()
               loadGenes()
               scheduleDraw()
             },
@@ -205,7 +201,7 @@ export function viewItems(): MenuItem[] {
         ? undefined
         : `Not drawn in the ${mode.label} layout`,
       onClick: () => {
-        settings.lineEnds = settings.lineEnds === 'tip' ? 'stop' : 'tip'
+        updateSpec(s => withEnds(s, settings.lineEnds !== 'tip'))
         applySettings('geometry')
       },
     },
@@ -213,10 +209,7 @@ export function viewItems(): MenuItem[] {
       'Node lengths',
       'nodeLengthLabels',
       mode.drawsNodes ? undefined : `Not drawn in the ${mode.label} layout`,
-      () => {
-        saveSettings()
-        scheduleDraw()
-      },
+      scheduleDraw,
     ),
   ]
 }
@@ -341,7 +334,6 @@ export function haplotypeItems(): MenuItem[] {
               ? undefined
               : `Not drawn under the ${mode.label} layout`,
             () => {
-              saveSettings()
               if (!recut()) {
                 loadGenes()
                 rebuild()

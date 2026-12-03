@@ -4,6 +4,7 @@ import {
   fitBesideKey,
   layoutModeByValue,
   pathColorsLegible,
+  statedSpec,
   walkStripApplies,
 } from '@jbrowse/bandage-core'
 
@@ -16,13 +17,7 @@ import {
   rowsOf,
   walkView,
 } from './derived'
-import { replaceParams } from './address'
-import {
-  SETTING_PARAMS,
-  loadSettings,
-  saveSettings as save,
-  settingsParams,
-} from './settings'
+import { flatOf, loadSpec, saveSpec } from './settings'
 
 import type { GbzSource } from './gbz'
 import type { Region } from './jbrowse'
@@ -33,6 +28,7 @@ import type {
   GeneGaps,
   GeneModel,
   Graph,
+  GraphSpec,
   GraphTables,
   LayoutModeValue,
   LayoutResult,
@@ -42,12 +38,28 @@ import type {
   WalkRows,
 } from '@jbrowse/bandage-core'
 
-export const settings = loadSettings()
+let stated = loadSpec()
 
-// Keeps the settings for the next visit, and in the address for a link
-export function saveSettings() {
-  save(settings)
-  replaceParams(SETTING_PARAMS, settingsParams(settings))
+// what the spec states, only what differs from the defaults
+export const spec = () => stated
+
+export const settings = flatOf(stated)
+
+const specListeners: (() => void)[] = []
+
+export function onSpecChange(listener: () => void) {
+  specListeners.push(listener)
+}
+
+// Changes the spec, keeping it for the next visit and in the address for a
+// link
+export function updateSpec(change: (s: GraphSpec) => GraphSpec) {
+  stated = statedSpec(change(stated))
+  Object.assign(settings, flatOf(stated))
+  saveSpec(stated)
+  for (const listener of specListeners) {
+    listener()
+  }
 }
 
 // Where the graph on screen came from, so a reference change can re-read it

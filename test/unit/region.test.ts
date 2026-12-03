@@ -5,7 +5,7 @@ import {
 } from '@jbrowse/bandage-core'
 import { expect, test } from '@playwright/test'
 
-import { gbzFromQuery } from '../../src/query'
+import { gbzOfData } from '../../src/query'
 import {
   coreRegion,
   namesContig,
@@ -79,10 +79,12 @@ test('formatting and parsing round-trip', () => {
   }
 })
 
-test("a loc= link reaches bandage-core's cut as the window it names", () => {
-  const src = gbzFromQuery(
-    new URLSearchParams('gbz=hprc&loc=chr6:160,614,798-160,647,758'),
-  )!
+test("a link's region reaches bandage-core's cut as the window it names", () => {
+  const src = gbzOfData({
+    url: 'https://example.org/graph.gbz.db',
+    format: { type: 'gbz' },
+    region: 'chr6:160,614,798-160,647,758',
+  })!
   const region = parseRegion(src.region)
   expect(coreRegion(region)).toBe('chr6:160614797-160647758')
   expect(coreParseRegion(coreRegion(region))).toEqual(region)

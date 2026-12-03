@@ -1,6 +1,57 @@
 import { expect, test } from '@playwright/test'
 
-import { formatView, parseView } from '../../src/address'
+import {
+  formatView,
+  parseView,
+  readAddress,
+  retiredQuery,
+} from '../../src/address'
+
+const hashOf = (entries: Record<string, string>) =>
+  `#${new URLSearchParams(entries)}`
+
+test('an address reads its spec whole, with the view and node beside it', () => {
+  const spec = {
+    data: { url: 'examples/hprc_kiv2.gfa', format: { type: 'gfa' as const } },
+    layout: { mode: 'ordered' as const },
+    nodes: { encoding: { color: { field: 'depth' as const } } },
+  }
+  expect(
+    readAddress(
+      hashOf({ spec: JSON.stringify(spec), view: '1,2,3', node: 's12' }),
+    ),
+  ).toEqual({
+    spec,
+    view: { x: 1, y: 2, scale: 3 },
+    node: 's12',
+    problems: [],
+  })
+})
+
+test('an address without a spec asks nothing', () => {
+  expect(readAddress('')).toEqual({
+    spec: undefined,
+    view: undefined,
+    node: undefined,
+    problems: [],
+  })
+})
+
+test("a spec core refuses is not read, and each problem is named", () => {
+  const bad = readAddress(
+    hashOf({ spec: JSON.stringify({ colorScheme: 'depth' }) }),
+  )
+  expect(bad.spec).toBeUndefined()
+  expect(bad.problems.join(' ')).toContain('colorScheme')
+  expect(readAddress(hashOf({ spec: '{nope' })).problems).toEqual([
+    'spec: not JSON',
+  ])
+})
+
+test('a query string is the address of an older link', () => {
+  expect(retiredQuery('?gfa=examples/a.gfa&layout=force')).toBe(true)
+  expect(retiredQuery('')).toBe(false)
+})
 
 test('a view goes into a link short and comes back as it went', () => {
   const view = { x: 1234.56789, y: -0.000123456789, scale: 2.5 }

@@ -12,7 +12,7 @@ import {
   viewItems,
 } from './menuItems'
 import { menuBar } from './menus'
-import { loadExamples, openFromQuery } from './sources'
+import { loadExamples, openFromAddress } from './sources'
 import { ui } from './ui'
 import { onDraw } from './view'
 
@@ -30,4 +30,10 @@ onDraw(() => {
 })
 
 await loadExamples()
-openFromQuery(new URLSearchParams(location.search))
+openFromAddress(location.hash, location.search)
+
+// a link pasted into the address of an open page, which the page's own
+// rewrites of the address never fire
+addEventListener('hashchange', () => {
+  openFromAddress(location.hash, '')
+})

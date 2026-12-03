@@ -35,7 +35,7 @@ import {
   onBindingChange,
 } from './reference'
 import { genomeHubUrl, mergeOverlays } from './siteConfig'
-import { rememberSource, updateReferenceQuery } from './sources'
+import { rememberSource, writeLink } from './sources'
 import { settings, state } from './state'
 import { eventElement, ui } from './ui'
 import { scheduleDraw } from './view'
@@ -49,7 +49,7 @@ import type { Backbone } from '@jbrowse/bandage-core'
 const sampleOf = (b: Backbone) => (b.named ? b.prefixes[0] : undefined)
 
 function refresh() {
-  updateReferenceQuery()
+  writeLink()
   rememberSource()
   loadGenes()
   scheduleDraw()

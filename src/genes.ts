@@ -16,12 +16,13 @@ import {
   onBindingChange,
   referenceWindow,
 } from './reference'
+import { TOGGLES } from './settings'
 import {
   drawnMode,
-  saveSettings,
   settings,
   state,
   stripRowsWanted,
+  updateSpec,
 } from './state'
 import { scheduleDraw } from './view'
 
@@ -319,8 +320,7 @@ async function readGenes(file: File) {
     }
     state.genes = genes
     state.genesFrom = file.name
-    settings.showGenes = true
-    saveSettings()
+    updateSpec(s => TOGGLES.showGenes(s, true))
     scheduleDraw()
   } catch (e) {
     fail(e)

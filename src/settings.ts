@@ -1,79 +1,50 @@
 import {
-  BUBBLE_SPREADS,
   COLOR_SCHEMES,
   FACET_FIELDS,
-  LABEL_DEFAULTS,
-  LAYOUT_ENGINES,
-  LAYOUT_MODES,
-  LAYOUT_QUALITIES,
-  LINE_ENDS,
+  GRAPH_DEFAULTS,
+  NODE_COLOR_PRESETS,
+  NODE_PX,
   NODE_WIDTHS,
+  NODE_WIDTH_PRESETS,
+  presetOf,
+  readGraphSpec,
+  statedSpec,
+  withDefaults,
 } from '@jbrowse/bandage-core'
 
 import type {
   BubbleSpread,
   ColorScheme,
   FacetSetting,
+  GraphSpec,
+  LayoutSpec,
   LayoutEngineKind,
   LayoutModeValue,
   LineEnds,
   NodeWidth,
 } from '@jbrowse/bandage-core'
 
+// The spec as the drawing reads it until core draws from the resolved spec
 export interface Settings {
   mode: LayoutModeValue
   colorScheme: ColorScheme
   nodeWidth: NodeWidth
-  // which force engine draws the force-directed layout
   engine: LayoutEngineKind
   quality: number
   bubbleSpread: BubbleSpread
   showBubbles: boolean
   showDeletionEdges: boolean
-  // every node at any zoom, where off a site too small to see at the zoom is
-  // left out, counted in the key and drawn again on zooming in
   showSmallSites: boolean
-  // how a line ends whose sequence leads on outside the loaded region: in a
-  // small arrow tip, or it just stops
   lineEnds: LineEnds
   drawPaths: boolean
   showGenes: boolean
-  // each node's length written on it
   nodeLengthLabels: boolean
-  // walk rows in a strip under a layout that draws nodes, linked to it
   walkStrip: boolean
-  // lifted walks drawn side by side, a panel per walk or a row per sample,
-  // and how many go across by walk; 0 takes whichever count draws each panel
-  // largest
   facet: Facet
   facetColumns: number
-  // multiples of the force engine's link length and gap between components
   spacing: number
   componentSeparation: number
-  // a node's drawn width in px, before depth widens it
   nodeThickness: number
-}
-
-export const DEFAULTS: Settings = {
-  mode: 'force',
-  colorScheme: 'auto',
-  nodeWidth: 'walks',
-  engine: 'fmmm',
-  quality: 2,
-  bubbleSpread: 'auto',
-  showBubbles: false,
-  showDeletionEdges: true,
-  showSmallSites: false,
-  lineEnds: 'tip',
-  drawPaths: false,
-  showGenes: true,
-  nodeLengthLabels: LABEL_DEFAULTS.nodeLengths,
-  walkStrip: false,
-  facet: '',
-  facetColumns: 0,
-  spacing: 1,
-  componentSeparation: 1,
-  nodeThickness: 6,
 }
 
 export type Facet = FacetSetting['field']
@@ -102,7 +73,151 @@ export const THICKNESSES = [
   { value: 16, label: 'Very thick' },
 ]
 
-const KEY = 'bandagejs-settings'
+const SCHEME_OF_PRESET = new Map<string, ColorScheme>([
+  ['length', 'node-length'],
+  ['rank', 'stable-rank'],
+  ['position', 'reference-position'],
+])
+
+function colorSchemeOf(preset: string | undefined) {
+  const name = SCHEME_OF_PRESET.get(preset ?? '') ?? preset
+  return COLOR_SCHEMES.find(s => s.value === name)?.value ?? 'auto'
+}
+
+const nodeWidthOf = (preset: string | undefined) =>
+  NODE_WIDTHS.find(w => w.value === preset)?.value ?? 'walks'
+
+const facetOf = (field: string | undefined) =>
+  FACET_FIELDS.find(f => f.value === field)?.value ?? ''
+
+const { layout: LAYOUT } = GRAPH_DEFAULTS
+
+export function flatOf(spec: GraphSpec): Settings {
+  const full = withDefaults(spec)
+  const layout = full.layout
+  const width = full.nodes?.encoding?.strokeWidth
+  return {
+    mode: layout?.mode ?? LAYOUT.mode,
+    colorScheme: colorSchemeOf(
+      presetOf(NODE_COLOR_PRESETS, full.nodes?.encoding?.color)?.value,
+    ),
+    nodeWidth: nodeWidthOf(presetOf(NODE_WIDTH_PRESETS, width)?.value),
+    engine: layout?.engine ?? LAYOUT.engine,
+    quality: layout?.quality ?? LAYOUT.quality,
+    bubbleSpread: layout?.spread ?? LAYOUT.spread,
+    showBubbles: full.bubbles?.show ?? false,
+    showDeletionEdges: full.deletions?.show ?? true,
+    showSmallSites: full.sites?.small?.show ?? false,
+    lineEnds: full.ends?.show === false ? 'stop' : 'tip',
+    drawPaths: full.paths?.show ?? false,
+    showGenes: full.genes?.show ?? true,
+    nodeLengthLabels: full.labels?.lengths?.show ?? true,
+    walkStrip: full.rows?.show ?? false,
+    facet: facetOf(full.facet?.field),
+    facetColumns: full.facet?.columns ?? 0,
+    spacing: layout?.spacing ?? LAYOUT.spacing,
+    componentSeparation: layout?.separation ?? LAYOUT.separation,
+    nodeThickness: width?.value ?? width?.scale?.range?.at(-1) ?? NODE_PX,
+  }
+}
+
+export const DEFAULTS = flatOf({})
+
+export type Toggle =
+  | 'showBubbles'
+  | 'showDeletionEdges'
+  | 'showSmallSites'
+  | 'drawPaths'
+  | 'showGenes'
+  | 'nodeLengthLabels'
+  | 'walkStrip'
+
+type Change<V> = (s: GraphSpec, value: V) => GraphSpec
+
+export const TOGGLES: Record<Toggle, Change<boolean>> = {
+  showBubbles: (s, show) => ({ ...s, bubbles: { ...s.bubbles, show } }),
+  showDeletionEdges: (s, show) => ({
+    ...s,
+    deletions: { ...s.deletions, show },
+  }),
+  showSmallSites: (s, show) => ({
+    ...s,
+    sites: { ...s.sites, small: { ...s.sites?.small, show } },
+  }),
+  drawPaths: (s, show) => ({ ...s, paths: { ...s.paths, show } }),
+  showGenes: (s, show) => ({ ...s, genes: { ...s.genes, show } }),
+  nodeLengthLabels: (s, show) => ({
+    ...s,
+    labels: { ...s.labels, lengths: { ...s.labels?.lengths, show } },
+  }),
+  walkStrip: (s, show) => ({ ...s, rows: { ...s.rows, show } }),
+}
+
+export const withLayout: Change<LayoutSpec> = (s, layout) => ({
+  ...s,
+  layout: { ...s.layout, ...layout },
+})
+
+export const withEnds: Change<boolean> = (s, show) => ({
+  ...s,
+  ends: { ...s.ends, show },
+})
+
+export const withFacet: Change<Facet> = (s, field) => ({
+  ...s,
+  facet: field ? { field } : undefined,
+})
+
+export const withNodeColor: Change<ColorScheme> = (s, scheme) => ({
+  ...s,
+  nodes: {
+    ...s.nodes,
+    encoding: {
+      ...s.nodes?.encoding,
+      color: NODE_COLOR_PRESETS.find(p => colorSchemeOf(p.value) === scheme)
+        ?.channel,
+    },
+  },
+})
+
+const nodeWidthChannel = (s: GraphSpec) =>
+  withDefaults(s).nodes?.encoding?.strokeWidth
+
+const LEAST_PX = GRAPH_DEFAULTS.nodes.encoding.strokeWidth.scale.range[0]
+
+function sized(channel: NodeWidthChannel | undefined, px: number) {
+  return channel?.value !== undefined || !channel
+    ? { value: px }
+    : {
+        ...channel,
+        scale: { ...channel.scale, range: [LEAST_PX, px] },
+      }
+}
+
+type NodeWidthChannel = NonNullable<ReturnType<typeof nodeWidthChannel>>
+
+const withNodeWidthChannel = (
+  s: GraphSpec,
+  strokeWidth: NodeWidthChannel,
+): GraphSpec => ({
+  ...s,
+  nodes: { ...s.nodes, encoding: { ...s.nodes?.encoding, strokeWidth } },
+})
+
+export const withNodeWidth: Change<NodeWidth> = (s, width) =>
+  withNodeWidthChannel(
+    s,
+    sized(
+      NODE_WIDTH_PRESETS.find(p => p.value === width)?.channel,
+      flatOf(s).nodeThickness,
+    ),
+  )
+
+export const withNodeThickness: Change<number> = (s, px) =>
+  withNodeWidthChannel(s, sized(nodeWidthChannel(s), px))
+
+const KEY = 'bandagejs-spec'
+const RETIRED_KEY = 'bandagejs-settings'
 
 export function stored<T>(key: string, fallback: T) {
   try {
@@ -120,167 +235,29 @@ export function store(key: string, value: unknown) {
   } catch {}
 }
 
-interface Field<K extends keyof Settings = keyof Settings> {
-  key: K
-  // the setting's name in a link
-  param: string
-  read: (value: unknown) => Settings[K] | undefined
-  parse: (text: string) => unknown
+// What a visit keeps for the next: the spec less what belongs to the graph on
+// screen, its source, its lifted walks, the walk it is drawn along, the rows
+// it keeps and the hubs and assembly its genes are read from
+export function persisted({ data: _data, walks: _walks, ...spec }: GraphSpec) {
+  const { along: _along, ...layout } = spec.layout ?? {}
+  const { kept: _kept, ...rows } = spec.rows ?? {}
+  const { data: _genes, ...genes } = spec.genes ?? {}
+  return statedSpec({ ...spec, layout, rows, genes })
 }
 
-type KeysWith<V> = {
-  [K in keyof Settings]: Settings[K] extends V ? K : never
-}[keyof Settings]
-
-const choice = <K extends keyof Settings>(
-  key: K,
-  param: string,
-  choices: readonly { value: Settings[K] }[],
-): Field<K> => ({
-  key,
-  param,
-  read: value => choices.find(c => c.value === value)?.value,
-  parse: text => choices.find(c => String(c.value) === text)?.value,
-})
-
-const flag = (
-  key: KeysWith<boolean>,
-  param: string,
-): Field<KeysWith<boolean>> => ({
-  key,
-  param,
-  read: value => (typeof value === 'boolean' ? value : undefined),
-  parse: text =>
-    text === '1' || text === 'true'
-      ? true
-      : text === '0' || text === 'false'
-        ? false
-        : undefined,
-})
-
-const count = (
-  key: KeysWith<number>,
-  param: string,
-): Field<KeysWith<number>> => ({
-  key,
-  param,
-  read: value =>
-    typeof value === 'number' && Number.isInteger(value) && value >= 0
-      ? value
-      : undefined,
-  parse: text => Number(text),
-})
-
-// Every setting, with its choices where it has a fixed set
-const FIELDS: readonly Field[] = [
-  choice('mode', 'layout', LAYOUT_MODES),
-  choice('colorScheme', 'color', COLOR_SCHEMES),
-  choice('nodeWidth', 'width', NODE_WIDTHS),
-  choice('engine', 'engine', LAYOUT_ENGINES),
-  choice('quality', 'quality', LAYOUT_QUALITIES),
-  choice('bubbleSpread', 'spread', BUBBLE_SPREADS),
-  flag('showBubbles', 'bubbles'),
-  flag('showDeletionEdges', 'deletions'),
-  flag('showSmallSites', 'smallsites'),
-  choice(
-    'lineEnds',
-    'lineends',
-    LINE_ENDS.map(value => ({ value })),
-  ),
-  flag('drawPaths', 'paths'),
-  flag('showGenes', 'genes'),
-  flag('nodeLengthLabels', 'lengths'),
-  flag('walkStrip', 'bars'),
-  choice('facet', 'facet', FACET_FIELDS),
-  count('facetColumns', 'columns'),
-  choice('spacing', 'spacing', SPACINGS),
-  choice('componentSeparation', 'separation', SEPARATIONS),
-  choice('nodeThickness', 'thickness', THICKNESSES),
-]
-
-export const SETTING_PARAMS = FIELDS.map(f => f.param)
-
-function assign<K extends keyof Settings>(
-  s: Settings,
-  f: Field<K>,
-  value: unknown,
-) {
-  s[f.key] = f.read(value) ?? s[f.key]
+// A saved spec this build reads whole, else none: a spec from another build
+// starts over from the defaults rather than keep part of it
+export function readStored(raw: unknown) {
+  return readGraphSpec(raw).spec ?? {}
 }
 
-// Stored settings with each value a choice this build offers, else its default
-export function validSettings(raw: unknown) {
-  const s: Partial<Record<keyof Settings, unknown>> =
-    typeof raw === 'object' && raw !== null ? raw : {}
-  const settings = { ...DEFAULTS }
-  for (const f of FIELDS) {
-    assign(settings, f, s[f.key])
-  }
-  return settings
+export function loadSpec() {
+  try {
+    localStorage.removeItem(RETIRED_KEY)
+  } catch {}
+  return readStored(stored(KEY, {}))
 }
 
-// The settings as a link states them: the layout always, and whatever else
-// differs from the defaults, so a link stays short and a changed default
-// reaches its reader
-export function settingsParams(s: Settings): [string, string][] {
-  return FIELDS.filter(
-    f => f.param === 'layout' || s[f.key] !== DEFAULTS[f.key],
-  ).map(f => {
-    const v = s[f.key]
-    return [f.param, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)]
-  })
-}
-
-// Sets each setting a link names, leaving the rest as they were
-export function readSettingsParams(params: URLSearchParams, s: Settings) {
-  for (const f of FIELDS) {
-    const text = params.get(f.param)
-    if (text !== null) {
-      assign(s, f, f.parse(text))
-    }
-  }
-}
-
-// A record without this format holds every setting, saved before saves kept
-// only changes. A value there that was the default of its time says nothing
-// about what the reader chose, so the current default replaces it.
-const FORMAT = 2
-const WAS_DEFAULT: Partial<Record<string, unknown>> = {
-  showDeletionEdges: false,
-  showBubbles: true,
-  nodeWidth: 'depth',
-}
-
-const isRecord = (raw: unknown): raw is Record<string, unknown> =>
-  typeof raw === 'object' && raw !== null
-
-export function upgraded(raw: unknown) {
-  if (!isRecord(raw)) {
-    return raw
-  }
-  const { format, ...s } = raw
-  return format === FORMAT
-    ? s
-    : Object.fromEntries(
-        Object.entries(s).filter(([k, v]) => v !== WAS_DEFAULT[k]),
-      )
-}
-
-export function loadSettings() {
-  return validSettings(upgraded(stored(KEY, {})))
-}
-
-// The settings that differ from the defaults, the only ones a save keeps, so
-// a changed default reaches a returning visitor
-export function changedSettings(settings: Settings) {
-  return Object.fromEntries(
-    FIELDS.filter(f => settings[f.key] !== DEFAULTS[f.key]).map(f => [
-      f.key,
-      settings[f.key],
-    ]),
-  )
-}
-
-export function saveSettings(settings: Settings) {
-  store(KEY, { format: FORMAT, ...changedSettings(settings) })
+export function saveSpec(spec: GraphSpec) {
+  store(KEY, persisted(spec))
 }

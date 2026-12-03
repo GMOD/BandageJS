@@ -1,6 +1,6 @@
-import { loadGraph } from '@jbrowse/bandage-core'
+import { loadGraph, statedSpec } from '@jbrowse/bandage-core'
 
-import { replaceParams, replaceQuery } from './address'
+import { readAddress, retiredQuery, writeSpec } from './address'
 import {
   dismiss,
   done,
@@ -15,18 +15,16 @@ import { HPRC_WALKS, cutGbz, walkLinksOf } from './gbz'
 import { loadGenes, stopGenes } from './genes'
 import { relayout, stopLayout } from './layout'
 import { askView } from './linkView'
-import { gbzFromQuery, gbzQuery } from './query'
+import { gbzData, gbzOfData } from './query'
 import { tooLargeText } from './derived'
 import { fetchOk, gfaText, readError } from './read'
 import { parseRegion } from './region'
 import { remember } from './recent'
-import { readSettingsParams, settingsParams } from './settings'
+import { withLayout } from './settings'
 import { siteConfig } from './hubs'
 import {
   backboneKey,
   backboneOf,
-  contigsFrom,
-  contigsText,
   linkHubs,
   linkedHubs,
   onBindingChange,
@@ -37,22 +35,33 @@ import {
   clearInteraction,
   cutsWholeWalks,
   facts,
-  settings,
+  onSpecChange,
+  spec,
   state,
+  updateSpec,
 } from './state'
 import { ui } from './ui'
 import { rebuild, showCaption } from './view'
-import { askWalks, askedWalks, takeAskedWalks, walkParams } from './walks'
+import {
+  askWalks,
+  askedWalks,
+  onWalksChange,
+  takeAskedWalks,
+  walkSpecs,
+} from './walks'
 
 import type { Work } from './feedback'
 import type { GbzSource, WalkLinks } from './gbz'
 import type { Region } from './jbrowse'
 import type { Declaration } from './reference'
 import type { Source } from './state'
-import type { LayoutModeValue, WalkLayer } from '@jbrowse/bandage-core'
-
-const MAX_NODES =
-  Number(new URLSearchParams(location.search).get('maxNodes')) || 20_000
+import type {
+  GeneData,
+  GraphData,
+  GraphSpec,
+  LayoutModeValue,
+  WalkLayer,
+} from '@jbrowse/bandage-core'
 
 let liveOpen = 0
 let openAbort: AbortController | undefined
@@ -73,72 +82,81 @@ function beginOpen(text: string) {
   }
 }
 
-const REFERENCE_PARAMS = ['hub', 'assembly', 'contigs']
-
 // The hubs a link named, and the assembly the reference is on where someone
 // chose it rather than the hubs' and the site's names finding it, so the link
 // finds it again for anyone
-function referenceParams(): [string, string][] {
+function referenceData(): GeneData | undefined {
   const w = referenceWindow()
   const chosen = w && w.how !== 'named' ? w : undefined
   const siteHub = siteConfig().hubs.some(h => h.url === chosen?.hub.url)
-  const contigs = contigsText(
-    chosen &&
-      Object.fromEntries(
+  const hubs = [
+    ...new Set([
+      ...linkedHubs(),
+      ...(chosen && !siteHub ? [chosen.hub.url] : []),
+    ]),
+  ]
+  const contigs = chosen
+    ? Object.fromEntries(
         chosen.backbone.contigs.flatMap(c =>
           chosen.contigs[c.contig]
             ? [[c.contig, chosen.contigs[c.contig]!]]
             : [],
         ),
-      ),
-  )
-  return [
-    ...[
-      ...new Set([
-        ...linkedHubs(),
-        ...(chosen && !siteHub ? [chosen.hub.url] : []),
-      ]),
-    ].map((url): [string, string] => ['hub', url]),
-    ...(chosen ? [['assembly', chosen.assembly.name] as [string, string]] : []),
-    ...(contigs ? [['contigs', contigs] as [string, string]] : []),
-  ]
-}
-
-// the walk a walk-anchored graph draws x along, where someone chose one
-function alongParams(): [string, string][] {
-  return state.referencePath ? [['along', state.referencePath]] : []
+      )
+    : {}
+  const data: GeneData = {
+    ...(hubs[0] ? { hub: hubs[0] } : {}),
+    ...(chosen ? { assembly: chosen.assembly.name } : {}),
+    ...(Object.keys(contigs).length ? { contigs } : {}),
+  }
+  return Object.keys(data).length ? data : undefined
 }
 
 // the path a link asks to draw x along, which the next graph to open takes
 let askedAlong = ''
 
-// a shared link opens its graph with the settings, on the assembly, along the
-// walk and with the walks lifted it was shared with
-function setQuery(params: Record<string, string>) {
-  const query = new URLSearchParams(params)
-  if (query.size) {
-    for (const [k, v] of [
-      ...settingsParams(settings),
-      ...referenceParams(),
-      ...alongParams(),
-      ...walkParams(),
-    ]) {
-      query.append(k, v)
-    }
+const NODE_LIMIT = 20_000
+let nodeLimit = NODE_LIMIT
+
+// what the graph on screen was read from, where a link can read it again
+let linkData: GraphData | undefined
+
+// The spec a link states: the settings, the graph's source, the assembly its
+// reference is on, the walk it is drawn along and the walks lifted
+function linkSpec(data: GraphData): GraphSpec {
+  const s = spec()
+  const walks = walkSpecs()
+  const genes = referenceData()
+  return statedSpec({
+    ...s,
+    data: nodeLimit === NODE_LIMIT ? data : { ...data, limits: { nodes: nodeLimit } },
+    layout: { ...s.layout, along: state.referencePath || undefined },
+    genes: { ...s.genes, data: genes },
+    walks: walks.length ? walks : undefined,
+  })
+}
+
+export function writeLink() {
+  if (linkData) {
+    writeSpec(linkSpec(linkData))
   }
-  replaceQuery(query)
 }
 
-export function updateReferenceQuery() {
-  replaceParams(REFERENCE_PARAMS, referenceParams())
+function setLinkData(data: GraphData | undefined) {
+  linkData = data
+  if (data) {
+    writeLink()
+  } else {
+    writeSpec(undefined)
+  }
 }
 
-function declarationFromQuery(
-  params: URLSearchParams,
-): Declaration | undefined {
-  const assembly = params.get('assembly')
-  const contigs = contigsFrom(params.get('contigs') ?? '')
-  return assembly ? { assembly, ...(contigs ? { contigs } : {}) } : undefined
+function declarationOf(genes: GeneData | undefined): Declaration | undefined {
+  const assembly = genes?.assembly
+  const contigs = genes?.contigs
+  return assembly
+    ? { assembly, ...(contigs ? { contigs: { ...contigs } } : {}) }
+    : undefined
 }
 
 // `declare` is the assembly a link or example says the graph's reference is on,
@@ -156,7 +174,7 @@ function openGFA(
     along?: string
   },
   onOpen?: () => void,
-  maxNodes = MAX_NODES,
+  maxNodes = nodeLimit,
 ) {
   askedAlong = ''
   const work = progress('Parsing GFA')
@@ -248,7 +266,7 @@ export async function openUrl(
           recent,
         },
         () => {
-          setQuery({ gfa: url })
+          setLinkData({ url, format: { type: 'gfa' } })
           rememberSource()
         },
       )
@@ -322,7 +340,7 @@ export async function openGbz(
             : undefined),
       },
       () => {
-        setQuery(gbzQuery(cut))
+        setLinkData(gbzData(cut))
         if (rememberIt) {
           rememberSource()
         }
@@ -359,7 +377,7 @@ export async function openFile(
         ? ({ kind: 'file', handle, name } as const)
         : undefined
       openGFA(text, { name, declared, recent }, () => {
-        setQuery({})
+        setLinkData(undefined)
         rememberSource()
       })
     }
@@ -470,7 +488,7 @@ export function reparse(along: string) {
     gfa,
     { ...src, walks: state.walkLayers, along },
     () => {
-      replaceParams(['along'], alongParams())
+      writeLink()
     },
     Infinity,
   )
@@ -513,8 +531,9 @@ export async function loadExamples() {
 }
 
 export function openExample(x: Example) {
-  if (x.layout) {
-    settings.mode = x.layout
+  const mode = x.layout
+  if (mode) {
+    updateSpec(s => withLayout(s, { mode }))
   }
   if ('file' in x) {
     const url = `examples/${x.file}`
@@ -534,21 +553,28 @@ export function openExample(x: Example) {
   }
 }
 
-// The graph the page's address names, with the settings it states, else the
-// first example
-export function openFromQuery(params: URLSearchParams) {
-  readSettingsParams(params, settings)
-  askWalks(params)
-  askView(params)
-  askedAlong = params.get('along') ?? ''
+function openFirstExample() {
+  if (examples[0]) {
+    openExample(examples[0])
+  }
+}
+
+// The graph a spec names, read and drawn as the spec states
+function openLinked(linked: GraphSpec) {
+  const { data, walks, ...drawn } = linked
+  const { data: genes, ...geneSettings } = drawn.genes ?? {}
+  updateSpec(() => ({ ...drawn, genes: geneSettings }))
+  askWalks(walks)
+  askedAlong = drawn.layout?.along ?? ''
+  nodeLimit = data?.limits?.nodes ?? NODE_LIMIT
   linkHubs(
-    params
-      .getAll('hub')
+    [genes?.hub ?? []]
+      .flat()
       .flatMap(url => URL.parse(url, location.href)?.href ?? []),
   )
-  const declare = declarationFromQuery(params)
-  const gfa = params.get('gfa')
-  const gbz = gbzFromQuery(params)
+  const declare = declarationOf(genes)
+  const gbz = data && gbzOfData(data)
+  const gfa = data?.format?.type === 'gfa' ? data.url : undefined
   if (gbz) {
     void openGbz(gbz, undefined, true, declare)
   } else if (gfa) {
@@ -564,9 +590,30 @@ export function openFromQuery(params: URLSearchParams) {
           : undefined,
       declare,
     })
-  } else if (examples[0]) {
-    openExample(examples[0])
+  } else {
+    openFirstExample()
   }
 }
 
-onBindingChange(updateReferenceQuery)
+// The graph the page's address names, with the settings it states, else the
+// first example. An address from before the spec says it no longer opens.
+export function openFromAddress(hash: string, search: string) {
+  const { spec: linked, view, node, problems } = readAddress(hash)
+  if (retiredQuery(search)) {
+    notify(
+      'This link is from an older BandageJS, whose settings sat after "?"; they now sit after "#" as one spec, so ask for a new link',
+    )
+  } else if (problems.length) {
+    notify(`The link does not read: ${problems.join('; ')}`)
+  }
+  askView({ view, node })
+  if (linked) {
+    openLinked(linked)
+  } else {
+    openFirstExample()
+  }
+}
+
+onBindingChange(writeLink)
+onSpecChange(writeLink)
+onWalksChange(writeLink)

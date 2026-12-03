@@ -1,29 +1,50 @@
-// The page's address, rewritten in place as the view changes so that it links
-// back to what is on screen
+import { readGraphSpec } from '@jbrowse/bandage-core'
 
-export function replaceQuery(query: URLSearchParams) {
-  const text = query.toString()
-  history.replaceState(null, '', text ? `?${text}` : location.pathname)
+import type { GraphSpec } from '@jbrowse/bandage-core'
+
+// The page's address after `#`, rewritten in place as the view changes so that
+// it links back to what is on screen: the spec whole as `spec`, and beside it
+// what is on screen rather than how it is drawn, the `view` and the selected
+// `node`
+
+const hashParams = () => new URLSearchParams(location.hash.slice(1))
+
+function replaceHash(params: URLSearchParams) {
+  history.replaceState(
+    null,
+    '',
+    params.size ? `${location.pathname}#${params}` : location.pathname,
+  )
 }
 
 // whether the address names a graph; a file opened from this computer has
 // nothing to link to
-export const linkable = () => location.search.length > 1
+export const linkable = () => hashParams().has('spec')
 
-// Swaps the parameters named `keys` for `entries`, in an address that names a
-// graph
-export function replaceParams(keys: string[], entries: [string, string][]) {
-  const query = new URLSearchParams(location.search)
-  if (query.size === 0) {
-    return
+export function writeSpec(spec: GraphSpec | undefined) {
+  const params = hashParams()
+  if (spec) {
+    params.set('spec', JSON.stringify(spec))
+  } else {
+    params.delete('spec')
+    params.delete('view')
+    params.delete('node')
   }
-  for (const k of keys) {
-    query.delete(k)
+  replaceHash(params)
+}
+
+// Sets `key` beside the spec of an address that names a graph, or takes it
+// away where `value` is empty
+export function writeBeside(key: 'view' | 'node', value: string) {
+  const params = hashParams()
+  if (params.has('spec')) {
+    if (value) {
+      params.set(key, value)
+    } else {
+      params.delete(key)
+    }
+    replaceHash(params)
   }
-  for (const [k, v] of entries) {
-    query.append(k, v)
-  }
-  replaceQuery(query)
 }
 
 // The layout point at the pane's centre and the zoom, as `view` states them
@@ -45,3 +66,42 @@ export function parseView(text: string | null): View | undefined {
     ? { x: x!, y: y!, scale: scale! }
     : undefined
 }
+
+export interface Address {
+  spec?: GraphSpec
+  view?: View
+  node?: string
+  problems: string[]
+}
+
+function parsed(text: string): { value?: unknown; problem?: string } {
+  try {
+    const value: unknown = JSON.parse(text)
+    return { value }
+  } catch {
+    return { problem: 'spec: not JSON' }
+  }
+}
+
+// What an address asks: the spec it states, read whole or refused with each
+// problem named, and the view and node beside it
+export function readAddress(hash: string): Address {
+  const params = new URLSearchParams(hash.replace(/^#/, ''))
+  const text = params.get('spec')
+  const json = text === null ? undefined : parsed(text)
+  const read =
+    json && json.problem === undefined ? readGraphSpec(json.value) : undefined
+  return {
+    spec: read?.spec,
+    view: parseView(params.get('view')),
+    node: params.get('node') ?? undefined,
+    problems: [
+      ...(json?.problem ? [json.problem] : []),
+      ...(read?.problems ?? []).map(p => `${p.path}: ${p.message}`),
+    ],
+  }
+}
+
+// An address from before the spec, whose settings sat in the query string
+export const retiredQuery = (search: string) =>
+  new URLSearchParams(search).size > 0

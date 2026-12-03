@@ -8,16 +8,25 @@ import {
 import { depthVaries } from './derived'
 import { relayout } from './layout'
 import { esc } from './overlays'
-import { DEFAULTS, SEPARATIONS, SPACINGS, THICKNESSES } from './settings'
+import {
+  DEFAULTS,
+  SEPARATIONS,
+  SPACINGS,
+  THICKNESSES,
+  withLayout,
+  withNodeThickness,
+  withNodeWidth,
+} from './settings'
 import { recut } from './sources'
-import { effectiveMode, saveSettings, settings, state } from './state'
+import { effectiveMode, settings, state, updateSpec } from './state'
 import { ui } from './ui'
 import { rebuild } from './view'
+
+import type { GraphSpec } from '@jbrowse/bandage-core'
 
 type Effect = 'layout' | 'geometry'
 
 export function applySettings(effect: Effect) {
-  saveSettings()
   if (recut()) {
     return
   }
@@ -36,6 +45,7 @@ interface Slider {
   label: string
   choices: readonly { value: number; label: string }[]
   effect: Effect
+  change: (s: GraphSpec, value: number) => GraphSpec
 }
 
 const THICKNESS: Slider = {
@@ -43,6 +53,7 @@ const THICKNESS: Slider = {
   label: 'Node thickness',
   choices: THICKNESSES,
   effect: 'geometry',
+  change: withNodeThickness,
 }
 
 const FORCE: Slider[] = [
@@ -51,13 +62,24 @@ const FORCE: Slider[] = [
     label: 'Quality',
     choices: LAYOUT_QUALITIES,
     effect: 'layout',
+    change: (s, value) =>
+      withLayout(s, {
+        quality: LAYOUT_QUALITIES.find(q => q.value === value)?.value,
+      }),
   },
-  { key: 'spacing', label: 'Spacing', choices: SPACINGS, effect: 'layout' },
+  {
+    key: 'spacing',
+    label: 'Spacing',
+    choices: SPACINGS,
+    effect: 'layout',
+    change: (s, spacing) => withLayout(s, { spacing }),
+  },
   {
     key: 'componentSeparation',
     label: 'Component separation',
     choices: SEPARATIONS,
     effect: 'layout',
+    change: (s, separation) => withLayout(s, { separation }),
   },
 ]
 
@@ -123,7 +145,7 @@ function draw() {
 for (const s of sliders) {
   const input = inputOf(s)
   const commit = () => {
-    settings[s.key] = s.choices[Number(input.value)]!.value
+    updateSpec(spec => s.change(spec, s.choices[Number(input.value)]!.value))
     applySettings(s.effect)
   }
   input.addEventListener('input', () => {
@@ -138,14 +160,16 @@ for (const s of sliders) {
 }
 
 depth.addEventListener('change', () => {
-  settings.nodeWidth = depth.checked ? DEFAULTS.nodeWidth : 'uniform'
+  updateSpec(s =>
+    withNodeWidth(s, depth.checked ? DEFAULTS.nodeWidth : 'uniform'),
+  )
   applySettings('geometry')
 })
 
 spread.addEventListener('change', () => {
   const choice = BUBBLE_SPREADS.find(c => c.value === spread.value)
   if (choice) {
-    settings.bubbleSpread = choice.value
+    updateSpec(s => withLayout(s, { spread: choice.value }))
     applySettings('layout')
   }
 })
@@ -153,7 +177,7 @@ spread.addEventListener('change', () => {
 engineSelect.addEventListener('change', () => {
   const choice = LAYOUT_ENGINES.find(c => c.value === engineSelect.value)
   if (choice) {
-    settings.engine = choice.value
+    updateSpec(s => withLayout(s, { engine: choice.value }))
     applySettings('layout')
   }
 })
@@ -163,12 +187,14 @@ ui.layoutReset.addEventListener('click', () => {
     FORCE.some(s => settings[s.key] !== DEFAULTS[s.key]) ||
     settings.bubbleSpread !== DEFAULTS.bubbleSpread ||
     settings.engine !== DEFAULTS.engine
-  for (const s of sliders) {
-    settings[s.key] = DEFAULTS[s.key]
-  }
-  settings.nodeWidth = DEFAULTS.nodeWidth
-  settings.bubbleSpread = DEFAULTS.bubbleSpread
-  settings.engine = DEFAULTS.engine
+  updateSpec(s => ({
+    ...s,
+    layout: { mode: s.layout?.mode, along: s.layout?.along },
+    nodes: {
+      ...s.nodes,
+      encoding: { ...s.nodes?.encoding, strokeWidth: undefined },
+    },
+  }))
   draw()
   applySettings(relaid ? 'layout' : 'geometry')
 })

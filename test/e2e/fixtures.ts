@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test as base } from '@playwright/test'
 
+import type { GraphSpec } from '@jbrowse/bandage-core'
 import type { Locator, Page, Route } from '@playwright/test'
 
 export { expect }
@@ -139,21 +140,71 @@ export const test = base.extend<{
   ],
 })
 
-export async function openPage(page: Page, query = '') {
-  await page.goto(query ? `/?${query}` : '/')
+// The graph an example file is, as a spec states it
+export const gfa = (file: string, spec: GraphSpec = {}): GraphSpec => ({
+  ...spec,
+  data: { url: `examples/${file}`, format: { type: 'gfa' }, ...spec.data },
+})
+
+// A cut of a walk file or a gbz-base database, as a spec states it
+export const cut = (
+  url: string,
+  region: string,
+  spec: GraphSpec = {},
+): GraphSpec => ({
+  ...spec,
+  data: {
+    url,
+    format: { type: url.endsWith('.walks.gz') ? 'walks' : 'gbz' },
+    region,
+    ...spec.data,
+  },
+})
+
+export const addressOf = (
+  spec: GraphSpec,
+  beside: { view?: string; node?: string } = {},
+) =>
+  `/#${new URLSearchParams({ spec: JSON.stringify(spec), ...beside })}`
+
+export async function openPage(
+  page: Page,
+  spec?: GraphSpec,
+  beside?: { view?: string; node?: string },
+) {
+  await page.goto(spec ? addressOf(spec, beside) : '/')
+}
+
+const hashOf = (page: Page) =>
+  new URLSearchParams(new URL(page.url()).hash.slice(1))
+
+// The spec the page's address states, {} where it states none
+export function linkSpec(page: Page): GraphSpec {
+  const text = hashOf(page).get('spec')
+  return text ? JSON.parse(text) : {}
+}
+
+// The view or the selected node beside the spec in the page's address
+export const linkBeside = (page: Page, key: 'view' | 'node') =>
+  hashOf(page).get(key)
+
+// What the page saved for the next visit
+export const savedSpec = (page: Page): Promise<GraphSpec> =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('bandagejs-spec') ?? '{}'))
+
+// The page as a reader who saved `spec` on an earlier visit finds it
+export async function withSaved(page: Page, spec: GraphSpec) {
+  await page.addInitScript(saved => {
+    try {
+      localStorage.setItem('bandagejs-spec', JSON.stringify(saved))
+    } catch {}
+  }, spec)
 }
 
 // Bubble chips are off by default, so a test that reads them asks for them
 // first, the way a reader does under View, Bubbles.
 export async function withBubbles(page: Page) {
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem(
-        'bandagejs-settings',
-        JSON.stringify({ format: 2, showBubbles: true }),
-      )
-    } catch {}
-  })
+  await withSaved(page, { bubbles: { show: true } })
 }
 
 // Every line the spinner shows from now on

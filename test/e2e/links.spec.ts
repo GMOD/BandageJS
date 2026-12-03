@@ -1,5 +1,9 @@
 import {
   expect,
+  gfa,
+  haplotypesMenu,
+  linkBeside,
+  linkSpec,
   menuButton,
   openPage,
   test,
@@ -9,8 +13,6 @@ import {
 } from './fixtures'
 
 import type { Page } from '@playwright/test'
-
-const params = (page: Page) => new URL(page.url()).searchParams
 
 function overlayPositions(page: Page) {
   return page.locator('#overlay-svg [data-halo]').evaluateAll(els =>
@@ -39,19 +41,19 @@ test('the selected node goes into the address, and a link selects it', async ({
   await page.locator('#find').fill('S338852')
   await page.locator('#find').press('Enter')
   await expect(page.locator('#details')).toContainText('s338852')
-  await expect.poll(() => params(page).get('node')).toBe('s338852')
+  await expect.poll(() => linkBeside(page, 'node')).toBe('s338852')
 
-  await page.goto(page.url())
+  await page.reload()
   await waitForDrawing(page, '58 nodes')
   await expect(page.locator('#details')).toContainText('s338852')
 
   await page.keyboard.press('Escape')
   await expect(page.locator('#details')).toBeHidden()
-  await expect.poll(() => params(page).has('node')).toBe(false)
+  await expect.poll(() => linkBeside(page, 'node')).toBeNull()
 })
 
 test('a link naming no such node says so', async ({ page }) => {
-  await openPage(page, 'gfa=examples/hprc_kiv2.gfa&node=nosuchnode')
+  await openPage(page, gfa('hprc_kiv2.gfa'), { node: 'nosuchnode' })
   await waitForDrawing(page, '58 nodes')
   await expect(page.locator('#toast')).toContainText('No node named nosuchnode')
 })
@@ -60,27 +62,33 @@ test('a zoomed view goes into the address, and a link lands on it', async ({
   page,
 }) => {
   const fitted = await overlayPositions(page)
-  expect(params(page).has('view')).toBe(false)
+  expect(linkBeside(page, 'view')).toBeNull()
   await page.locator('#zoom-in').click()
   await expect
-    .poll(() => params(page).get('view'))
+    .poll(() => linkBeside(page, 'view'))
     .toMatch(/^[-\d.e]+,[-\d.e]+,[\d.e]+$/)
   const zoomed = await overlayPositions(page)
   expect(zoomed).not.toEqual(fitted)
 
-  await page.goto(page.url())
+  await page.reload()
   await waitForDrawing(page, '58 nodes')
   await expect.poll(() => overlayPositions(page)).toEqual(zoomed)
 
   await page.locator('#zoom-fit').click()
   await expect.poll(() => overlayPositions(page)).toEqual(fitted)
-  await expect.poll(() => params(page).has('view')).toBe(false)
+  await expect.poll(() => linkBeside(page, 'view')).toBeNull()
 })
 
 test('a link states the colour and what is drawn, and a change updates it', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/hprc_kiv2.gfa&color=depth&bubbles=1')
+  await openPage(
+    page,
+    gfa('hprc_kiv2.gfa', {
+      nodes: { encoding: { color: { field: 'depth' } } },
+      bubbles: { show: true },
+    }),
+  )
   await waitForDrawing(page, '58 nodes')
   const popup = await viewMenu(page)
   await expect(
@@ -90,9 +98,63 @@ test('a link states the colour and what is drawn, and a change updates it', asyn
   await expect(bubbles).toHaveAttribute('aria-checked', 'true')
   await bubbles.click()
   await expect(bubbles).toHaveAttribute('aria-checked', 'false')
-  await expect.poll(() => params(page).has('bubbles')).toBe(false)
-  expect(params(page).get('color')).toBe('depth')
-  expect(params(page).get('layout')).toBe('force')
+  await expect.poll(() => linkSpec(page).bubbles).toBeUndefined()
+  expect(linkSpec(page).nodes).toEqual({
+    encoding: { color: { field: 'depth' } },
+  })
+})
+
+test('a link states its spec as written, and opens to it again', async ({
+  page,
+}) => {
+  const spec = gfa('ecoli_pggb_subgraph.gfa', {
+    layout: { mode: 'ordered' },
+    deletions: { show: false },
+    walks: [{ name: 'K12#1#chr:1004500-1004961' }],
+  })
+  await openPage(page, spec)
+  await waitForDrawing(page, /nodes/)
+  await expect.poll(() => linkSpec(page)).toEqual(spec)
+  await page.reload()
+  await waitForDrawing(page, /nodes/)
+  await expect.poll(() => linkSpec(page)).toEqual(spec)
+})
+
+test("a lifted walk's colour goes into the link, and a link colours it", async ({
+  page,
+}) => {
+  const walk = 'IAI39#1#chr:2249412-2249872'
+  await openPage(page, gfa('ecoli_pggb_subgraph.gfa', { walks: [{ name: walk }] }))
+  await waitForDrawing(page, /nodes/)
+  await (await haplotypesMenu(page))
+    .getByRole('menuitem', { name: 'Colour highlighted…' })
+    .click()
+  const dialog = page.locator('#highlight-dialog')
+  await dialog
+    .getByRole('combobox', { name: 'Colour IAI39 by' })
+    .selectOption('progress')
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await expect
+    .poll(() => linkSpec(page).walks)
+    .toEqual([{ name: walk, encoding: { color: { field: 'progress' } } }])
+
+  await page.reload()
+  await waitForDrawing(page, /nodes/)
+  await (await haplotypesMenu(page))
+    .getByRole('menuitem', { name: 'Colour highlighted…' })
+    .click()
+  await expect(
+    dialog.getByRole('combobox', { name: 'Colour IAI39 by' }),
+  ).toHaveValue('progress')
+})
+
+test('an older link, its settings in the query, says it no longer opens', async ({
+  page,
+}) => {
+  await page.goto('/?gfa=examples/hprc_cfh.gfa&layout=ordered')
+  await expect(page.locator('#toast')).toContainText('older BandageJS')
+  await waitForDrawing(page, '58 nodes')
+  expect(new URL(page.url()).search).toBe('')
 })
 
 test('Copy link is offered for a graph with an address, not for a dropped file', async ({
@@ -112,18 +174,18 @@ test('Copy link is offered for a graph with an address, not for a dropped file',
     )
   })
   await waitForDrawing(page, '1 node')
-  expect(new URL(page.url()).search).toBe('')
+  expect(new URL(page.url()).hash).toBe('')
   await expect(await fileMenuItem(page, 'Copy link')).toBeDisabled()
 })
 
 test('the legend keys the dashed links of a graph without walks as reference sequence they skip, only when some draw', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/hprc_cfh.gfa')
+  await openPage(page, gfa('hprc_cfh.gfa'))
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#legends')).toContainText(/skips \S.* sequence/)
   await expect(page.locator('#legends .swatch.dashes').first()).toBeVisible()
-  await openPage(page, 'gfa=examples/assembly_graph.gfa')
+  await openPage(page, gfa('assembly_graph.gfa'))
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#legends')).not.toContainText(
     /skips \S.* sequence/,

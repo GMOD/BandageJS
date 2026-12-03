@@ -1,38 +1,97 @@
-import { replaceParams } from './address'
+import { WALK_FIELDS, WALK_SCHEMES } from '@jbrowse/bandage-core'
+
 import { readLiftedWalks } from './sources'
-import { saveSettings, settings, state } from './state'
+import { withFacet } from './settings'
+import { state, updateSpec } from './state'
 import { rebuild } from './view'
 
 import type { Facet } from './settings'
-import type { Graph, WalkEncoding, WalkLayer } from '@jbrowse/bandage-core'
+import type {
+  ColorChannel,
+  Graph,
+  LaneField,
+  WalkEncoding,
+  WalkLayer,
+  WalkSpec,
+} from '@jbrowse/bandage-core'
 
-// Walks a link names, lifted once the graph it names has opened
-let asked: string[] = []
-
-export function askWalks(params: URLSearchParams) {
-  asked = params.getAll('walk')
+const walkFieldOf = (field: LaneField | undefined) => {
+  const name = field === 'position' ? 'reference' : field
+  return WALK_FIELDS.find(f => f.value === name)?.value
 }
 
-export const askedWalks = () => asked
+const laneFieldOf = (field: WalkEncoding['field'] | undefined) =>
+  field === 'reference' ? 'position' : field
+
+function walkSchemeOf(channel: ColorChannel<LaneField>) {
+  const scheme = channel.scale?.scheme
+  const name = typeof scheme === 'object' ? scheme.name : scheme
+  return WALK_SCHEMES.find(s => s.value === name)?.value
+}
+
+function layerColorOf(channel: ColorChannel<LaneField>) {
+  const field = walkFieldOf(channel.field)
+  const scheme = walkSchemeOf(channel)
+  return {
+    ...(field ? { field } : {}),
+    ...(scheme ? { scheme } : {}),
+    ...(channel.value ? { value: channel.value } : {}),
+  }
+}
+
+export function walkLayerOf(walk: WalkSpec): WalkLayer {
+  const channel = walk.encoding?.color
+  return channel
+    ? { walk: walk.name, color: layerColorOf(channel) }
+    : { walk: walk.name }
+}
+
+function laneColorOf(color: Partial<WalkEncoding>): ColorChannel<LaneField> {
+  const field = laneFieldOf(color.field)
+  return {
+    ...(field ? { field } : {}),
+    ...(color.scheme ? { scale: { scheme: color.scheme } } : {}),
+    ...(color.value ? { value: color.value } : {}),
+  }
+}
+
+export function walkSpecOf(layer: WalkLayer): WalkSpec {
+  return layer.color
+    ? { name: layer.walk, encoding: { color: laneColorOf(layer.color) } }
+    : { name: layer.walk }
+}
+
+// Walks a link names, lifted once the graph it names has opened
+let asked: WalkLayer[] = []
+
+export function askWalks(walks: readonly WalkSpec[] = []) {
+  asked = walks.map(walkLayerOf)
+}
+
+export const askedWalks = () => asked.map(l => l.walk)
 
 // The walks to lift in a graph just opened: those a link asked for, or those
 // `kept` from the graph it replaces, colours and all, where it has them
 export function takeAskedWalks(graph: Graph, kept?: WalkLayer[]) {
   const names = new Set(graph.paths?.map(p => p.name))
-  const layers = (kept ?? asked.map(walk => ({ walk }))).filter(l =>
-    names.has(l.walk),
-  )
+  const layers = (kept ?? asked).filter(l => names.has(l.walk))
   asked = []
   return layers
 }
 
-// The lifted walks as a link states them; the facet travels with the settings
-export function walkParams(): [string, string][] {
-  return state.walkLayers.map((l): [string, string] => ['walk', l.walk])
+// The lifted walks as the spec states them, each with its colour
+export const walkSpecs = () => state.walkLayers.map(walkSpecOf)
+
+const walkListeners: (() => void)[] = []
+
+export function onWalksChange(listener: () => void) {
+  walkListeners.push(listener)
 }
 
 function changed() {
-  replaceParams(['walk'], walkParams())
+  for (const listener of walkListeners) {
+    listener()
+  }
   rebuild()
 }
 
@@ -60,8 +119,6 @@ export function setWalkColor(name: string, color: Partial<WalkEncoding>) {
 }
 
 export function setFacet(facet: Facet) {
-  settings.facet = facet
-  settings.facetColumns = 0
-  saveSettings()
+  updateSpec(s => withFacet(s, facet))
   changed()
 }
