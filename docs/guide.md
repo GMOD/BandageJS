@@ -83,6 +83,24 @@ Layout → **Layout settings…** opens a dialog:
 - A force setting lays the graph out again when its slider is released, and
   Layout → **Rerun layout** does so on demand
 
+### Transforming the graph
+
+The Layout menu's last switches change the graph before it is laid out, as
+bandage-core's figure and the graph genome viewer do for the same spec:
+
+- **Fold variants** folds alleles under a threshold into the reference, and a
+  graph with walks into haplotype threads. **Auto** sets the threshold from the
+  pane's width over the region; a tube map takes only a threshold in bp
+- **Merge unbranched chains** draws each run of nodes with no branch between as
+  one node, named after its first
+- **Unstrand** reads every walk forward and joins every link end to start, so
+  two links that differ by strand alone are drawn as one
+
+Finding a node a fold or a merge drew as part of another, or following a link
+naming it, selects the node that draws it. The Haplotypes menu lists the walks
+read, which a fold draws as threads. The switches are hidden inside a popped
+bubble.
+
 ## Highlighting haplotypes
 
 The Haplotypes menu highlights walks, and the rest of the graph fades to grey.
@@ -193,6 +211,7 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 | `bubbles.show`, `deletions.show`, `genes.show`, `paths.show`, `rows.show`, `ends.show` | Each drawn element                                                                          |
 | `labels.lengths.show`                                                                  | Node lengths                                                                                |
 | `sites.small.show`                                                                     | Every node and skip at any zoom                                                             |
+| `transform`                                                                            | Steps run on the graph before layout: `fold` with a `threshold`, `merge`, `unstrand`        |
 
 `data.region` reads 1-based and closed, as JBrowse writes a locus:
 `chr6:160,614,798-160,647,758`, or `chr6:160,614,798` for one base.

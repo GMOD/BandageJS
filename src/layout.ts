@@ -6,7 +6,14 @@ import {
 import { cancelLayout, isSuperseded, workerEngine } from './engine'
 import { done, fail, progress } from './feedback'
 import { takeAskedView } from './linkView'
-import { effectiveMode, full, layoutFit, spec, state } from './state'
+import {
+  effectiveMode,
+  full,
+  layoutFit,
+  showTransformed,
+  spec,
+  state,
+} from './state'
 import { fitBesideKey, rebuild } from './view'
 
 import type { Work } from './feedback'
@@ -26,6 +33,7 @@ function forceOf(graph: Graph) {
 }
 
 export async function relayout() {
+  showTransformed()
   const graph = state.graph
   if (!graph) {
     return

@@ -1,5 +1,6 @@
 import { axisScaleOf, clampZoom, layoutExtent } from '@jbrowse/bandage-core'
 
+import { memo } from './derived'
 import { notify } from './feedback'
 import { esc } from './overlays'
 import { findNodes, frameScale, unfoldScale } from './search'
@@ -154,8 +155,34 @@ export function revealNode(id: string) {
   }
 }
 
+// The nodes find names: those on screen, then each node read that a
+// transform drew as part of one on screen, by its own name and id under the
+// id of the node that draws it
+const findableOf = memo(
+  (
+    graph: Graph | undefined,
+    read: Graph | undefined,
+    holder: ReadonlyMap<string, string>,
+  ) => {
+    const onScreen = new Set(graph?.nodes.map(n => n.id))
+    const named = new Set(graph?.nodes.map(n => n.name))
+    return [
+      ...(graph?.nodes.map(n => ({ name: n.name, id: n.id, readId: n.id })) ??
+        []),
+      ...(read?.nodes ?? []).flatMap(n => {
+        const id = holder.get(n.id)
+        return id !== undefined && onScreen.has(id) && !named.has(n.name)
+          ? [{ name: n.name, id, readId: n.id }]
+          : []
+      }),
+    ]
+  },
+)
+
+export const findable = () => findableOf(state.graph, state.read, state.holder)
+
 function find(query: string) {
-  const node = state.graph && findNodes(state.graph.nodes, query, 1)[0]
+  const node = findNodes(findable(), query, 1)[0]
   if (node) {
     selectNode(node.id)
   } else {
@@ -166,9 +193,7 @@ function find(query: string) {
 let suggestTimer: ReturnType<typeof setTimeout> | undefined
 
 function suggest() {
-  const matches = state.graph
-    ? findNodes(state.graph.nodes, ui.find.value, SUGGESTIONS)
-    : []
+  const matches = findNodes(findable(), ui.find.value, SUGGESTIONS)
   ui.findList.innerHTML = matches
     .map(n => `<option value="${esc(n.name)}"></option>`)
     .join('')

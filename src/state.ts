@@ -21,10 +21,12 @@ import {
   memo,
   rowGenesOf,
   rowsOf,
+  walkFacts,
   walkView,
 } from './derived'
 import { coreRegion } from './region'
 import { loadSpec, saveSpec, shownIn } from './settings'
+import { stepOf, transformed } from './transform'
 
 import type { GbzSource } from './gbz'
 import type { Region } from './jbrowse'
@@ -119,7 +121,13 @@ export const state = {
   // the source's region while it applies, which the anchored layouts, the
   // ramp and the fit read
   region: undefined as Region | undefined,
+  // the graph as read, before the spec's transform
+  read: undefined as Graph | undefined,
+  // the graph on screen: the read graph transformed, or a bubble popped out
+  // of it
   graph: undefined as Graph | undefined,
+  // the node of the transformed graph that draws each node read, by id
+  holder: new Map<string, string>(),
   // each graph a bubble was popped out of, with that bubble
   stack: [] as {
     graph: Graph
@@ -187,7 +195,62 @@ export function effectiveMode() {
   return state.modeOverride ?? layoutOf().mode
 }
 
-export const facts = () => graphFacts(state.graph)
+// What the transform reads of the spec: its steps, and what a fold step's
+// threshold and a tube map's fold are measured against, an `auto` threshold
+// the pane's px over the window as the exported figure's is
+function transformSpecOf(read: Graph): GraphSpec {
+  const mode = effectiveMode()
+  return {
+    transform: stated.transform,
+    width:
+      stepOf(stated, 'fold')?.threshold === 'auto'
+        ? state.width || stated.width
+        : undefined,
+    sites: stated.sites?.encoding && { encoding: stated.sites.encoding },
+    layout: {
+      mode: layoutModeByValue(mode).available(read) ? mode : 'force',
+    },
+    data: state.region ? { region: coreRegion(state.region) } : undefined,
+  }
+}
+
+let transformedLast:
+  | { read: Graph; key: string; drawn: ReturnType<typeof transformed> }
+  | undefined
+
+function transformedOf(read: Graph) {
+  const s = transformSpecOf(read)
+  const key = JSON.stringify(s)
+  if (transformedLast?.read !== read || transformedLast.key !== key) {
+    transformedLast = { read, key, drawn: transformed(read, s) }
+  }
+  return transformedLast.drawn
+}
+
+// Puts the read graph on screen with the spec's transform run on it, unless a
+// bubble popped out of it is on screen, dropping the layout of another graph
+export function showTransformed() {
+  if (state.read && state.stack.length === 0) {
+    const drawn = transformedOf(state.read)
+    if (drawn.graph !== state.graph) {
+      state.layout = undefined
+    }
+    state.graph = drawn.graph
+    state.holder = drawn.holder
+  }
+}
+
+// The graph whose walks the pickers list: the walks read, which a fold step
+// folds into threads, or a popped bubble's own
+const walkedGraph = () =>
+  state.stack.length > 0 ? state.graph : (state.read ?? state.graph)
+
+const factsOf = memo((graph: Graph | undefined, walked: Graph | undefined) => ({
+  ...graphFacts(graph),
+  ...walkFacts(walked),
+}))
+
+export const facts = () => factsOf(state.graph, walkedGraph())
 
 export const abridged = () => abridgedOf(state.source?.gfa)
 

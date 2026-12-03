@@ -1,4 +1,5 @@
 import {
+  BOX_MODES,
   FACET_FIELDS,
   LAYOUT_MODES,
   NODE_COLOR_PRESETS,
@@ -47,6 +48,7 @@ import {
   withNodeColor,
   withShown,
 } from './settings'
+import { stepOf, withStep } from './transform'
 import { rebuild, scheduleDraw } from './view'
 import { liftWalks, setFacet, toggleWalk } from './walks'
 
@@ -54,9 +56,11 @@ import type { MenuItem } from './menus'
 import type { ShownPart } from './settings'
 import type { Example } from './sources'
 import type {
+  FoldStep,
   Graph,
   LayoutEngineKind,
   LayoutModeValue,
+  TransformStep,
 } from '@jbrowse/bandage-core'
 
 function toggle(
@@ -92,6 +96,75 @@ function chooseLayout(mode: LayoutModeValue, engine?: LayoutEngineKind) {
   applySettings('layout')
 }
 
+function setStep(type: TransformStep['type'], step: TransformStep | undefined) {
+  updateSpec(s => withStep(s, type, step))
+  applySettings('layout')
+}
+
+const FOLDS: readonly { threshold: FoldStep['threshold']; label: string }[] = [
+  { threshold: 'auto', label: 'Auto, by the drawing’s width' },
+  { threshold: 3, label: 'Under 3 bp' },
+  { threshold: 10, label: 'Under 10 bp' },
+  { threshold: 50, label: 'Under 50 bp, leaving structural variants' },
+  { threshold: 1000, label: 'Under 1 kb' },
+]
+
+// The fold thresholds the drawn layout takes: a tube map has no zoom to set
+// `auto` from
+function foldItems(): MenuItem[] {
+  const mode = drawnMode().value
+  const boxes = BOX_MODES.includes(mode)
+  const fold = stepOf(spec(), 'fold')
+  return [
+    {
+      label: 'None',
+      radio: true,
+      checked: !fold,
+      onClick: () => {
+        setStep('fold', undefined)
+      },
+    },
+    ...FOLDS.filter(f => !boxes || f.threshold !== 'auto').map(
+      (f): MenuItem => ({
+        label: f.label,
+        radio: true,
+        checked: fold?.threshold === f.threshold,
+        onClick: () => {
+          setStep('fold', { ...fold, type: 'fold', threshold: f.threshold })
+        },
+      }),
+    ),
+  ]
+}
+
+function stepToggle(label: string, type: 'merge' | 'unstrand'): MenuItem {
+  const on = !!stepOf(spec(), type)
+  return {
+    label,
+    checked: on,
+    onClick: () => {
+      setStep(type, on ? undefined : { type })
+    },
+  }
+}
+
+// The transform's steps, run on the graph read before it is laid out, while
+// the graph read is on screen and not a bubble popped out of it. A layout of
+// rows draws no nodes to fold, and a graph with reads aligned is not folded.
+function transformItems(): MenuItem[] {
+  const mode = drawnMode()
+  const folds =
+    !state.read?.reads && (mode.drawsNodes || BOX_MODES.includes(mode.value))
+  return state.read && state.stack.length === 0
+    ? [
+        { divider: true },
+        ...(folds ? [{ label: 'Fold variants', submenu: foldItems }] : []),
+        stepToggle('Merge unbranched chains', 'merge'),
+        stepToggle('Unstrand', 'unstrand'),
+      ]
+    : []
+}
+
 // The layouts the graph can take; force-directed comes once per engine
 export function layoutItems(): MenuItem[] {
   const graph = state.graph
@@ -121,6 +194,7 @@ export function layoutItems(): MenuItem[] {
             },
           ],
     ),
+    ...transformItems(),
     { divider: true },
     { label: 'Rerun layout', onClick: rerunLayout, disabled: !graph },
     { label: 'Layout settings…', onClick: showLayoutDialog },

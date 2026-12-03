@@ -2,7 +2,7 @@ import { axisScaleOf, screenToLayout } from '@jbrowse/bandage-core'
 
 import { formatView, writeBeside } from './address'
 import { notify } from './feedback'
-import { selectNode } from './find'
+import { findable, selectNode } from './find'
 import { axis, pixelRows, selectedNode, state } from './state'
 import { onDraw, viewBox, viewportMoved } from './view'
 
@@ -47,7 +47,7 @@ export function takeAskedView() {
     return false
   }
   const node = a.node
-    ? state.graph.nodes.find(n => n.name === a.node || n.id === a.node)
+    ? findable().find(n => n.name === a.node || n.readId === a.node)
     : undefined
   if (a.node && !node) {
     notify(`No node named ${a.node}`, false)

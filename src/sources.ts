@@ -37,6 +37,7 @@ import {
   facts,
   followSpec,
   onSpecChange,
+  showTransformed,
   spec,
   state,
   updateSpec,
@@ -217,10 +218,11 @@ function openGFA(
       source.region && (!regionPath || graph.referencePath === regionPath)
         ? source.region
         : undefined
-    state.graph = graph
+    state.read = graph
     state.layout = undefined
     state.stack = []
     state.modeOverride = undefined
+    showTransformed()
     state.walkLayers = takeAskedWalks(graph, walks)
     clearInteraction()
     document.title = `${source.name} · BandageJS`

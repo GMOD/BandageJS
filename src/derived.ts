@@ -80,14 +80,18 @@ export function tooLargeText(labels: string[]) {
   return `${names} too large to read in full here${several ? ' together' : ''}, so ${several ? 'they are' : 'it is'} drawn abridged`
 }
 
+// The walks the pickers list, of the graph read where a fold made threads of
+// them
+export const walkFacts = memo((graph: Graph | undefined) => {
+  const walkChoices = graph?.paths?.length ? pathLegend(graph.paths) : []
+  return { walkChoices, walkLabels: walkLabelsOf(walkChoices) }
+})
+
 export const graphFacts = memo((graph: Graph | undefined) => {
   const deletions = graph ? deletionEdges(graph) : []
-  const walkChoices = graph?.paths?.length ? pathLegend(graph.paths) : []
   return {
     nodeById: new Map<string, GraphNode>(graph?.nodes.map(n => [n.id, n])),
     allDeletions: deletions,
-    walkChoices,
-    walkLabels: walkLabelsOf(walkChoices),
     placeholders: graph?.nodes.filter(n => n.placeholder).length ?? 0,
     drawable: new Set<string>(
       graph
