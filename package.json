@@ -10,6 +10,7 @@
     "shoot": "node scripts/shoot-readme.mjs",
     "shoot:tutorial": "node scripts/shoot-tutorial.mjs",
     "typecheck": "tsrs --noEmit && tsrs --noEmit -p test",
+    "autogen": "node scripts/autogen.ts",
     "lint": "oxlint",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

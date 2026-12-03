@@ -212,14 +212,40 @@ export function store(key: string, value: unknown) {
   } catch {}
 }
 
-// What a visit keeps for the next: the spec less what belongs to the graph on
-// screen, its source, its lifted walks, the walk it is drawn along, the rows
-// it keeps and the hubs and assembly its genes are read from
-export function persisted({ data: _data, walks: _walks, ...spec }: GraphSpec) {
-  const { along: _along, ...layout } = spec.layout ?? {}
-  const { kept: _kept, ...rows } = spec.rows ?? {}
-  const { data: _genes, ...genes } = spec.genes ?? {}
-  return statedSpec({ ...spec, layout, rows, genes })
+// What a visit does not keep for the next, by its place in the spec: what
+// belongs to the graph on screen rather than to how graphs are drawn
+export const NOT_KEPT: Readonly<Record<string, string>> = {
+  data: "the graph's source and the cut read from it",
+  walks: 'the walks lifted',
+  'layout.along': 'the walk the graph is drawn along',
+  'rows.kept': 'the haplotypes the walk rows keep',
+  'genes.data': 'the hubs and assembly genes are read from',
+}
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function without(value: unknown, [head, ...rest]: readonly string[]): unknown {
+  return isRecord(value) && head !== undefined
+    ? Object.fromEntries(
+        Object.entries(value).flatMap(([key, member]) =>
+          key !== head
+            ? [[key, member]]
+            : rest.length > 0
+              ? [[key, without(member, rest)]]
+              : [],
+        ),
+      )
+    : value
+}
+
+// What a visit keeps for the next: the spec less NOT_KEPT
+export function persisted(spec: GraphSpec) {
+  const kept = Object.keys(NOT_KEPT).reduce<unknown>(
+    (left, path) => without(left, path.split('.')),
+    spec,
+  )
+  return statedSpec(readGraphSpec(kept).spec ?? {})
 }
 
 // A saved spec this build reads whole, else none: a spec from another build

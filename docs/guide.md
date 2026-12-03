@@ -195,23 +195,10 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 }
 ```
 
-| Spec                                                                                   | Meaning                                                                                     |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `data.url`, `data.format.type`                                                         | The graph: a GFA (`gfa`), a walk file (`walks`) or a gbz-base database (`gbz`), and its url |
-| `data.region`, `data.reference`, `data.haplotypes`                                     | A cut: the region, the reference sample, the haplotypes                                     |
-| `data.expand`, `data.links`                                                            | Abridged walks the cut reads in full; `between` also draws the links any haplotype takes    |
-| `genes.data.hubs`, `genes.data.assembly`, `genes.data.contigs`                         | Genes: JBrowse config, assembly, contig names by graph contig                               |
-| `layout.mode`                                                                          | `force`, `auto` (anchored), `ordered`, `samplerows`, `walkrows`, `tubemap` or `tubemapref`  |
-| `layout.along`                                                                         | Walk that a walk-anchored graph draws along                                                 |
-| `layout.engine`, `quality`, `spacing`, `separation`, `spread`                          | Force layout settings                                                                       |
-| `walks`                                                                                | Highlighted walks, each with its colour                                                     |
-| `facet.field`, `facet.columns`                                                         | `walk` or `sample`, absent for one drawing; panels across                                   |
-| `nodes.encoding.color`                                                                 | The node colour, a `field` such as `depth`, `length` or `position`, or a `value`            |
-| `nodes.encoding.strokeWidth`                                                           | The node width, by `depth` or `frequency`, or one `value` in px                             |
-| `bubbles.show`, `deletions.show`, `genes.show`, `paths.show`, `rows.show`, `ends.show` | Each drawn element                                                                          |
-| `labels.lengths.show`                                                                  | Node lengths                                                                                |
-| `sites.small.show`                                                                     | Every node and skip at any zoom                                                             |
-| `transform`                                                                            | Steps run on the graph before layout: `fold` with a `threshold`, `merge`, `unstrand`        |
+[links.md](links.md) lists what the address holds and the keys BandageJS opens a
+graph from, and bandage-core's
+[graph spec reference](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md)
+every key of the spec.
 
 `data.region` reads 1-based and closed, as JBrowse writes a locus:
 `chr6:160,614,798-160,647,758`, or `chr6:160,614,798` for one base.

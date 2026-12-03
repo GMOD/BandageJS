@@ -7,6 +7,15 @@ import type { GraphSpec } from '@jbrowse/bandage-core'
 // what is on screen rather than how it is drawn, the `view` and the selected
 // `node`
 
+// What the address holds after `#`, each with what it means
+export const LINK_PARAMS = {
+  spec: 'the graph and how it is drawn: a graph spec, JSON in the grammar bandage-core reads, stating only what differs from the defaults',
+  view: "the layout point at the pane's centre and the zoom, as `x,y,scale`; absent when the drawing is fitted to the pane",
+  node: 'the selected node, by its name',
+} as const
+
+type Beside = Exclude<keyof typeof LINK_PARAMS, 'spec'>
+
 const hashParams = () => new URLSearchParams(location.hash.slice(1))
 
 function replaceHash(params: URLSearchParams) {
@@ -35,7 +44,7 @@ export function writeSpec(spec: GraphSpec | undefined) {
 
 // Sets `key` beside the spec of an address that names a graph, or takes it
 // away where `value` is empty
-export function writeBeside(key: 'view' | 'node', value: string) {
+export function writeBeside(key: Beside, value: string) {
   const params = hashParams()
   if (params.has('spec')) {
     if (value) {

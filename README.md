@@ -67,6 +67,8 @@ database (`.gbz.db`) the same way.
 
 - [User guide](docs/guide.md): layouts, highlighting haplotypes, genes and every
   address parameter
+- [Link reference](docs/links.md): what a link holds, the keys it opens a graph
+  from and what a visit keeps
 - [Walk files](docs/walk-files.md): making a walk file and opening a region of
   it, step by step
 
