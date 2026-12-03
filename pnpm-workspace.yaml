@@ -10,3 +10,4 @@ minimumReleaseAgeExclude:
   - '@jbrowse/graph-fold'
   - '@jbrowse/graph-fmmm-layout@1.0.2'
   - '@gmod/tabix@3.13.1'
+  - '@jbrowse/autogen@1.0.0'

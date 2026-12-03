@@ -3,7 +3,12 @@
 
 import { LINK_PARAMS } from '../../src/address.ts'
 import { NOT_KEPT } from '../../src/settings.ts'
-import { code, markdownTable, sourceHeader, writeBlocks } from './lib.ts'
+import {
+  code,
+  markdownTable,
+  sourceHeader,
+  writeBlocks,
+} from '@jbrowse/autogen'
 
 export const GENERATOR = 'scripts/autogen/linkDoc.ts'
 const FILE = 'docs/links.md'

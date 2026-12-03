@@ -22,6 +22,7 @@
   "devDependencies": {
     "@gmod/gfa-tabix": "^10.1.0",
     "@gmod/tabix": "^3.13.1",
+    "@jbrowse/autogen": "^1.0.0",
     "@jbrowse/bandage-core": "^20.1.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
