@@ -15,59 +15,81 @@ import { launch } from 'puppeteer-core'
 
 const TIMEOUT = 120_000
 
+const HPRC_WALKS =
+  'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz'
+
+const example = (file, spec = {}) => ({
+  ...spec,
+  data: { url: `examples/${file}`, format: { type: 'gfa' } },
+})
+
+const hprc = (region, haplotypes, spec = {}, expand) => ({
+  ...spec,
+  data: {
+    url: HPRC_WALKS,
+    format: { type: 'walks' },
+    region,
+    haplotypes,
+    ...(expand ? { expand } : {}),
+  },
+})
+
+const lifted = (...names) => names.map(name => ({ name }))
+
+const KIV2 = 'chr6:160,614,798-160,647,758'
+const CFH = 'chr1:196,640,000-196,900,000'
+
 const FIGURES = {
   kiv2_force: {
-    query: 'gfa=examples/hprc_kiv2.gfa&layout=force',
+    spec: example('hprc_kiv2.gfa'),
     size: [1400, 800],
   },
   kiv2_facet: {
-    query: [
-      'walks=hprc',
-      'loc=chr6:160,614,798-160,647,758',
-      'haps=HG00097,HG00133',
-      'walk=GRCh38%230%23chr6',
-      'walk=HG00097%231%23JBIRDD010000043.1',
-      'walk=HG00133%231%23CM090050.1',
-      'facet=walk',
-      'columns=3',
-    ].join('&'),
+    spec: hprc(KIV2, ['HG00097', 'HG00133'], {
+      walks: lifted(
+        'GRCh38#0#chr6',
+        'HG00097#1#JBIRDD010000043.1',
+        'HG00133#1#CM090050.1',
+      ),
+      facet: { field: 'walk', columns: 3 },
+    }),
     size: [1400, 800],
   },
   kiv2_overlay: {
-    query: [
-      'walks=hprc',
-      'loc=chr6:160,614,798-160,647,758',
-      'haps=HG00097,HG00133',
-      'walk=GRCh38%230%23chr6',
-      'walk=HG00097%231%23JBIRDD010000043.1',
-      'walk=HG00133%231%23CM090050.1',
-      'layout=force',
-    ].join('&'),
+    spec: hprc(KIV2, ['HG00097', 'HG00133'], {
+      walks: lifted(
+        'GRCh38#0#chr6',
+        'HG00097#1#JBIRDD010000043.1',
+        'HG00133#1#CM090050.1',
+      ),
+    }),
     size: [1400, 800],
   },
   amy1_rows: {
-    query: [
-      'walks=hprc',
-      'loc=chr1:103,540,000-103,780,000',
-      'haps=HG00097,HG00133,HG01123,HG02055',
-      `expand=${[
-        'HG00133#1#CM090045.1',
-        'HG01123#1#CM089081.1',
-        'HG02055#1#CM092205.1',
-      ]
-        .map(encodeURIComponent)
-        .join(',')}`,
-      'layout=walkrows',
-    ].join('&'),
+    spec: hprc(
+      'chr1:103,540,000-103,780,000',
+      ['HG00097', 'HG00133', 'HG01123', 'HG02055'],
+      { layout: { mode: 'walkrows' } },
+      ['HG00133#1#CM090045.1', 'HG01123#1#CM089081.1', 'HG02055#1#CM092205.1'],
+    ),
     size: [1400, 460],
   },
   kiv2_strip: {
-    query: [
-      'walks=hprc',
-      'loc=chr6:160,614,798-160,647,758',
-      'haps=HG00097,HG00128,HG01123,HG00099,HG01960,HG02055,HG00133,HG01109',
+    spec: hprc(
+      KIV2,
+      [
+        'HG00097',
+        'HG00128',
+        'HG01123',
+        'HG00099',
+        'HG01960',
+        'HG02055',
+        'HG00133',
+        'HG01109',
+      ],
+      { rows: { show: true } },
       // the walks the f5 file abridges here
-      `expand=${[
+      [
         'HG00128#1#CM090080.1',
         'HG00128#2#CM090096.1',
         'HG00133#1#CM090050.1',
@@ -76,52 +98,49 @@ const FIGURES = {
         'HG01123#2#CM089098.1',
         'HG01960#1#JBHIHM010000036.1',
         'HG02055#2#JAHEPJ020000020.1',
-      ]
-        .map(encodeURIComponent)
-        .join(',')}`,
-      'layout=force',
-    ].join('&'),
+      ],
+    ),
     size: [1400, 900],
-    settings: { walkStrip: true },
     strip: { row: 1, along: 0.3 },
   },
   cfh_force: {
-    query: [
-      'walks=hprc',
-      'loc=chr1:196,640,000-196,900,000',
-      'haps=HG00097,HG02055,HG01123',
-      'layout=force',
-    ].join('&'),
+    spec: hprc(CFH, ['HG00097', 'HG02055', 'HG01123']),
     size: [1400, 800],
   },
   cfh_facet: {
-    query: [
-      'walks=hprc',
-      'loc=chr1:196,640,000-196,900,000',
-      'haps=HG00097,HG02055',
-      'walk=GRCh38%230%23chr1',
-      'walk=HG00097%231%23CM094060.1',
-      'walk=HG02055%231%23CM092205.1',
-      'facet=walk',
-      'columns=3',
-    ].join('&'),
+    spec: hprc(CFH, ['HG00097', 'HG02055'], {
+      walks: lifted(
+        'GRCh38#0#chr1',
+        'HG00097#1#CM094060.1',
+        'HG02055#1#CM092205.1',
+      ),
+      facet: { field: 'walk', columns: 3 },
+    }),
     size: [1400, 420],
   },
   mhc_force: {
-    query: 'gfa=examples/hprc_mhc_class2.gfa&layout=force',
+    spec: example('hprc_mhc_class2.gfa'),
     size: [1400, 800],
   },
   ecoli_genes: {
-    query: 'gfa=examples/ecoli_rgfa_slice.gfa&layout=force',
+    spec: example('ecoli_rgfa_slice.gfa'),
     size: [1400, 800],
   },
   assembly_graph: {
-    query: 'gfa=examples/assembly_graph.gfa&layout=force',
+    spec: example('assembly_graph.gfa', {
+      nodes: {
+        encoding: {
+          color: {
+            field: 'node',
+            scale: { type: 'ordinal', scheme: 'random' },
+          },
+        },
+      },
+    }),
     size: [1400, 900],
-    settings: { colorScheme: 'random' },
   },
   tube_map: {
-    query: 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=tubemap',
+    spec: example('ecoli_pggb_subgraph.gfa', { layout: { mode: 'tubemap' } }),
     size: [1400, 520],
   },
 }
@@ -145,9 +164,7 @@ const browser = await launch({
   headless: true,
 })
 try {
-  for (const [name, { query, size, settings, strip }] of Object.entries(
-    FIGURES,
-  )) {
+  for (const [name, { spec, size, strip }] of Object.entries(FIGURES)) {
     if (names.length && !names.includes(name)) {
       continue
     }
@@ -158,13 +175,12 @@ try {
       height: size[1],
       deviceScaleFactor: 1,
     })
-    await page.evaluateOnNewDocument(stored => {
+    await page.evaluateOnNewDocument(() => {
       localStorage.setItem('bandagejs-hint-dismissed', 'true')
-      if (stored) {
-        localStorage.setItem('bandagejs-settings', JSON.stringify(stored))
-      }
-    }, settings)
-    await page.goto(`http://localhost:${port}/?${query}`)
+    })
+    await page.goto(
+      `http://localhost:${port}/#${new URLSearchParams({ spec: JSON.stringify(spec) })}`,
+    )
     await page.waitForFunction(() =>
       (document.querySelector('#stats')?.textContent ?? '').includes('nodes'),
     )

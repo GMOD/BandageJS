@@ -108,10 +108,19 @@ HG00133 has 116 kb more:
 
 ![GRCh38, HG00097 and HG00133 through the KIV-2 cut, side by side](../img/kiv2_facet.png)
 
-The address holds the walks and the facet:
+The address holds the walks and the facet in its spec:
 
-```
-?walks=hprc&loc=chr6:160,614,798-160,647,758&haps=HG00097,HG00133&walk=GRCh38%230%23chr6&walk=HG00133%231%23CM090050.1&facet=walk&columns=2
+```json
+{
+  "data": {
+    "url": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz",
+    "format": { "type": "walks" },
+    "region": "chr6:160,614,798-160,647,758",
+    "haplotypes": ["HG00097", "HG00133"]
+  },
+  "walks": [{ "name": "GRCh38#0#chr6" }, { "name": "HG00133#1#CM090050.1" }],
+  "facet": { "field": "walk", "columns": 2 }
+}
 ```
 
 ## Genes
@@ -141,27 +150,52 @@ force-directed, anchored, ordered and sample-row layouts, and on walk rows.
 ## Links
 
 The address always describes the view on screen, and File → **Copy link** copies
-it. A graph opened from your computer has no link. A parameter appears only when
-it differs from the default.
+it. A graph opened from your computer has no link.
 
-| Parameter                                                   | Meaning                                                                                    |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `gfa`                                                       | GFA url                                                                                    |
-| `walks`, `loc`, `ref`, `haps`                               | Cut: walk file url (or `hprc`), region, reference sample, comma-separated haplotypes       |
-| `expand`                                                    | Abridged walks the cut reads in full, comma-separated `sample#haplotype#contig`            |
-| `links`                                                     | `between` also draws the links any haplotype takes between the nodes shown                 |
-| `hub`, `assembly`, `contigs`                                | Genes: JBrowse configs, assembly, `graph:assembly` contig names                            |
-| `layout`                                                    | `force`, `auto` (anchored), `ordered`, `samplerows`, `walkrows`, `tubemap` or `tubemapref` |
-| `along`                                                     | Walk that a walk-anchored graph draws along                                                |
-| `walk`                                                      | Highlighted walk, repeated per walk                                                        |
-| `facet`, `columns`                                          | `walk` or `sample`, absent for one drawing; panels across                                  |
-| `node`                                                      | Selected node                                                                              |
-| `view`                                                      | `x,y,scale` at the pane's centre; absent when fitted                                       |
-| `color`, `width`, `thickness`                               | Colour scheme; width `walks`, `depth`, `frequency` or `uniform`; node width in px          |
-| `bubbles`, `deletions`, `genes`, `lengths`, `paths`, `bars` | `1` or `0` for each drawn element                                                          |
-| `smallsites`                                                | `1` draws every node and skip at any zoom                                                  |
-| `engine`, `quality`, `spacing`, `separation`, `spread`      | Force layout settings                                                                      |
-| `gbz`, `index`                                              | Older links: a gbz-base `.gbz.db` cut and its haplotype index                              |
+After `#`, the address holds one `spec`: JSON in the same grammar the JBrowse
+graph plugin and `bandage-figure` read. It states only what differs from the
+defaults. Beside it sit `view`, the layout point at the pane's centre and the
+zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 
-`loc` reads 1-based and closed, as JBrowse writes a locus:
+```json
+{
+  "data": {
+    "url": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz",
+    "format": { "type": "walks" },
+    "region": "chr6:160,614,798-160,647,758",
+    "haplotypes": ["HG00097", "HG00133"]
+  },
+  "layout": { "mode": "ordered" },
+  "nodes": { "encoding": { "color": { "field": "depth" } } },
+  "walks": [
+    {
+      "name": "HG00133#1#CM090050.1",
+      "encoding": { "color": { "field": "progress" } }
+    }
+  ],
+  "facet": { "field": "walk", "columns": 2 }
+}
+```
+
+| Spec                                                                                   | Meaning                                                                                     |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `data.url`, `data.format.type`                                                         | The graph: a GFA (`gfa`), a walk file (`walks`) or a gbz-base database (`gbz`), and its url |
+| `data.region`, `data.reference`, `data.haplotypes`                                     | A cut: the region, the reference sample, the haplotypes                                     |
+| `data.expand`, `data.links`                                                            | Abridged walks the cut reads in full; `between` also draws the links any haplotype takes    |
+| `genes.data.hub`, `genes.data.assembly`, `genes.data.contigs`                          | Genes: JBrowse config, assembly, contig names by graph contig                               |
+| `layout.mode`                                                                          | `force`, `auto` (anchored), `ordered`, `samplerows`, `walkrows`, `tubemap` or `tubemapref`  |
+| `layout.along`                                                                         | Walk that a walk-anchored graph draws along                                                 |
+| `layout.engine`, `quality`, `spacing`, `separation`, `spread`                          | Force layout settings                                                                       |
+| `walks`                                                                                | Highlighted walks, each with its colour                                                     |
+| `facet.field`, `facet.columns`                                                         | `walk` or `sample`, absent for one drawing; panels across                                   |
+| `nodes.encoding.color`                                                                 | The node colour, a `field` such as `depth`, `length` or `position`, or a `value`            |
+| `nodes.encoding.strokeWidth`                                                           | The node width, by `depth` or `frequency`, or one `value` in px                             |
+| `bubbles.show`, `deletions.show`, `genes.show`, `paths.show`, `rows.show`, `ends.show` | Each drawn element                                                                          |
+| `labels.lengths.show`                                                                  | Node lengths                                                                                |
+| `sites.small.show`                                                                     | Every node and skip at any zoom                                                             |
+
+`data.region` reads 1-based and closed, as JBrowse writes a locus:
 `chr6:160,614,798-160,647,758`, or `chr6:160,614,798` for one base.
+
+A link from before the spec, its settings after `?`, no longer opens; the page
+says so and shows the first example.

@@ -105,7 +105,13 @@ try {
   await shoot(page, 'cut_graph')
 
   const address = new URL(page.url())
-  address.searchParams.set('layout', 'walkrows')
+  const params = new URLSearchParams(address.hash.slice(1))
+  const spec = JSON.parse(params.get('spec'))
+  params.set(
+    'spec',
+    JSON.stringify({ ...spec, layout: { ...spec.layout, mode: 'walkrows' } }),
+  )
+  address.hash = params.toString()
   await page.goto(address.href)
   await drawn(page)
   await shoot(page, 'cut_rows')

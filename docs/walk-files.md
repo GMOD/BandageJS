@@ -89,17 +89,22 @@ haplotype's bp:
 
 ## 7. Share the cut
 
-The address holds the whole cut, so File → **Copy link** shares it:
+The address holds the whole cut in its spec, so File → **Copy link** shares it:
 
+```json
+{
+  "data": {
+    "url": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz",
+    "format": { "type": "walks" },
+    "region": "chr6:160,614,798-160,647,758",
+    "haplotypes": ["HG00097", "HG00133", "HG01123", "HG02055"]
+  },
+  "layout": { "mode": "walkrows" }
+}
 ```
-?walks=hprc&loc=chr6:160,614,798-160,647,758&haps=HG00097,HG00133,HG01123,HG02055&layout=walkrows
-```
 
-`hprc` stands for the HPRC release 2 file,
-`https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz`; a link
-to your own file holds its url.
-
-[The user guide](guide.md#links) lists every parameter.
+A link to your own file holds its url. [The user guide](guide.md#links) lists
+what else a spec states.
 
 ## Abridged walks
 
