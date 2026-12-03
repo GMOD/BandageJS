@@ -281,7 +281,7 @@ export const pathsDrawn = () =>
 // walks, and not while a bubble is popped
 export const stripRows = () =>
   walkStripApplies({
-    walkStrip: shown('rows'),
+    rows: full().rows,
     mode: drawnMode(),
     drawsPicture: !!tube() || !!current().bars,
     popped: state.stack.length > 0,
@@ -297,7 +297,7 @@ export function stripRowsWanted() {
   const graph = root?.graph ?? state.graph
   const mode = root ? layoutModeByValue(root.mode) : drawnMode()
   return walkStripApplies({
-    walkStrip: shown('rows'),
+    rows: full().rows,
     mode,
     walks: graph?.paths?.length ?? 0,
   })
@@ -311,7 +311,7 @@ export const stripGenes = (bars: WalkRows) =>
 // Walk rows measure whole walks, which a gbz cut only follows when asked
 export function cutsWholeWalks() {
   return wholeWalksRule(layoutModeByValue(layoutOf().mode), {
-    walkStrip: shown('rows'),
+    rows: full().rows,
   })
 }
 

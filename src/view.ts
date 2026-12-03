@@ -93,6 +93,7 @@ import type {
   FacetGrid,
   FacetSetting,
   Graph,
+  GraphSpec,
   LayoutResult,
   LiftedWalk,
   MinigraphBubble,
@@ -103,6 +104,11 @@ import type {
 } from '@jbrowse/bandage-core'
 
 const HOVER_BRIGHTEN = 1.4
+
+const withoutPaths = (spec: GraphSpec): GraphSpec => ({
+  ...spec,
+  paths: { ...spec.paths, show: false },
+})
 const SELECT_BRIGHTEN = 1.6
 const REBUILD_DEBOUNCE_MS = 150
 
@@ -472,7 +478,7 @@ function buildOptions(
   layout: LayoutResult,
   viewportBounds: Bounds,
   highlight: WalkLift | undefined,
-  paths: boolean,
+  spec: GraphSpec,
 ) {
   const d = current()
   return {
@@ -480,8 +486,7 @@ function buildOptions(
     ...layoutGeometryInputs(layout, d.drawing, { drawsRows: !!d.bars }),
     graph,
     nodeById: facts().nodeById,
-    spec: resolved(),
-    drawPaths: paths,
+    spec,
     highlight,
     axis: axis(),
     viewportBounds,
@@ -507,14 +512,15 @@ export function rebuild() {
   }
   const start = performance.now()
   const viewportBounds = padded(viewport(), 1)
-  const build = (highlight: WalkLift | undefined, paths: boolean) =>
-    buildGeometry(buildOptions(graph, layout, viewportBounds, highlight, paths))
+  const build = (highlight: WalkLift | undefined, spec: GraphSpec) =>
+    buildGeometry(buildOptions(graph, layout, viewportBounds, highlight, spec))
   const g = grid()
-  uploadPane(g ? EMPTY_BATCH : build(walks().lift, pathsDrawn()))
+  uploadPane(g ? EMPTY_BATCH : build(walks().lift, resolved()))
   for (const f of facets) {
     f.renderer.resize(g!.width, g!.height)
     f.hover.resize(g!.width, g!.height)
-    f.batch = build(f.lift, false)
+    // a panel draws its own walk, not every path's colours
+    f.batch = build(f.lift, withoutPaths(resolved()))
     f.renderer.uploadGeometry(f.batch)
   }
   state.geometryMs = performance.now() - start
@@ -945,7 +951,7 @@ export function fitBesideKey() {
           layout,
           padded(viewport(), 1),
           walks().lift,
-          pathsDrawn(),
+          resolved(),
         ),
       )
       const halos = drawnHalos(

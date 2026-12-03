@@ -121,7 +121,6 @@ function legendAt(
     graph,
     nodeById: new Map(graph.nodes.map(n => [n.id, n])),
     spec,
-    drawPaths: false,
     highlight: lift,
     axis: axisScaleOf(fit.scale * zoom, false),
   })
