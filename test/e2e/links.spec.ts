@@ -170,18 +170,6 @@ test("following a link draws its settings without saving them over the reader's"
   })
 })
 
-test('an older link, its settings in the query, says it no longer opens', async ({
-  page,
-}) => {
-  await page.goto('/?gfa=examples/hprc_cfh.gfa&layout=ordered')
-  await expect(page.locator('#toast')).toContainText('older BandageJS')
-  await expect(page.locator('#toast')).toContainText(
-    'gfa is now data.url, layout is now layout.mode',
-  )
-  await waitForDrawing(page, '58 nodes')
-  expect(new URL(page.url()).search).toBe('')
-})
-
 test('Copy link is offered for a graph with an address, not for a dropped file', async ({
   page,
 }) => {

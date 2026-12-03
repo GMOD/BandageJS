@@ -1,6 +1,6 @@
 import { loadGraph, statedSpec } from '@jbrowse/bandage-core'
 
-import { readAddress, retiredNote, retiredQuery, writeSpec } from './address'
+import { readAddress, writeSpec } from './address'
 import {
   dismiss,
   done,
@@ -600,13 +600,10 @@ function openLinked(linked: GraphSpec) {
 }
 
 // The graph the page's address names, with the settings it states, else the
-// first example. An address from before the spec says it no longer opens.
-export function openFromAddress(hash: string, search: string) {
+// first example
+export function openFromAddress(hash: string) {
   const { spec: linked, view, node, problems } = readAddress(hash)
-  const retired = retiredQuery(search)
-  if (retired) {
-    notify(retiredNote(retired))
-  } else if (problems.length) {
+  if (problems.length) {
     notify(`The link does not read: ${problems.join('; ')}`)
   }
   askView({ view, node })

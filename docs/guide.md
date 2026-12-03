@@ -196,7 +196,3 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 
 `data.region` reads 1-based and closed, as JBrowse writes a locus:
 `chr6:160,614,798-160,647,758`, or `chr6:160,614,798` for one base.
-
-A link from before the spec, its settings after `?`, no longer opens; the page
-says so, naming the spec path each of its settings became, and shows the first
-example.

@@ -30,10 +30,10 @@ onDraw(() => {
 })
 
 await loadExamples()
-openFromAddress(location.hash, location.search)
+openFromAddress(location.hash)
 
 // a link pasted into the address of an open page, which the page's own
 // rewrites of the address never fire
 addEventListener('hashchange', () => {
-  openFromAddress(location.hash, '')
+  openFromAddress(location.hash)
 })
