@@ -1,5 +1,6 @@
 import {
   expect,
+  gfa,
   haplotypesMenu,
   openPage,
   test,
@@ -8,7 +9,7 @@ import {
 
 import type { Page } from '@playwright/test'
 
-const PGGB = 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=force'
+const PGGB = gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'force' } })
 
 async function showStrip(page: Page) {
   await (

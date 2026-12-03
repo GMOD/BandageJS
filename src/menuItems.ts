@@ -37,12 +37,7 @@ import {
   tube,
   updateSpec,
 } from './state'
-import {
-  TOGGLES,
-  withEnds,
-  withLayout,
-  withNodeColor,
-} from './settings'
+import { TOGGLES, withEnds, withLayout, withNodeColor } from './settings'
 import { rebuild, scheduleDraw } from './view'
 import { liftWalks, setFacet, toggleWalk } from './walks'
 

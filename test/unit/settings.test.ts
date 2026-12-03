@@ -89,14 +89,17 @@ test('node width and thickness each keep the other', () => {
 test('the layout, the line ends and the facet read back as set', () => {
   const s = withFacet(
     withEnds(
-      withLayout({}, {
-        mode: 'ordered',
-        engine: 'stress',
-        quality: 0,
-        spread: 'open',
-        spacing: 2,
-        separation: 3,
-      }),
+      withLayout(
+        {},
+        {
+          mode: 'ordered',
+          engine: 'stress',
+          quality: 0,
+          spread: 'open',
+          spacing: 2,
+          separation: 3,
+        },
+      ),
       false,
     ),
     'sample',

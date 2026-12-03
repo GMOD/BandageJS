@@ -51,15 +51,25 @@ export function onSpecChange(listener: () => void) {
   specListeners.push(listener)
 }
 
-// Changes the spec, keeping it for the next visit and in the address for a
-// link
-export function updateSpec(change: (s: GraphSpec) => GraphSpec) {
-  stated = statedSpec(change(stated))
+function setSpec(next: GraphSpec) {
+  stated = statedSpec(next)
   Object.assign(settings, flatOf(stated))
-  saveSpec(stated)
   for (const listener of specListeners) {
     listener()
   }
+}
+
+// Changes the spec, keeping it for the next visit and in the address for a
+// link
+export function updateSpec(change: (s: GraphSpec) => GraphSpec) {
+  setSpec(change(stated))
+  saveSpec(stated)
+}
+
+// Draws what a link states without keeping it for the next visit: the
+// reader's own settings stay theirs until they change one
+export function followSpec(linked: GraphSpec) {
+  setSpec(linked)
 }
 
 // Where the graph on screen came from, so a reference change can re-read it

@@ -1,6 +1,7 @@
 import {
   MICB_DB,
   expect,
+  linkSpec,
   menuButton,
   openPage,
   test,
@@ -99,7 +100,7 @@ test('a url from the Open dialog loads and goes into the address', async ({
     .click()
   await waitForDrawing(page, '64 nodes')
   await expect(page.locator('#caption')).toContainText('assembly_graph.gfa')
-  expect(new URL(page.url()).searchParams.get('gfa')).toBe(url)
+  expect(linkSpec(page).data?.url).toBe(url)
 })
 
 test('a pasted gbz-base url fills the cut dialog, which probes the database', async ({
@@ -145,11 +146,11 @@ test('a pasted gbz-base url fills the cut dialog, which probes the database', as
   await page.locator('#gbz-region').fill('chr6:31,500,000-31,501,000')
   await dialog.getByRole('button', { name: 'Cut' }).click()
   await waitForDrawing(page, /91 paths/)
-  const params = new URL(page.url()).searchParams
-  expect(params.get('walks')).toBe(MICB_DB)
-  expect(params.has('index')).toBe(false)
-  expect(params.get('ref')).toBe('GRCh38')
-  expect(params.get('loc')).toBe('chr6:31,500,000-31,501,000')
+  const { data } = linkSpec(page)
+  expect(data?.url).toBe(MICB_DB)
+  expect(data?.index).toBeUndefined()
+  expect(data?.reference).toBe('GRCh38')
+  expect(data?.region).toBe('chr6:31,500,000-31,501,000')
 })
 
 test('a dropped file loads under its name', async ({ page }) => {

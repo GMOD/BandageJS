@@ -1,23 +1,28 @@
 import {
   expect,
+  gfa,
   inkedPixels,
   haplotypesMenu,
+  linkSpec,
   menuButton,
   openPage,
   test,
   waitForDrawing,
 } from './fixtures'
 
+import type { GraphSpec } from '@jbrowse/bandage-core'
 import type { Page } from '@playwright/test'
 
-const PGGB = 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=force'
+const PGGB = gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'force' } })
 const K12 = 'K12#1#chr:1004500-1004961'
 const IAI39 = 'IAI39#1#chr:2249412-2249872'
 const SAKAI = 'Sakai#1#chr:1133973-1134433'
 
-function lifted(...walks: string[]) {
-  return walks.map(w => `&walk=${encodeURIComponent(w)}`).join('')
+function lifted(...walks: string[]): GraphSpec {
+  return { walks: walks.map(name => ({ name })) }
 }
+
+const liftedNames = (page: Page) => linkSpec(page).walks?.map(w => w.name)
 
 function walkMenu(page: Page) {
   return haplotypesMenu(page)
@@ -42,7 +47,7 @@ test('walks highlight from the menu as lanes, each keyed in one short row', asyn
     key.locator('.legend-row', { hasText: /^other haplotypes$/ }),
   ).toHaveCount(1)
   await expect(key).not.toContainText('reversed')
-  expect(new URL(page.url()).searchParams.getAll('walk')).toEqual([K12, IAI39])
+  expect(liftedNames(page)).toEqual([K12, IAI39])
 })
 
 test('Enter on a walk keeps the focus there as Clear highlights comes on', async ({
@@ -64,7 +69,7 @@ test('Enter on a walk keeps the focus there as Clear highlights comes on', async
 test('a walk lifted alone shades along itself, its stretch written under its bar', async ({
   page,
 }) => {
-  await openPage(page, `${PGGB}${lifted(IAI39)}`)
+  await openPage(page, { ...PGGB, ...lifted(IAI39) })
   await waitForDrawing(page, /nodes/)
   const key = page.locator('#legends .walk-key')
   await expect(key.locator('.swatch.scale')).toBeVisible()
@@ -116,7 +121,7 @@ const POSITION = /^(\S+:[\d,]+-[\d,]+|not on this walk)$/
 test("a hovered node's place on each lifted walk replaces the walk's stretch", async ({
   page,
 }) => {
-  await openPage(page, `${PGGB}${lifted(IAI39)}`)
+  await openPage(page, { ...PGGB, ...lifted(IAI39) })
   await waitForDrawing(page, /nodes/)
   const at = page.locator('#legends .walk-key .walk-at')
   const stretch = 'chr:2,249,413-2,249,872 (460 bp)'
@@ -130,7 +135,11 @@ test("a hovered node's place on each lifted walk replaces the walk's stretch", a
 test('side by side, each panel title says where the hovered node sits on its walk', async ({
   page,
 }) => {
-  await openPage(page, `${PGGB}${lifted(K12, IAI39)}&facet=walk`)
+  await openPage(page, {
+    ...PGGB,
+    ...lifted(K12, IAI39),
+    facet: { field: 'walk' },
+  })
   await waitForDrawing(page, /nodes/)
   const at = page.locator('#facets .facet-title .walk-at')
   await expect(at).toHaveCount(2)
@@ -150,7 +159,11 @@ test('side by side, each panel title says where the hovered node sits on its wal
 test('side by side draws a panel per walk on one view, titled by its key', async ({
   page,
 }) => {
-  await openPage(page, `${PGGB}${lifted(K12, IAI39)}&facet=walk`)
+  await openPage(page, {
+    ...PGGB,
+    ...lifted(K12, IAI39),
+    facet: { field: 'walk' },
+  })
   await waitForDrawing(page, /nodes/)
   const panels = page.locator('#facets .facet')
   await expect(panels).toHaveCount(2)
@@ -179,16 +192,17 @@ test('side by side draws a panel per walk on one view, titled by its key', async
   await panels.nth(1).locator('.facet-title').click()
   await expect(page.locator('#facets')).toBeHidden()
   await expect(page.locator('#legends .walk-key')).toHaveCount(1)
-  expect(new URL(page.url()).searchParams.getAll('walk')).toEqual([IAI39])
+  expect(liftedNames(page)).toEqual([IAI39])
 })
 
 test('a link sets how many panels go across, and picking the field again resets it', async ({
   page,
 }) => {
-  await openPage(
-    page,
-    `${PGGB}${lifted(K12, IAI39, SAKAI)}&facet=walk&columns=1`,
-  )
+  await openPage(page, {
+    ...PGGB,
+    ...lifted(K12, IAI39, SAKAI),
+    facet: { field: 'walk', columns: 1 },
+  })
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#facets .facet')).toHaveCount(3)
   await expect(page.locator('#facets')).toHaveCSS(
@@ -198,14 +212,14 @@ test('a link sets how many panels go across, and picking the field again resets 
   const popup = await walkMenu(page)
   await popup.getByRole('menuitemradio', { name: 'A panel per walk' }).click()
   await expect
-    .poll(() => new URL(page.url()).searchParams.has('columns'))
+    .poll(() => linkSpec(page).facet?.columns !== undefined)
     .toBe(false)
 })
 
 test('Colour highlighted… colours each walk by what its row picks', async ({
   page,
 }) => {
-  await openPage(page, `${PGGB}${lifted(K12, IAI39)}`)
+  await openPage(page, { ...PGGB, ...lifted(K12, IAI39) })
   await waitForDrawing(page, /nodes/)
   await (
     await walkMenu(page)
@@ -231,7 +245,10 @@ test('a tube map draws every walk as a tube, so it highlights none', async ({
 }) => {
   await openPage(
     page,
-    `gfa=examples/ecoli_pggb_subgraph.gfa&layout=tubemap${lifted(IAI39)}`,
+    gfa('ecoli_pggb_subgraph.gfa', {
+      layout: { mode: 'tubemap' },
+      ...lifted(IAI39),
+    }),
   )
   await waitForDrawing(page, /nodes/)
   const popup = await walkMenu(page)
@@ -255,13 +272,17 @@ const DIPLOID = [
   'W alt 2 chr 0 9 <v3<v2<v1',
 ].map(l => l.replaceAll(' ', '\t'))
 
-async function openDiploid(page: Page, query: string) {
+async function openDiploid(page: Page, spec: GraphSpec = {}) {
   await page.route('**/examples/diploid.gfa', route =>
     route.fulfill({ body: DIPLOID.join('\n') }),
   )
   await openPage(
     page,
-    `gfa=examples/diploid.gfa&layout=force${lifted('ref#0#chr', 'alt#1#chr', 'alt#2#chr')}${query}`,
+    gfa('diploid.gfa', {
+      layout: { mode: 'force' },
+      ...lifted('ref#0#chr', 'alt#1#chr', 'alt#2#chr'),
+      ...spec,
+    }),
   )
   await waitForDrawing(page, /nodes/)
 }
@@ -290,7 +311,7 @@ test("a lifted walk's key says how much of it lies outside the extracted subgrap
   )
   await openPage(
     page,
-    `gfa=examples/leaves.gfa&layout=force${lifted('alt#1#chr')}`,
+    gfa('leaves.gfa', { layout: { mode: 'force' }, ...lifted('alt#1#chr') }),
   )
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#legends .walk-key')).toContainText(
@@ -301,7 +322,10 @@ test("a lifted walk's key says how much of it lies outside the extracted subgrap
 test('Reference haplotype lists each walk once, however many fragments it has', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/chr1_chm13_grch38_paths.gfa&layout=force')
+  await openPage(
+    page,
+    gfa('chr1_chm13_grch38_paths.gfa', { layout: { mode: 'force' } }),
+  )
   await waitForDrawing(page, /nodes/)
   const popup = await walkMenu(page)
   await popup.getByRole('menuitem', { name: /^Reference haplotype/ }).click()
@@ -324,7 +348,7 @@ test('Reference haplotype keeps the highlighted walks, and a link keeps the walk
   )
   await openPage(
     page,
-    `gfa=examples/diploid.gfa&layout=force${lifted('alt#2#chr')}`,
+    gfa('diploid.gfa', { layout: { mode: 'force' }, ...lifted('alt#2#chr') }),
   )
   await waitForDrawing(page, /nodes/)
   const popup = await walkMenu(page)
@@ -332,9 +356,8 @@ test('Reference haplotype keeps the highlighted walks, and a link keeps the walk
   await popup.getByRole('menuitemradio', { name: 'alt#1#chr' }).click()
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#legends .walk-key')).toHaveCount(1)
-  const params = new URL(page.url()).searchParams
-  expect(params.getAll('walk')).toEqual(['alt#2#chr'])
-  expect(params.get('along')).toBe('alt#1#chr')
+  expect(liftedNames(page)).toEqual(['alt#2#chr'])
+  expect(linkSpec(page).layout?.along).toBe('alt#1#chr')
 
   await page.reload()
   await waitForDrawing(page, /nodes/)
@@ -351,7 +374,7 @@ test('an open that fails leaves the graph on screen drawn along its walk', async
   await page.route('**/examples/missing.gfa', route =>
     route.fulfill({ status: 404 }),
   )
-  await openDiploid(page, '')
+  await openDiploid(page)
   const popup = await walkMenu(page)
   await popup.getByRole('menuitem', { name: /^Reference haplotype/ }).click()
   await popup.getByRole('menuitemradio', { name: 'alt#1#chr' }).click()
@@ -369,13 +392,13 @@ test('an open that fails leaves the graph on screen drawn along its walk', async
     .click()
   await expect(page.locator('#toast')).toContainText('HTTP 404')
 
-  expect(new URL(page.url()).searchParams.get('along')).toBe('alt#1#chr')
+  expect(linkSpec(page).layout?.along).toBe('alt#1#chr')
 })
 
 test('by sample, a sample takes a row and its haplotypes the columns', async ({
   page,
 }) => {
-  await openDiploid(page, '&facet=sample')
+  await openDiploid(page, { facet: { field: 'sample' } })
   const cells = await page
     .locator('#facets .facet')
     .evaluateAll((els: HTMLElement[]) =>
@@ -393,7 +416,7 @@ test('by sample, a sample takes a row and its haplotypes the columns', async ({
 })
 
 test('Export SVG saves the drawing, a panel per walk', async ({ page }) => {
-  await openDiploid(page, '&facet=walk')
+  await openDiploid(page, { facet: { field: 'walk' } })
   await menuButton(page, 'File').click()
   const download = page.waitForEvent('download')
   await page
@@ -408,7 +431,10 @@ test('Export SVG saves the drawing, a panel per walk', async ({ page }) => {
 })
 
 test('walk rows fit clear of the labels naming them', async ({ page }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=walkrows')
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
+  )
   await waitForDrawing(page, /Walk rows/)
   const labels = page.locator('#overlay-html .row-label')
   await expect(labels).toHaveCount(5)
@@ -424,7 +450,10 @@ test('walk rows fit clear of the labels naming them', async ({ page }) => {
 test("pointing at a haplotype's walk row names the node it passes there", async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=walkrows')
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
+  )
   await waitForDrawing(page, /Walk rows/)
   const sakai = page.locator('#overlay-html .row-label', { hasText: 'Sakai' })
   const label = (await sakai.boundingBox())!
@@ -440,7 +469,10 @@ test("pointing at a haplotype's walk row names the node it passes there", async 
 test('walk rows follow a zoom, and are built again once it rests', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=walkrows')
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
+  )
   await waitForDrawing(page, /Walk rows/)
   const rows = page.locator('#walk-rows')
   const width = () => rows.evaluate(g => g.getBoundingClientRect().width)

@@ -37,7 +37,7 @@ test('an address without a spec asks nothing', () => {
   })
 })
 
-test("a spec core refuses is not read, and each problem is named", () => {
+test('a spec core refuses is not read, and each problem is named', () => {
   const bad = readAddress(
     hashOf({ spec: JSON.stringify({ colorScheme: 'depth' }) }),
   )

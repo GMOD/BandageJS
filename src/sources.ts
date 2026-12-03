@@ -35,6 +35,7 @@ import {
   clearInteraction,
   cutsWholeWalks,
   facts,
+  followSpec,
   onSpecChange,
   spec,
   state,
@@ -129,7 +130,10 @@ function linkSpec(data: GraphData): GraphSpec {
   const genes = referenceData()
   return statedSpec({
     ...s,
-    data: nodeLimit === NODE_LIMIT ? data : { ...data, limits: { nodes: nodeLimit } },
+    data:
+      nodeLimit === NODE_LIMIT
+        ? data
+        : { ...data, limits: { nodes: nodeLimit } },
     layout: { ...s.layout, along: state.referencePath || undefined },
     genes: { ...s.genes, data: genes },
     walks: walks.length ? walks : undefined,
@@ -563,7 +567,7 @@ function openFirstExample() {
 function openLinked(linked: GraphSpec) {
   const { data, walks, ...drawn } = linked
   const { data: genes, ...geneSettings } = drawn.genes ?? {}
-  updateSpec(() => ({ ...drawn, genes: geneSettings }))
+  followSpec({ ...drawn, genes: geneSettings })
   askWalks(walks)
   askedAlong = drawn.layout?.along ?? ''
   nodeLimit = data?.limits?.nodes ?? NODE_LIMIT

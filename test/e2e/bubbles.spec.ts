@@ -1,4 +1,4 @@
-import { expect, openPage, test, waitForDrawing, withBubbles } from './fixtures'
+import { expect, gfa, openPage, test, waitForDrawing } from './fixtures'
 
 // chr 0 1 2 5, and an alt arm from 1 to 2 with a SNP between a and d. Popping
 // 1..2 by reach would derive 1..2 again; it opens into a..d instead.
@@ -28,8 +28,7 @@ test('a pop opens the bubbles inside the one it opened', async ({ page }) => {
       json: [{ file: 'nested.gfa', name: 'nested.gfa', description: '' }],
     }),
   )
-  await withBubbles(page)
-  await openPage(page, 'gfa=examples/nested.gfa')
+  await openPage(page, gfa('nested.gfa', { bubbles: { show: true } }))
   await waitForDrawing(page, '8 nodes')
   const chips = page.locator('#overlay-svg [data-halo]')
 

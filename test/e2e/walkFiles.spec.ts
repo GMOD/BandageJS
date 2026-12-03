@@ -1,14 +1,16 @@
 import {
   CHRM_WALKS,
+  cut,
   expect,
   haplotypesMenu,
+  linkSpec,
   menuButton,
   openPage,
   test,
   waitForDrawing,
 } from './fixtures'
 
-const CHRM = `walks=${encodeURIComponent(CHRM_WALKS)}&loc=chrM:8,000-8,300&layout=force`
+const CHRM = cut(CHRM_WALKS, 'chrM:8,000-8,300', { layout: { mode: 'force' } })
 
 test('a link cuts a window from a gfa-to-tabix walk file', async ({
   page,
@@ -46,7 +48,7 @@ test('a pasted walk file url fills the cut dialog with its reference samples', a
   await page.locator('#gbz-haplotypes').fill('HG00438')
   await page.locator('#gbz-dialog').getByRole('button', { name: 'Cut' }).click()
   await waitForDrawing(page, /2 paths/)
-  expect(new URL(page.url()).searchParams.get('haps')).toBe('HG00438')
+  expect(linkSpec(page).data?.haplotypes).toEqual(['HG00438'])
 })
 
 test('Links drawn cuts again with the links any haplotype takes between the nodes shown, and the address keeps the choice', async ({
@@ -62,18 +64,21 @@ test('Links drawn cuts again with the links any haplotype takes between the node
     const popup = await haplotypesMenu(page, 'Links drawn')
     await popup.getByRole('menuitemradio', { name }).click()
   }
-  const linksInAddress = () => new URL(page.url()).searchParams.get('links')
+  const linksInAddress = () => linkSpec(page).data?.links
   await openPage(
     page,
-    `walks=${encodeURIComponent(CHRM_WALKS)}&loc=chrM:1-16,569&haps=HG00438&layout=force`,
+    cut(CHRM_WALKS, 'chrM:1-16,569', {
+      data: { haplotypes: ['HG00438'] },
+      layout: { mode: 'force' },
+    }),
   )
   await waitForDrawing(page, /2 paths/)
   const walked = await edges()
-  expect(linksInAddress()).toBeNull()
+  expect(linksInAddress()).toBeUndefined()
   await choose('Taken by any haplotype between the nodes shown')
   await expect.poll(linksInAddress).toBe('between')
   await expect.poll(edges).toBeGreaterThan(walked)
   await choose('Walked by the haplotypes shown')
-  await expect.poll(linksInAddress).toBeNull()
+  await expect.poll(linksInAddress).toBeUndefined()
   await expect.poll(edges).toBe(walked)
 })

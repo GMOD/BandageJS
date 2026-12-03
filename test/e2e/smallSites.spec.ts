@@ -1,7 +1,10 @@
 import {
   CHRM_WALKS,
+  cut,
   expect,
   haplotypesMenu,
+  linkBeside,
+  linkSpec,
   menuButton,
   openMenu,
   openPage,
@@ -10,11 +13,12 @@ import {
   waitForDrawing,
 } from './fixtures'
 
+import type { GraphSpec } from '@jbrowse/bandage-core'
 import type { Page } from '@playwright/test'
 
 // 4 kb of the HPRC chrM graph, all 44 haplotypes: at the fit its SNPs are
 // too small to draw
-const CHRM = `walks=${encodeURIComponent(CHRM_WALKS)}&loc=chrM:2,001-6,000&layout=force`
+const CHRM = cut(CHRM_WALKS, 'chrM:2,001-6,000', { layout: { mode: 'force' } })
 
 const NOT_DRAWN =
   /^[\d,]+ nodes?( and [\d,]+ skips?)? under [\d,]+ bp not drawn$/
@@ -61,11 +65,11 @@ test('View › Small sites draws every node at any zoom, kept in the address, an
   await expect(item).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('Escape')
   await expect(key).toHaveAttribute('data-not-drawn', SKIPS_NOT_DRAWN)
-  await expect(page).toHaveURL(/[?&]smallsites=1(&|$)/)
+  await expect.poll(() => linkSpec(page).sites?.small?.show).toBe(true)
   expect(await drawing()).not.toBe(folded)
   const svg = await svgExport(page)
   expect(svg).not.toMatch(/not drawn/)
-  await openPage(page, `${CHRM}&smallsites=1`)
+  await openPage(page, { ...CHRM, sites: { small: { show: true } } })
   await waitForDrawing(page, /44 paths/)
   await expect(page.locator('#legends')).toHaveAttribute(
     'data-not-drawn',
@@ -169,7 +173,15 @@ const UNLOADED = [
   'W\talt\t1\tchr\t0\t4005\t>r1>p>r2',
 ].join('\n')
 
-async function openGfa(page: Page, gfa: string, nodes: string, query = '') {
+const SMALL_SITES: GraphSpec = { sites: { small: { show: true } } }
+
+async function openGfa(
+  page: Page,
+  gfa: string,
+  nodes: string,
+  spec: GraphSpec = {},
+  beside: { view?: string; node?: string } = {},
+) {
   const url = `https://gbz.test/${nodes.replace(' ', '-')}.gfa`
   await page.route(url, route =>
     route.fulfill({
@@ -177,12 +189,23 @@ async function openGfa(page: Page, gfa: string, nodes: string, query = '') {
       headers: { 'access-control-allow-origin': '*' },
     }),
   )
-  await openPage(page, `gfa=${encodeURIComponent(url)}&layout=force${query}`)
+  await openPage(
+    page,
+    {
+      data: { url, format: { type: 'gfa' } },
+      layout: { mode: 'force' },
+      ...spec,
+    },
+    beside,
+  )
   await waitForDrawing(page, nodes)
 }
 
-const openLoop = (page: Page, query = '') =>
-  openGfa(page, LOOP, '10 nodes', query)
+const openLoop = (
+  page: Page,
+  spec: GraphSpec = {},
+  beside: { view?: string; node?: string } = {},
+) => openGfa(page, LOOP, '10 nodes', spec, beside)
 
 const ON_LOOP = /\ba\d\b/
 
@@ -246,7 +269,7 @@ test('a node or link the drawing folds is neither hovered nor selected, where dr
 test('a placeholder the drawing folds carries no length label', async ({
   page,
 }) => {
-  await openGfa(page, UNLOADED, '3 nodes', '&smallsites=1')
+  await openGfa(page, UNLOADED, '3 nodes', SMALL_SITES)
   const labels = page.locator('#overlay-html .size-label')
   await expect(labels.filter({ hasText: /^5 bp$/ })).toHaveCount(1)
   await toggleSmallSites(page)
@@ -278,7 +301,10 @@ const SNP = [
 test('no bubble halo or tick lands on a site the drawing folds', async ({
   page,
 }) => {
-  await openGfa(page, SNP, '7 nodes', '&bubbles=1&smallsites=1')
+  await openGfa(page, SNP, '7 nodes', {
+    bubbles: { show: true },
+    ...SMALL_SITES,
+  })
   const marks = page.locator(
     '#overlay-svg [data-halo], #overlay-svg path[stroke-opacity]',
   )
@@ -313,7 +339,7 @@ async function openAnchored(
   page: Page,
   gfa: string,
   nodes: string,
-  query = '',
+  spec: GraphSpec = {},
 ) {
   const url = `https://gbz.test/anchored-${nodes.replace(' ', '-')}.gfa`
   await page.route(url, route =>
@@ -322,7 +348,11 @@ async function openAnchored(
       headers: { 'access-control-allow-origin': '*' },
     }),
   )
-  await openPage(page, `gfa=${encodeURIComponent(url)}&layout=auto${query}`)
+  await openPage(page, {
+    data: { url, format: { type: 'gfa' } },
+    layout: { mode: 'auto' },
+    ...spec,
+  })
   await waitForDrawing(page, new RegExp(`${nodes}.*Anchored`))
 }
 
@@ -369,7 +399,9 @@ const ONE_SPOT = [
 test('the row for nodes not shown counts the placeholders the labels leave without a length, in room for all of them, their lengths its title', async ({
   page,
 }) => {
-  await openAnchored(page, ONE_SPOT, '5 nodes', '&lengths=0')
+  await openAnchored(page, ONE_SPOT, '5 nodes', {
+    labels: { lengths: { show: false } },
+  })
   await expect(page.locator('#overlay-html .size-label')).toHaveText(['700 bp'])
   const row = page.locator('#legends .legend-row', {
     hasText: 'nodes not shown',
@@ -402,7 +434,9 @@ const LOADED_LOOP = [
 test('a loop of loaded nodes writes its length along itself with node lengths off', async ({
   page,
 }) => {
-  await openGfa(page, LOADED_LOOP, '3 nodes', '&lengths=0')
+  await openGfa(page, LOADED_LOOP, '3 nodes', {
+    labels: { lengths: { show: false } },
+  })
   await expect(page.locator('#overlay-html .size-label')).toHaveText(['300 bp'])
 })
 
@@ -410,8 +444,8 @@ test('a loop of loaded nodes writes its length along itself with node lengths of
 async function fitView(page: Page) {
   await page.keyboard.press('+')
   await page.keyboard.press('-')
-  await expect(page).toHaveURL(/[?&]view=/)
-  return new URL(page.url()).searchParams.get('view')!
+  await expect.poll(() => linkBeside(page, 'view')).not.toBeNull()
+  return linkBeside(page, 'view') ?? undefined
 }
 
 const rings = (page: Page) =>
@@ -422,15 +456,15 @@ test('a folded node selected, or named in the details, is not ringed', async ({
 }) => {
   await openLoop(page)
   const view = await fitView(page)
-  for (const [query, drawn] of [
-    ['&smallsites=1', 1],
-    ['', 0],
+  for (const [spec, drawn] of [
+    [SMALL_SITES, 1],
+    [{}, 0],
   ] as const) {
     await page.mouse.move(0, 0)
-    await openLoop(page, `${query}&node=a3&view=${view}`)
+    await openLoop(page, spec, { node: 'a3', view })
     await expect(page.locator('#details h2')).toHaveText('a3')
     await expect(rings(page)).toHaveCount(drawn)
-    await openLoop(page, `${query}&node=r1&view=${view}`)
+    await openLoop(page, spec, { node: 'r1', view })
     await expect(rings(page)).toHaveCount(1)
     await page.locator('#details [data-node^="a0"]').hover()
     await expect(rings(page)).toHaveCount(1 + drawn)
@@ -440,11 +474,11 @@ test('a folded node selected, or named in the details, is not ringed', async ({
 test('a strip point on a folded node lights no ring in the drawing', async ({
   page,
 }) => {
-  for (const [query, drawn] of [
-    ['&smallsites=1', 2],
-    ['', 0],
+  for (const [spec, drawn] of [
+    [SMALL_SITES, 2],
+    [{}, 0],
   ] as const) {
-    await openLoop(page, `${query}&bars=1`)
+    await openLoop(page, { ...spec, rows: { show: true } })
     await expect(page.locator('#walk-strip')).toBeVisible()
     const at = await page.locator('#strip-svg').evaluate(svg => {
       const runs = [
@@ -491,22 +525,17 @@ test('a reference node inside a folded site is ringed as wide as the stroke the 
 }) => {
   await openGfa(page, SNP_LOADED, '6 nodes')
   const view = await fitView(page)
-  const ringPx = async (query: string, node: string) => {
-    await openGfa(
-      page,
-      SNP_LOADED,
-      '6 nodes',
-      `${query}&node=${node}&view=${view}`,
-    )
+  const ringPx = async (spec: GraphSpec, node: string) => {
+    await openGfa(page, SNP_LOADED, '6 nodes', spec, { node, view })
     await expect(rings(page)).toHaveCount(1)
     return Number(await rings(page).getAttribute('stroke-width'))
   }
   // drawn, m is as thin as the one walk stepping it
-  expect(await ringPx('&smallsites=1', 'm')).toBeLessThan(
-    await ringPx('&smallsites=1', 'r1'),
+  expect(await ringPx(SMALL_SITES, 'm')).toBeLessThan(
+    await ringPx(SMALL_SITES, 'r1'),
   )
   // folded, the reference runs through m at r1 and r2's thickness
-  expect(await ringPx('', 'm')).toBe(await ringPx('', 'r1'))
+  expect(await ringPx({}, 'm')).toBe(await ringPx({}, 'r1'))
 })
 
 // SNP as rGFA, its allele x on the reference's own sequence at rank 1, so a
@@ -548,7 +577,7 @@ const exonOutlines = (page: Page) =>
 test('an exon is outlined only on nodes the drawing draws', async ({
   page,
 }) => {
-  await openGfa(page, TAGGED, '7 nodes', '&smallsites=1')
+  await openGfa(page, TAGGED, '7 nodes', SMALL_SITES)
   await openXGene(page)
   const exons = exonOutlines(page)
   await expect(exons).toHaveCount(4)
@@ -566,12 +595,10 @@ test('an exon is outlined only on nodes the drawing draws', async ({
 test('an exon is not outlined on a reference node that only the lanes across a folded site draw', async ({
   page,
 }) => {
-  await openGfa(
-    page,
-    TAGGED,
-    '7 nodes',
-    `&smallsites=1&walk=${encodeURIComponent('ref#0#chr')}`,
-  )
+  await openGfa(page, TAGGED, '7 nodes', {
+    ...SMALL_SITES,
+    walks: [{ name: 'ref#0#chr' }],
+  })
   await openXGene(page)
   const exons = exonOutlines(page)
   await expect(exons).toHaveCount(4)
@@ -637,7 +664,7 @@ test('Find zooms until the folded node it names is drawn, and so does a link nam
   await expect(page.locator('#details h2')).toHaveText('a3')
   await expect(key).not.toHaveAttribute('data-not-drawn', /bp not drawn/)
   await expect(rings(page)).toHaveCount(1)
-  await openGfa(page, LONG_LOOP, '10 nodes', '&node=a5')
+  await openGfa(page, LONG_LOOP, '10 nodes', {}, { node: 'a5' })
   await expect(page.locator('#details h2')).toHaveText('a5')
   await expect(key).not.toHaveAttribute('data-not-drawn', /bp not drawn/)
   await expect(rings(page)).toHaveCount(1)
@@ -703,8 +730,8 @@ const REPEAT = [
   `W\talt\t1\tchr\t0\t4400\t>r1${'>a>b>c>d'.repeat(3)}>r2`,
 ].join('\n')
 
-async function liftByPass(page: Page, query = '') {
-  await openGfa(page, REPEAT, '6 nodes', `&walk=alt%231%23chr${query}`)
+async function liftByPass(page: Page) {
+  await openGfa(page, REPEAT, '6 nodes', { walks: [{ name: 'alt#1#chr' }] })
   await (
     await haplotypesMenu(page)
   )
@@ -780,8 +807,8 @@ test("a walk lifted by pass gets bandage-core's pass bar under the drawing, its 
 test('side by side, no key line under the panels says what the panels leave undrawn', async ({
   page,
 }) => {
-  const both = `&walk=${encodeURIComponent('ref#0#chr')}&walk=${encodeURIComponent('alt#1#chr')}`
-  await openLoop(page, `&facet=walk${both}`)
+  const both = [{ name: 'ref#0#chr' }, { name: 'alt#1#chr' }]
+  await openLoop(page, { facet: { field: 'walk' }, walks: both })
   await expect(page.locator('#facets .facet')).toHaveCount(2)
   const key = page.locator('#facets .facet-key')
   await expect(key).toHaveAttribute(
@@ -802,12 +829,10 @@ test('side by side, no key line under the panels says what the panels leave undr
         `W\t${sample}\t1\tchr\t0\t4008\t>r1${CHAIN.map(a => `>${a}`).join('')}>r2`,
     ),
   ].join('\n')
-  await openGfa(
-    page,
-    many,
-    '10 nodes',
-    `&facet=walk&columns=1${both}${samples.map(sample => `&walk=${encodeURIComponent(`${sample}#1#chr`)}`).join('')}`,
-  )
+  await openGfa(page, many, '10 nodes', {
+    facet: { field: 'walk', columns: 1 },
+    walks: [...both, ...samples.map(sample => ({ name: `${sample}#1#chr` }))],
+  })
   await expect(page.locator('#facets .facet')).toHaveCount(6)
   const pane = (await page.locator('#pane').boundingBox())!
   const panel = (await page.locator('#facets .facet').last().boundingBox())!

@@ -1,6 +1,9 @@
 import {
   MICB_DB,
+  cut,
   expect,
+  linkBeside,
+  linkSpec,
   openPage,
   spinnerLines,
   test,
@@ -9,8 +12,6 @@ import {
 } from './fixtures'
 
 import type { Page } from '@playwright/test'
-
-const params = (page: Page) => new URL(page.url()).searchParams
 
 function overlayPositions(page: Page) {
   return page.locator('#overlay-svg [data-halo]').evaluateAll(els =>
@@ -42,7 +43,7 @@ test.describe('in an rGFA with a window', () => {
     const fitted = await overlayPositions(page)
     await goTo(page, 'chr6:160,600,000-160,601,000')
     await expect.poll(() => overlayPositions(page)).not.toEqual(fitted)
-    await expect.poll(() => params(page).has('view')).toBe(true)
+    await expect.poll(() => linkBeside(page, 'view')).not.toBeNull()
     await expect(page.locator('#toast')).toBeHidden()
   })
 
@@ -91,7 +92,10 @@ test.describe('in an rGFA with a window', () => {
 })
 
 test.describe('in a window cut from a database', () => {
-  const MICB = `gbz=${encodeURIComponent(MICB_DB)}&loc=chr6:31,500,001-31,501,000&ref=GRCh38&layout=force`
+  const MICB = cut(MICB_DB, 'chr6:31,500,001-31,501,000', {
+    data: { reference: 'GRCh38' },
+    layout: { mode: 'force' },
+  })
 
   test('a region inside the window is framed without a cut, one outside is cut', async ({
     page,
@@ -103,14 +107,14 @@ test.describe('in a window cut from a database', () => {
     )
     const said = await spinnerLines(page)
     await goTo(page, 'chr6:31,500,200-31,500,400')
-    await expect.poll(() => params(page).has('view')).toBe(true)
+    await expect.poll(() => linkBeside(page, 'view')).not.toBeNull()
     expect(await said()).toEqual([])
-    expect(params(page).get('loc')).toBe('chr6:31,500,001-31,501,000')
+    expect(linkSpec(page).data?.region).toBe('chr6:31,500,001-31,501,000')
 
     await goTo(page, 'chr6:31,500,501-31,501,500')
     await expect.poll(said).toContainEqual(expect.stringMatching(/^Cutting/))
     await waitForDrawing(page, /paths/)
-    expect(params(page).get('loc')).toBe('chr6:31,500,501-31,501,500')
+    expect(linkSpec(page).data?.region).toBe('chr6:31,500,501-31,501,500')
     await expect(page.locator('#locate')).toHaveValue(
       'chr6:31,500,501-31,501,500',
     )
@@ -120,6 +124,6 @@ test.describe('in a window cut from a database', () => {
     await page.locator('#locate-forward').click()
     await expect.poll(again).toContainEqual(expect.stringMatching(/^Cutting/))
     await waitForDrawing(page, /paths/)
-    expect(params(page).get('loc')).toBe('chr6:31,501,001-31,502,000')
+    expect(linkSpec(page).data?.region).toBe('chr6:31,501,001-31,502,000')
   })
 })

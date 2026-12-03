@@ -1,11 +1,11 @@
 import {
   expect,
+  gfa,
   inkedPixels,
   openMenu,
   openPage,
   test,
   waitForDrawing,
-  withBubbles,
 } from './fixtures'
 
 test('with no query the page opens the first example', async ({
@@ -25,15 +25,23 @@ test('with no query the page opens the first example', async ({
 test('a link naming a hub that is no url still opens its graph', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/assembly_graph.gfa&hub=http://')
+  await openPage(
+    page,
+    gfa('assembly_graph.gfa', { genes: { data: { hub: 'http://' } } }),
+  )
   await waitForDrawing(page, '64 nodes')
 })
 
 test('a layout the graph cannot draw falls back to force-directed with halos', async ({
   page,
 }) => {
-  await withBubbles(page)
-  await openPage(page, 'gfa=examples/ecoli_rgfa_slice.gfa&layout=walkrows')
+  await openPage(
+    page,
+    gfa('ecoli_rgfa_slice.gfa', {
+      layout: { mode: 'walkrows' },
+      bubbles: { show: true },
+    }),
+  )
   await waitForDrawing(page, /nodes/)
   await expect(
     (await openMenu(page, 'Layout')).getByRole('menuitemradio', {
@@ -46,7 +54,10 @@ test('a layout the graph cannot draw falls back to force-directed with halos', a
 })
 
 test('the colour key counts whole bases between its ends', async ({ page }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=force')
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'force' } }),
+  )
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#legends .legend.key-ramp .walk-at')).toHaveText(
     '1,004,502-1,004,930 (429 bp)',
@@ -56,7 +67,10 @@ test('the colour key counts whole bases between its ends', async ({ page }) => {
 test('the tube map keeps its pixel size and draws after a wheel zoom', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=tubemap')
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'tubemap' } }),
+  )
   await waitForDrawing(page, /nodes/)
   await expect(
     (await openMenu(page, 'Layout')).getByRole('menuitemradio', {

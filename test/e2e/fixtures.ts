@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 
+import { readGraphSpec } from '@jbrowse/bandage-core'
 import { expect, test as base } from '@playwright/test'
 
 import type { GraphSpec } from '@jbrowse/bandage-core'
@@ -164,8 +165,7 @@ export const cut = (
 export const addressOf = (
   spec: GraphSpec,
   beside: { view?: string; node?: string } = {},
-) =>
-  `/#${new URLSearchParams({ spec: JSON.stringify(spec), ...beside })}`
+) => `/#${new URLSearchParams({ spec: JSON.stringify(spec), ...beside })}`
 
 export async function openPage(
   page: Page,
@@ -178,10 +178,21 @@ export async function openPage(
 const hashOf = (page: Page) =>
   new URLSearchParams(new URL(page.url()).hash.slice(1))
 
+// A spec the page wrote, read by core, which refuses one it would not read
+function specOf(text: string) {
+  const value: unknown = JSON.parse(text)
+  const { spec, problems } = readGraphSpec(value)
+  if (!spec) {
+    throw new Error(
+      `the page wrote a spec core refuses: ${JSON.stringify(problems)}`,
+    )
+  }
+  return spec
+}
+
 // The spec the page's address states, {} where it states none
-export function linkSpec(page: Page): GraphSpec {
-  const text = hashOf(page).get('spec')
-  return text ? JSON.parse(text) : {}
+export function linkSpec(page: Page) {
+  return specOf(hashOf(page).get('spec') ?? '{}')
 }
 
 // The view or the selected node beside the spec in the page's address
@@ -189,8 +200,10 @@ export const linkBeside = (page: Page, key: 'view' | 'node') =>
   hashOf(page).get(key)
 
 // What the page saved for the next visit
-export const savedSpec = (page: Page): Promise<GraphSpec> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('bandagejs-spec') ?? '{}'))
+export const savedSpec = async (page: Page) =>
+  specOf(
+    await page.evaluate(() => localStorage.getItem('bandagejs-spec') ?? '{}'),
+  )
 
 // The page as a reader who saved `spec` on an earlier visit finds it
 export async function withSaved(page: Page, spec: GraphSpec) {

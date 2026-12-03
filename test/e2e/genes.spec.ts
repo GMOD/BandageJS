@@ -1,7 +1,9 @@
 import {
   K12_HUB,
   expect,
+  gfa,
   haplotypesMenu,
+  linkSpec,
   menuButton,
   openMenu,
   openPage,
@@ -10,6 +12,7 @@ import {
   waitForDrawing,
 } from './fixtures'
 
+import type { GraphSpec } from '@jbrowse/bandage-core'
 import type { Page } from '@playwright/test'
 
 const genes = (page: Page) => page.locator('#overlay-svg .gene')
@@ -55,7 +58,7 @@ async function openExampleText(
   file: string,
   lines: string[],
   region?: string,
-  query = '',
+  spec: GraphSpec = {},
 ) {
   await page.route(`**/examples/${file}`, route =>
     route.fulfill({ body: lines.map(l => l.replaceAll(' ', '\t')).join('\n') }),
@@ -63,7 +66,7 @@ async function openExampleText(
   await page.route('**/examples/index.json', route =>
     route.fulfill({ json: [{ file, name: file, description: '', region }] }),
   )
-  await openPage(page, `gfa=examples/${file}${query}`)
+  await openPage(page, gfa(file, spec))
 }
 
 const MYGENE_BED =
@@ -153,13 +156,9 @@ const HAPLOTYPE_GFA = [
 test("walk rows draw each haplotype's genes from its own assembly", async ({
   page,
 }) => {
-  await openExampleText(
-    page,
-    'haplotype.gfa',
-    HAPLOTYPE_GFA,
-    undefined,
-    '&layout=walkrows',
-  )
+  await openExampleText(page, 'haplotype.gfa', HAPLOTYPE_GFA, undefined, {
+    layout: { mode: 'walkrows' },
+  })
   await waitForDrawing(page, '4 nodes')
   const rowGenes = page.locator('#overlay-svg .row-gene')
   await expect(rowGenes.locator('title')).toHaveText(['LPA', 'HAPGENE'])
@@ -200,13 +199,9 @@ test("walk rows draw each haplotype's genes from its own assembly", async ({
 test("walk rows under the graph box each haplotype's genes", async ({
   page,
 }) => {
-  await openExampleText(
-    page,
-    'haplotype.gfa',
-    HAPLOTYPE_GFA,
-    undefined,
-    '&layout=force',
-  )
+  await openExampleText(page, 'haplotype.gfa', HAPLOTYPE_GFA, undefined, {
+    layout: { mode: 'force' },
+  })
   await waitForDrawing(page, '4 nodes')
   await (
     await haplotypesMenu(page)
@@ -252,7 +247,7 @@ test('a walk row with no contig coordinates counts as unplaced, not untracked', 
       'W HG00099 2 CTGY 1005 1020 >4',
     ],
     undefined,
-    '&layout=walkrows',
+    { layout: { mode: 'walkrows' } },
   )
   await waitForDrawing(page, '4 nodes')
   await expect(page.locator('#overlay-svg .row-gene title')).toHaveText([
@@ -277,19 +272,11 @@ const FLANKED_GFA = [
 test('the strip reads its genes for a layout picked from walk rows, and keeps them through a popped bubble', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      'bandagejs-settings',
-      JSON.stringify({ format: 2, walkStrip: true, showBubbles: true }),
-    )
+  await openExampleText(page, 'haplotype.gfa', FLANKED_GFA, undefined, {
+    layout: { mode: 'walkrows' },
+    rows: { show: true },
+    bubbles: { show: true },
   })
-  await openExampleText(
-    page,
-    'haplotype.gfa',
-    FLANKED_GFA,
-    undefined,
-    '&layout=walkrows',
-  )
   await waitForDrawing(page, '5 nodes')
   await chooseLayout(page, /^Force-directed \(FMMM\)/)
   const rowGenes = page.locator('#strip-bars .row-gene')
@@ -353,7 +340,7 @@ test('CHM13 reads hs1 genes under their NCBI names, GRCh38 hg38 genes', async ({
   page,
   geneRequests,
 }) => {
-  await openPage(page, 'gfa=examples/chr1_chm13_grch38_paths.gfa')
+  await openPage(page, gfa('chr1_chm13_grch38_paths.gfa'))
   await waitForDrawing(page, /nodes/)
   await expect(title(page, 'DENND1B')).toHaveText(
     /^DENND1B\nchr1:196,766,532-197,041,541, − strand/,
@@ -435,7 +422,7 @@ test('bare contig names get a question with the likely assemblies', async ({
 
   await toast.getByRole('button', { name: 'hg38 (GRCh38)' }).click()
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
-  expect(new URL(page.url()).searchParams.get('assembly')).toBe('hg38')
+  expect(linkSpec(page).genes?.data?.assembly).toBe('hg38')
   await expect(await referenceMenu(page)).toContainText('hg38')
 })
 
@@ -445,7 +432,9 @@ test('a graph reopened from the recent list keeps the assembly chosen for it', a
   await page.route('**/graphs/bare.gfa', route =>
     route.fulfill({ body: BARE.map(l => l.replaceAll(' ', '\t')).join('\n') }),
   )
-  await openPage(page, 'gfa=graphs/bare.gfa')
+  await openPage(page, {
+    data: { url: 'graphs/bare.gfa', format: { type: 'gfa' } },
+  })
   await waitForDrawing(page, '4 nodes')
   await page
     .locator('#toast')
@@ -466,7 +455,7 @@ test('a graph reopened from the recent list keeps the assembly chosen for it', a
     .click()
   await waitForDrawing(page, '4 nodes')
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
-  expect(new URL(page.url()).searchParams.get('assembly')).toBe('hg38')
+  expect(linkSpec(page).genes?.data?.assembly).toBe('hg38')
 })
 
 test("gbz-base's generic reference counts as naming no sample", async ({
@@ -499,24 +488,26 @@ test('bare contig names take a genes file without an assembly', async ({
 test('a link can say which assembly bare contig names are on', async ({
   page,
 }) => {
-  await openExampleText(page, 'bare.gfa', BARE, undefined, '&assembly=hg38')
+  await openExampleText(page, 'bare.gfa', BARE, undefined, {
+    genes: { data: { assembly: 'hg38' } },
+  })
   await waitForDrawing(page, '4 nodes')
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
   await expect(page.locator('#toast')).toBeHidden()
-  expect(new URL(page.url()).searchParams.get('assembly')).toBe('hg38')
+  expect(linkSpec(page).genes?.data?.assembly).toBe('hg38')
 })
 
 test('the E. coli example binds K-12 through the site config', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa')
+  await openPage(page, gfa('ecoli_pggb_subgraph.gfa'))
   await waitForDrawing(page, /nodes/)
   await expect(title(page, 'ycbF')).toHaveText(
     /^ycbF\nchr:1,003,947-1,004,657, \+ strand/,
   )
   await expect(genes(page).filter({ hasText: 'pyrD' })).toHaveCount(1)
   await expect(await referenceMenu(page)).toContainText('GCF_000005845.2 (K12)')
-  expect(new URL(page.url()).searchParams.has('assembly')).toBe(false)
+  expect(linkSpec(page).genes?.data?.assembly).toBeUndefined()
 })
 
 test('a site config can name assemblies for its own samples', async ({
@@ -578,9 +569,9 @@ test('an unknown sample is found by search and remembered', async ({
   await expect(dialog.locator('#reference-remember')).toBeChecked()
   await dialog.getByRole('button', { name: 'Use GCF_000005845.2' }).click()
   await expect(genes(page).filter({ hasText: 'ycbF' })).toHaveCount(1)
-  const params = new URL(page.url()).searchParams
-  expect(params.get('assembly')).toBe('GCF_000005845.2')
-  expect(params.get('contigs')).toBe('chr:NC_000913.3')
+  const { data } = linkSpec(page).genes ?? {}
+  expect(data?.assembly).toBe('GCF_000005845.2')
+  expect(data?.contigs).toEqual({ chr: 'NC_000913.3' })
 
   await openExampleText(page, 'kay12.gfa', KAY12_WINDOW)
   await waitForDrawing(page, '4 nodes')
@@ -604,13 +595,9 @@ test('an assembly a link names goes to every graph of its sample once ticked', a
     ).toBeEnabled()
   }
 
-  await openExampleText(
-    page,
-    'kay12.gfa',
-    window,
-    undefined,
-    '&assembly=GCF_000005845.2',
-  )
+  await openExampleText(page, 'kay12.gfa', window, undefined, {
+    genes: { data: { assembly: 'GCF_000005845.2' } },
+  })
   await waitForDrawing(page, '4 nodes')
   await expect(genes(page).filter({ hasText: 'ycbF' })).toHaveCount(1)
   await showDialog()
@@ -679,7 +666,7 @@ test('an accession finds a genome the hubs lack', async ({ page }) => {
     .click()
   await dialog.getByRole('button', { name: 'Use GCF_000005845.2' }).click()
   await expect(genes(page).filter({ hasText: 'ycbF' })).toHaveCount(1)
-  expect(new URL(page.url()).searchParams.getAll('hub')).toEqual([K12_HUB])
+  expect(linkSpec(page).genes?.data?.hub).toBe(K12_HUB)
 })
 
 test('the region link opens the hub with its gene and graph tracks', async ({
@@ -717,7 +704,7 @@ test('a graph with no reference fetches no genes and offers neither genes nor a 
   page,
   geneRequests,
 }) => {
-  await openPage(page, 'gfa=examples/assembly_graph.gfa')
+  await openPage(page, gfa('assembly_graph.gfa'))
   await waitForDrawing(page, '64 nodes')
   await expect(await viewItem(page, /Genes/)).toHaveCount(0)
   await expect(
@@ -757,7 +744,7 @@ test('a failed RefSeq read leaves the graph drawn with a notice', async ({
 
 test('a second gene track that fails says so too', async ({ page }) => {
   await page.route(/ncbiRefSeq|hs1\.gff/, route => route.abort())
-  await openPage(page, 'gfa=examples/chr1_chm13_grch38_paths.gfa')
+  await openPage(page, gfa('chr1_chm13_grch38_paths.gfa'))
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#toast')).toContainText(
     "Couldn't read NCBI RefSeq - RefSeq All (GFF)",

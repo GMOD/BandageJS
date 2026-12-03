@@ -1,4 +1,11 @@
-import { expect, openPage, test, waitForDrawing, withBubbles } from './fixtures'
+import {
+  expect,
+  gfa,
+  openPage,
+  test,
+  waitForDrawing,
+  withBubbles,
+} from './fixtures'
 
 import type { Page } from '@playwright/test'
 
@@ -74,9 +81,11 @@ test('side by side, every panel centres the found node', async ({ page }) => {
   const walks = ['K12#1#chr:1004500-1004961', 'IAI39#1#chr:2249412-2249872']
   await openPage(
     page,
-    `gfa=examples/ecoli_pggb_subgraph.gfa&layout=force&facet=walk${walks
-      .map(w => `&walk=${encodeURIComponent(w)}`)
-      .join('')}`,
+    gfa('ecoli_pggb_subgraph.gfa', {
+      layout: { mode: 'force' },
+      facet: { field: 'walk' },
+      walks: walks.map(name => ({ name })),
+    }),
   )
   await waitForDrawing(page, '54 nodes')
   await expect(page.locator('#facets .facet')).toHaveCount(2)
@@ -92,7 +101,10 @@ test('side by side, every panel centres the found node', async ({ page }) => {
 })
 
 test('the tube map centres the found node', async ({ page, consoleErrors }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=tubemap')
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'tubemap' } }),
+  )
   await waitForDrawing(page, '54 nodes')
   await page.locator('#find').fill('16')
   await page.locator('#find').press('Enter')

@@ -1,5 +1,6 @@
 import {
   CHRM_WALKS,
+  cut,
   expect,
   openMenu,
   openPage,
@@ -7,11 +8,13 @@ import {
   waitForDrawing,
 } from './fixtures'
 
+import type { GraphSpec } from '@jbrowse/bandage-core'
 import type { Page } from '@playwright/test'
 
 // a window whose key gains a row for what the build folds, which widens
 // the key and so moves the fit
-const CUT = `walks=${encodeURIComponent(CHRM_WALKS)}&loc=chrM:1-4,000`
+const cutOf = (layout: GraphSpec['layout']) =>
+  cut(CHRM_WALKS, 'chrM:1-4,000', { layout })
 
 const builds = (page: Page) =>
   page.evaluate(() => performance.getEntriesByName('geometry').length)
@@ -27,7 +30,7 @@ for (const [layout, engine, drawn] of [
   test(`a first ${layout} ${engine} drawing builds its geometry once`, async ({
     page,
   }) => {
-    await openPage(page, `${CUT}&layout=${layout}&engine=${engine}`)
+    await openPage(page, cutOf({ mode: layout, engine }))
     await waitForDrawing(page, drawn)
     await settled(page)
     expect(await builds(page)).toBe(1)
@@ -35,7 +38,7 @@ for (const [layout, engine, drawn] of [
 }
 
 test('a layout switch builds the geometry once', async ({ page }) => {
-  await openPage(page, `${CUT}&layout=ordered`)
+  await openPage(page, cutOf({ mode: 'ordered' }))
   await waitForDrawing(page, /Ordered/)
   await settled(page)
   const before = await builds(page)

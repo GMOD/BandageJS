@@ -2,6 +2,7 @@ import {
   chipBoxes,
   expect,
   findNode,
+  gfa,
   openPage,
   test,
   waitForDrawing,
@@ -88,7 +89,13 @@ test('hovering paints the hover layer, not the drawing', async ({ page }) => {
 test('the details step to a neighbour and lift a walk through the node', async ({
   page,
 }) => {
-  await openPage(page, 'gfa=examples/ecoli_pggb_subgraph.gfa&layout=force')
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', {
+      layout: { mode: 'force' },
+      bubbles: { show: true },
+    }),
+  )
   await waitForDrawing(page, '54 nodes')
   await page.locator('#find').fill('3')
   await page.locator('#find').press('Enter')

@@ -6,6 +6,7 @@ import {
   linkSpec,
   menuButton,
   openPage,
+  savedSpec,
   test,
   viewMenu,
   waitForDrawing,
@@ -124,9 +125,14 @@ test("a lifted walk's colour goes into the link, and a link colours it", async (
   page,
 }) => {
   const walk = 'IAI39#1#chr:2249412-2249872'
-  await openPage(page, gfa('ecoli_pggb_subgraph.gfa', { walks: [{ name: walk }] }))
+  await openPage(
+    page,
+    gfa('ecoli_pggb_subgraph.gfa', { walks: [{ name: walk }] }),
+  )
   await waitForDrawing(page, /nodes/)
-  await (await haplotypesMenu(page))
+  await (
+    await haplotypesMenu(page)
+  )
     .getByRole('menuitem', { name: 'Colour highlighted…' })
     .click()
   const dialog = page.locator('#highlight-dialog')
@@ -140,12 +146,28 @@ test("a lifted walk's colour goes into the link, and a link colours it", async (
 
   await page.reload()
   await waitForDrawing(page, /nodes/)
-  await (await haplotypesMenu(page))
+  await (
+    await haplotypesMenu(page)
+  )
     .getByRole('menuitem', { name: 'Colour highlighted…' })
     .click()
   await expect(
     dialog.getByRole('combobox', { name: 'Colour IAI39 by' }),
   ).toHaveValue('progress')
+})
+
+test("following a link draws its settings without saving them over the reader's", async ({
+  page,
+}) => {
+  await openPage(page, gfa('hprc_cfh.gfa', { layout: { mode: 'ordered' } }))
+  await waitForDrawing(page, /nodes/)
+  expect(await savedSpec(page)).toEqual({ bubbles: { show: true } })
+  const popup = await viewMenu(page)
+  await popup.getByRole('menuitemcheckbox', { name: 'Bubbles' }).click()
+  expect(await savedSpec(page)).toEqual({
+    layout: { mode: 'ordered' },
+    bubbles: { show: true },
+  })
 })
 
 test('an older link, its settings in the query, says it no longer opens', async ({
