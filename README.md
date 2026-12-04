@@ -97,7 +97,7 @@ More in [the gallery](docs/gallery.md).
   draws pangenome graphs in JBrowse 2
 - [ggbandage](https://github.com/GMOD/ggbandage) (R): Bandage-style figures as
   ggplot2 layers
-- [JBrowse's HPRC pangenome tutorial](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc/)
+- [Pangenome tutorials on jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)
 
 ## License
 
