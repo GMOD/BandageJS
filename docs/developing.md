@@ -1,7 +1,7 @@
 # Developing
 
 ```console
-git clone https://github.com/cmdcolin/BandageJS.git
+git clone https://github.com/GMOD/BandageJS.git
 cd BandageJS
 pnpm install
 pnpm dev        # esbuild watch + serve dist/
