@@ -13,16 +13,11 @@ loop of extra KIV-2 repeat copies.
 
 ## Genome graphs
 
-- A **genome graph** stores DNA as sequence segments (nodes) joined by links
-  (edges). [GFA](https://gfa-spec.github.io/GFA-spec/GFA1.html) is its file
-  format
-- A **pangenome graph** holds many genomes, each haplotype as a **walk**: the
-  list of segments it passes through. Where genomes differ, their walks take
-  different branches
-- [Bandage](https://github.com/rrwick/Bandage) draws de novo assembly graphs,
-  and BandageJS opens those too. It also highlights walks, marks where they
-  branch, draws genes on a reference genome, and reads one region at a time from
-  a whole-genome pangenome
+A genome graph stores DNA as sequence segments (nodes) joined by links (edges),
+in [GFA](https://gfa-spec.github.io/GFA-spec/GFA1.html) files. A pangenome graph
+holds many genomes, each haplotype as a walk through the segments, so where
+genomes differ their walks take different branches. BandageJS opens these and
+the de novo assembly graphs [Bandage](https://github.com/rrwick/Bandage) draws.
 
 ## Opening a GFA file
 
@@ -33,28 +28,23 @@ too large to load; see the next section.
 
 ## Opening a region of a whole-genome pangenome
 
-1. Index the GFA once with [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)
-   5.0 or later. `--refs` names the genome whose coordinates you will search by:
+Index the GFA once with [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix),
+naming the genome whose coordinates you will search by:
 
-   ```console
-   gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph
-   ```
+```console
+gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph
+```
 
-   The command writes a walk file, `graph.GRCh38.walks.gz`, and its directory,
-   `graph.GRCh38.walks.gz.idx`. A graph shipped as `.gbz`, as HPRC's are,
-   converts to GFA first with `vg convert -f graph.gbz > graph.gfa`
-
-2. Put both files on a web server that answers range requests and allows
-   cross-origin reads, as Amazon S3 does
-3. Paste the `.walks.gz` url into File → Open, then type a region of the
-   reference genome, such as `chr6:160,614,798-160,647,758`. BandageJS downloads
-   only the part of the file in that region
+Host `graph.GRCh38.walks.gz` and its `.idx` directory on a server that answers
+range requests and allows cross-origin reads, such as Amazon S3, then paste the
+`.walks.gz` url into File → Open and type a region such as
+`chr6:160,614,798-160,647,758`. BandageJS downloads only that region.
 
 The HPRC release 2 human pangenome is hosted already:
 [open LPA from it](https://jbrowse.org/demos/bandagejs/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160614797-160647758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
-[Walk files](docs/walk-files.md) covers these steps with screenshots. BandageJS
-also reads regions from a [gbz-base](https://github.com/jltsiren/gbz-base)
-database (`.gbz.db`) the same way.
+[Walk files](docs/walk-files.md) covers these steps with screenshots. A
+[gbz-base](https://github.com/jltsiren/gbz-base) database (`.gbz.db`) opens the
+same way.
 
 ## Exploring and sharing
 
@@ -65,14 +55,10 @@ database (`.gbz.db`) the same way.
 
 ## Docs
 
-- [User guide](docs/guide.md): layouts, highlighting haplotypes, genes and every
-  address parameter
-- [Link reference](docs/links.md): what a link holds, the keys it opens a graph
-  from and what a visit keeps
-- [Walk files](docs/walk-files.md): making a walk file and opening a region of
-  it, step by step
-- [How it works](docs/how-it-works.md): the libraries BandageJS is built on,
-  shared with ggbandage and the JBrowse graph genome viewer
+- [User guide](docs/guide.md): layouts, haplotypes and genes
+- [Link reference](docs/links.md): what a shared link holds
+- [Walk files](docs/walk-files.md): opening a region, step by step
+- [How it works](docs/how-it-works.md): the libraries behind it
 
 ## Gallery
 
@@ -94,9 +80,9 @@ More in [the gallery](docs/gallery.md).
 ## See also
 
 - [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer):
-  draws pangenome graphs in JBrowse 2
-- [ggbandage](https://github.com/GMOD/ggbandage) (R): Bandage-style figures as
-  ggplot2 layers
+  these graphs in JBrowse 2
+- [ggbandage](https://github.com/GMOD/ggbandage) (R): Bandage-style figures in
+  ggplot2
 - [Pangenome tutorials on jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)
 
 ## License
