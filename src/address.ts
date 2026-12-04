@@ -111,7 +111,7 @@ export function readAddress(hash: string): Address {
       ...(json?.problem ? [json.problem] : []),
       ...(read?.problems ?? []).map(p => `${p.path}: ${p.message}`),
       ...(region && !typedRegion(region)
-        ? [`data.region: ${region} ends at or before it starts`]
+        ? [`data.region: "${region}" ends at or before it starts`]
         : []),
     ],
   }

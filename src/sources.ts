@@ -1,4 +1,4 @@
-import { loadGraph, statedSpec } from '@jbrowse/bandage-core'
+import { formatLocus, loadGraph, statedSpec } from '@jbrowse/bandage-core'
 
 import { readAddress, writeSpec } from './address'
 import {
@@ -324,7 +324,10 @@ export async function openGbz(
     if (!live()) {
       return
     }
-    const cut = expandedSource(src, expanded)
+    const cut = expandedSource(
+      { ...src, region: formatLocus(parseRegion(src.region)) },
+      expanded,
+    )
     openGFA(
       gfa,
       {

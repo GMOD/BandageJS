@@ -46,7 +46,7 @@ test('a spec core refuses is not read, and each problem is named', () => {
 test('a spec region that ends at or before it starts is named a problem', () => {
   const spec = { data: { url: 'a.walks.gz', region: 'chr6:200-100' } }
   expect(readAddress(hashOf({ spec: JSON.stringify(spec) })).problems).toEqual([
-    'data.region: chr6:200-100 ends at or before it starts',
+    'data.region: "chr6:200-100" ends at or before it starts',
   ])
 })
 

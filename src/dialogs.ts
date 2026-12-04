@@ -1,4 +1,3 @@
-import { formatLocus } from '@jbrowse/bandage-core'
 import { haplotypeIndexBeside } from '@jbrowse/bandage-core/gbzCut'
 
 import { recentDetail } from './describe'
@@ -230,7 +229,7 @@ ui.gbzDialog.addEventListener('close', () => {
       {
         db: ui.gbzDb.value.trim(),
         index: ui.gbzIndex.value.trim() || undefined,
-        region: formatLocus(parseRegion(ui.gbzRegion.value)),
+        region: ui.gbzRegion.value.trim(),
         haplotypes: haps.length ? haps : undefined,
         referenceSample: ui.gbzRef.value.trim() || undefined,
       },

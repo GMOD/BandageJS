@@ -25,7 +25,7 @@ export function coreRegion(r: Region) {
 }
 
 // The region a spec's 0-based half-open `data.region` names, written as people
-// type it, undefined where it ends at or before it starts
+// type it, undefined where core does not read it
 export function typedRegion(text: string) {
   try {
     return formatLocus(parseCoreRegion(text))
