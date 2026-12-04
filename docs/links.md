@@ -48,7 +48,7 @@ These keys of the spec say what to open; the rest say how to draw it.
 - `walks`: the walks lifted, each with its colour
 
 BandageJS reads and keeps the other `data` and `genes.data` keys, which change
-nothing here: `data.context`, `data.snarls`, `data.resolution`,
+nothing here: `data.context`, `data.hops`, `data.snarls`, `data.resolution`,
 `data.frequencies`, `data.samples`, `data.limits.bp`, and `genes.data`'s `url`,
 `index`, `format`, `names` and `track`. Its pane draws none of `hover`,
 `extent`, `heightMode`, `growMaxHeight`, `strip.show`, `repeats` or
