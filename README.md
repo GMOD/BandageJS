@@ -71,6 +71,8 @@ database (`.gbz.db`) the same way.
   from and what a visit keeps
 - [Walk files](docs/walk-files.md): making a walk file and opening a region of
   it, step by step
+- [How it works](docs/how-it-works.md): the libraries BandageJS is built on,
+  shared with ggbandage and the JBrowse graph genome viewer
 
 ## Gallery
 
@@ -96,23 +98,6 @@ More in [the gallery](docs/gallery.md).
 - [ggbandage](https://github.com/GMOD/ggbandage) (R): Bandage-style figures as
   ggplot2 layers
 - [JBrowse's HPRC pangenome tutorial](https://jbrowse.org/jb2/docs/tutorials/pangenome_hprc/)
-
-## Libraries
-
-- [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): writes walk files
-- [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js) (npm): reads them
-- [@jbrowse/bandage-core](https://github.com/GMOD/bandage-core) (npm): layout
-  and drawing
-- [@jbrowse/graph-fmmm-layout](https://github.com/GMOD/graph-fmmm-layout) (npm):
-  Bandage's force-directed layout, as wasm
-- [@jbrowse/graph-stress-layout](https://github.com/GMOD/graph-stress-layout)
-  (npm): stress layout
-
-Technical note: BandageJS runs the same JavaScript as ggbandage and the JBrowse
-graph genome viewer plugin. graph-fmmm-layout holds Bandage's own force-directed
-layout (FMMM), compiled from C++ to wasm. bandage-core bundles it for the
-browser, next to the reference-anchored layouts from bandage-core and
-graph-stress-layout.
 
 ## License
 

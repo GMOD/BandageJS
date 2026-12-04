@@ -1,5 +1,6 @@
 {
   "name": "bandagejs",
+  "version": "0.1.0",
   "private": true,
   "description": "Bandage-style pangenome graph viewer in the browser, built on @jbrowse/bandage-core",
   "license": "GPL-3.0-or-later",
