@@ -133,7 +133,7 @@ The address holds the walks and the facet in its spec:
   "data": {
     "url": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz",
     "format": { "type": "walks" },
-    "region": "chr6:160,614,798-160,647,758",
+    "region": "chr6:160614797-160647758",
     "haplotypes": ["HG00097", "HG00133"]
   },
   "walks": [{ "name": "GRCh38#0#chr6" }, { "name": "HG00133#1#CM090050.1" }],
@@ -180,7 +180,7 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
   "data": {
     "url": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz",
     "format": { "type": "walks" },
-    "region": "chr6:160,614,798-160,647,758",
+    "region": "chr6:160614797-160647758",
     "haplotypes": ["HG00097", "HG00133"]
   },
   "layout": { "mode": "ordered" },
@@ -200,5 +200,6 @@ graph from, and bandage-core's
 [graph spec reference](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md)
 every key of the spec.
 
-`data.region` reads 1-based and closed, as JBrowse writes a locus:
-`chr6:160,614,798-160,647,758`, or `chr6:160,614,798` for one base.
+`data.region` is 0-based and half-open, as in a BED file, and means the same cut
+in every program that reads the spec: `chr6:160614797-160647758` is the region
+typed `chr6:160,614,798-160,647,758` in the location box or the cut dialog.

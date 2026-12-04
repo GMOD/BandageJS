@@ -51,7 +51,7 @@ too large to load; see the next section.
    only the part of the file in that region
 
 The HPRC release 2 human pangenome is hosted already:
-[open LPA from it](https://jbrowse.org/demos/bandagejs/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160%2C614%2C798-160%2C647%2C758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
+[open LPA from it](https://jbrowse.org/demos/bandagejs/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160614797-160647758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
 [Walk files](docs/walk-files.md) covers these steps with screenshots. BandageJS
 also reads regions from a [gbz-base](https://github.com/jltsiren/gbz-base)
 database (`.gbz.db`) the same way.

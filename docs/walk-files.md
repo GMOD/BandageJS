@@ -96,7 +96,7 @@ The address holds the whole cut in its spec, so File → **Copy link** shares it
   "data": {
     "url": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38.walks.gz",
     "format": { "type": "walks" },
-    "region": "chr6:160,614,798-160,647,758",
+    "region": "chr6:160614797-160647758",
     "haplotypes": ["HG00097", "HG00133", "HG01123", "HG02055"]
   },
   "layout": { "mode": "walkrows" }

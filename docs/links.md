@@ -33,8 +33,10 @@ These keys of the spec say what to open; the rest say how to draw it.
   needs `data.region`, and opens as a walk file if its path ends in `.walks.gz`
   and as a gbz-base database otherwise. A url with neither `gfa` nor a region
   opens the first example
-- `data.region`: read 1-based and closed, as JBrowse writes a locus:
-  `chr6:160,614,798-160,647,758`. `bandage-figure` reads the same key 0-based
+- `data.region`: 0-based and half-open, as in a BED file and as every reader of
+  the spec takes it: `chr6:160614797-160647758` is the region typed
+  `chr6:160,614,798-160,647,758`. One that ends at or before it starts opens the
+  first example and names the problem
 - `data.index`, `data.reference`, `data.haplotypes`, `data.expand` and
   `data.links`: what a walk file or database cut reads, as bandage-core's
   reference says
