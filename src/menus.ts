@@ -1,6 +1,6 @@
 import { esc } from './overlays'
-import { eventElement } from './ui'
 import { aimedAt } from './submenuAim'
+import { eventElement } from './ui'
 
 import type { Point } from './submenuAim'
 

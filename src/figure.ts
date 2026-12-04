@@ -1,9 +1,9 @@
 import { figureSvg } from '@jbrowse/bandage-core'
 
-import type { GraphSpec } from '@jbrowse/bandage-core'
-
 import { referenceName } from './reference'
 import { current, drawSpec, shown, state, stripGenes, stripRows } from './state'
+
+import type { GraphSpec } from '@jbrowse/bandage-core'
 
 // The spec the figure draws: the drawing's, at the pane's size, naming the
 // reference as the key on screen does, and fitted to a popped bubble's own

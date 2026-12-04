@@ -22,6 +22,11 @@ import {
   walkRowsTree,
 } from '@jbrowse/bandage-core'
 import { elOf } from '@jbrowse/bandage-core/el'
+import {
+  CHEVRON_HALO,
+  CHEVRON_INK,
+  chevronPoints,
+} from '@jbrowse/bandage-core/layout/walkRowDraw'
 import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
 import {
   LANE_HEAD_HALO_PX,
@@ -30,11 +35,6 @@ import {
   laneHeadInk,
 } from '@jbrowse/bandage-core/renderer/laneHeads'
 import { THREAD_PX } from '@jbrowse/bandage-core/renderer/walkLanes'
-import {
-  CHEVRON_HALO,
-  CHEVRON_INK,
-  chevronPoints,
-} from '@jbrowse/bandage-core/layout/walkRowDraw'
 
 import { geneText } from './describe'
 

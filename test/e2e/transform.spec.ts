@@ -7,6 +7,7 @@ import {
   readGraphSpec,
   transformedGraph,
 } from '@jbrowse/bandage-core'
+import { mergeRuns } from '@jbrowse/bandage-core/layout/mergeRuns'
 
 import {
   CHRM_WALKS,
@@ -21,8 +22,6 @@ import {
   test,
   waitForDrawing,
 } from './fixtures'
-
-import { mergeRuns } from '@jbrowse/bandage-core/layout/mergeRuns'
 
 import type { GraphSpec, TransformStep } from '@jbrowse/bandage-core'
 import type { Page } from '@playwright/test'

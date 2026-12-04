@@ -1,3 +1,4 @@
+import { abridgedText } from '@gmod/gfa-tabix'
 import {
   Canvas2DRenderer,
   FACET_GAP_PX,
@@ -36,7 +37,6 @@ import {
   walkKey,
   walkRowsExtent,
 } from '@jbrowse/bandage-core'
-import { abridgedText } from '@gmod/gfa-tabix'
 
 import {
   drawnHalos,

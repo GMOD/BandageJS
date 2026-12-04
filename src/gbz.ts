@@ -4,8 +4,8 @@ import { RemoteFile } from 'generic-filehandle2'
 import { readOnce } from './read'
 import { coreRegion, parseRegion } from './region'
 
-import type { GbzSource as CoreGbzSource } from '@jbrowse/bandage-core'
 import type { WalkFiles } from './walkFiles'
+import type { GbzSource as CoreGbzSource } from '@jbrowse/bandage-core'
 
 // A window of a gbz-base database read by range requests, the way the plugin's
 // GbzBaseSyntenyAdapter reads one, so a 10 GB graph costs a few MB per cut.

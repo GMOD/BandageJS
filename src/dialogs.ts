@@ -1,10 +1,10 @@
 import { haplotypeIndexBeside } from '@jbrowse/bandage-core/gbzCut'
 
+import { readAddress } from './address'
 import { recentDetail } from './describe'
 import { fail } from './feedback'
 import { HPRC_WALKS, isWalksUrl, referenceSamplesAt } from './gbz'
 import { esc } from './overlays'
-import { readAddress } from './address'
 import { gbzOfData } from './query'
 import { forget, pickFile, readHandle, recentList } from './recent'
 import { parseRegion } from './region'

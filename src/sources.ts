@@ -1,6 +1,7 @@
 import { formatLocus, loadGraph, statedSpec } from '@jbrowse/bandage-core'
 
 import { readAddress, writeSpec } from './address'
+import { tooLargeText } from './derived'
 import {
   dismiss,
   done,
@@ -13,15 +14,12 @@ import {
 } from './feedback'
 import { HPRC_WALKS, cutGbz, walkLinksOf } from './gbz'
 import { loadGenes, stopGenes } from './genes'
+import { siteConfig } from './hubs'
 import { relayout, stopLayout } from './layout'
 import { askView } from './linkView'
 import { gbzData, gbzOfData } from './query'
-import { tooLargeText } from './derived'
 import { fetchOk, gfaText, readError } from './read'
-import { parseRegion } from './region'
 import { remember } from './recent'
-import { withLayout } from './settings'
-import { siteConfig } from './hubs'
 import {
   backboneKey,
   backboneOf,
@@ -30,6 +28,8 @@ import {
   onBindingChange,
   referenceWindow,
 } from './reference'
+import { parseRegion } from './region'
+import { withLayout } from './settings'
 import {
   abridged as abridgedWalks,
   clearInteraction,

@@ -1,13 +1,10 @@
-import { cutGbzRegion, openGbz } from '@jbrowse/bandage-core'
-import { expect, test } from '@playwright/test'
 import {
   CUT_PRESETS,
   RegionTooLargeError,
   WalkFile,
   abridgedText,
 } from '@gmod/gfa-tabix'
-import { LocalFile } from 'generic-filehandle2'
-
+import { cutGbzRegion, openGbz } from '@jbrowse/bandage-core'
 import {
   NOT_LOADED_CSS,
   NOT_LOADED_TEXT,
@@ -19,6 +16,9 @@ import {
 } from '@jbrowse/bandage-core'
 import { GBZ_CUT_DEFAULTS } from '@jbrowse/bandage-core/gbzWindow'
 import { graphTablesGFA } from '@jbrowse/bandage-core/gfa/graphTables'
+import { expect, test } from '@playwright/test'
+import { LocalFile } from 'generic-filehandle2'
+
 import {
   abridgedOf,
   labelledLengths,

@@ -1,3 +1,4 @@
+import { abridgedText } from '@gmod/gfa-tabix'
 import {
   BOX_MODES,
   FACET_FIELDS,
@@ -6,7 +7,6 @@ import {
   pathColorsLegible,
   presetOf,
 } from '@jbrowse/bandage-core'
-import { abridgedText } from '@gmod/gfa-tabix'
 
 import { linkable } from './address'
 import { layoutName } from './describe'
@@ -14,13 +14,19 @@ import { showAbout, showGuide, showOpenDialog } from './dialogs'
 import { exportBlocked, exportSvg } from './figure'
 import { WALK_LINKS, isWalksUrl, walkLinksOf } from './gbz'
 import { loadGenes, noGenesReason, openGenes } from './genes'
-import { jbrowseItems } from './jbrowseItems'
 import { showHighlightDialog } from './highlightDialog'
+import { jbrowseItems } from './jbrowseItems'
 import { rerunLayout } from './layout'
 import { applySettings, showLayoutDialog } from './layoutDialog'
 import { copyLink } from './linkView'
 import { backboneOf, binding, referenceAssembly } from './reference'
 import { choiceLabel, showReferenceDialog } from './referenceDialog'
+import {
+  nodeColorPreset,
+  withLayout,
+  withNodeColor,
+  withShown,
+} from './settings'
 import {
   examples,
   expandWalks,
@@ -42,12 +48,6 @@ import {
   tube,
   updateSpec,
 } from './state'
-import {
-  nodeColorPreset,
-  withLayout,
-  withNodeColor,
-  withShown,
-} from './settings'
 import { stepOf, withStep } from './transform'
 import { rebuild, scheduleDraw } from './view'
 import { liftWalks, setFacet, toggleWalk } from './walks'

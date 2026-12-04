@@ -1,11 +1,11 @@
-import { parseRegion } from '@jbrowse/bandage-core'
-import { GBZ_CUT_DEFAULTS } from '@jbrowse/bandage-core/gbzWindow'
 import {
   CUT_PRESETS,
   RegionTooLargeError,
   WalkFile,
   abridgedWalks,
 } from '@gmod/gfa-tabix'
+import { parseRegion } from '@jbrowse/bandage-core'
+import { GBZ_CUT_DEFAULTS } from '@jbrowse/bandage-core/gbzWindow'
 
 import type { WalkLinks } from './gbz'
 

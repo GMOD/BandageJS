@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
 import { backboneAssembly } from '@jbrowse/bandage-core'
+import { expect, test } from '@playwright/test'
 
 import { aliasRows, geneTracks, hubFrom, namesFor } from '../../src/hubConfig'
 

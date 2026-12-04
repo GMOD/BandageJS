@@ -1,7 +1,7 @@
 import { walkLayerOf, walkSpecOf } from '@jbrowse/bandage-core'
 
-import { readLiftedWalks } from './sources'
 import { withFacet } from './settings'
+import { readLiftedWalks } from './sources'
 import { state, updateSpec } from './state'
 import { rebuild } from './view'
 
