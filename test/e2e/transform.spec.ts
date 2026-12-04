@@ -215,7 +215,7 @@ test('a fold step folds a walk-file cut into threads, and Haplotypes still lists
   page,
   consoleErrors,
 }) => {
-  const region = cut(CHRM_WALKS, 'chrM:2,001-6,000', {
+  const region = cut(CHRM_WALKS, 'chrM:2000-6000', {
     layout: { mode: 'auto' },
   })
   await openPage(page, region)

@@ -12,7 +12,7 @@ import {
 
 import type { Page } from '@playwright/test'
 
-const MICB = cut(MICB_DB, 'chr6:31,500,000-31,501,000', {
+const MICB = cut(MICB_DB, 'chr6:31499999-31501000', {
   data: { reference: 'GRCh38' },
   layout: { mode: 'force' },
 })

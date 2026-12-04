@@ -92,7 +92,7 @@ test.describe('in an rGFA with a window', () => {
 })
 
 test.describe('in a window cut from a database', () => {
-  const MICB = cut(MICB_DB, 'chr6:31,500,001-31,501,000', {
+  const MICB = cut(MICB_DB, 'chr6:31500000-31501000', {
     data: { reference: 'GRCh38' },
     layout: { mode: 'force' },
   })
@@ -109,12 +109,12 @@ test.describe('in a window cut from a database', () => {
     await goTo(page, 'chr6:31,500,200-31,500,400')
     await expect.poll(() => linkBeside(page, 'view')).not.toBeNull()
     expect(await said()).toEqual([])
-    expect(linkSpec(page).data?.region).toBe('chr6:31,500,001-31,501,000')
+    expect(linkSpec(page).data?.region).toBe('chr6:31500000-31501000')
 
     await goTo(page, 'chr6:31,500,501-31,501,500')
     await expect.poll(said).toContainEqual(expect.stringMatching(/^Cutting/))
     await waitForDrawing(page, /paths/)
-    expect(linkSpec(page).data?.region).toBe('chr6:31,500,501-31,501,500')
+    expect(linkSpec(page).data?.region).toBe('chr6:31500500-31501500')
     await expect(page.locator('#locate')).toHaveValue(
       'chr6:31,500,501-31,501,500',
     )
@@ -124,6 +124,6 @@ test.describe('in a window cut from a database', () => {
     await page.locator('#locate-forward').click()
     await expect.poll(again).toContainEqual(expect.stringMatching(/^Cutting/))
     await waitForDrawing(page, /paths/)
-    expect(linkSpec(page).data?.region).toBe('chr6:31,501,001-31,502,000')
+    expect(linkSpec(page).data?.region).toBe('chr6:31501000-31502000')
   })
 })

@@ -13,7 +13,7 @@ import type { GraphSpec } from '@jbrowse/bandage-core'
 import type { Page } from '@playwright/test'
 
 const cutOf = (spec: GraphSpec = {}) =>
-  cut(ABRIDGED_WALKS, 'K12#1#chr:1004501-1004961', {
+  cut(ABRIDGED_WALKS, 'K12#1#chr:1004500-1004961', {
     layout: { mode: 'force' },
     ...spec,
   })

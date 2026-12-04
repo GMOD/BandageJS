@@ -20,7 +20,7 @@ test('a gbz-base cut states its database, index, reference and haplotypes', () =
     url: src.db,
     index: src.index,
     format: { type: 'gbz' },
-    region: src.region,
+    region: 'chr1:99-200',
     reference: 'CHM13',
     haplotypes: ['HG002', 'HG00097'],
   })
@@ -38,9 +38,23 @@ test('a walk file cut is stated as walks by its url', () => {
   expect(gbzData(src)).toEqual({
     url: HPRC_WALKS,
     format: { type: 'walks' },
-    region: src.region,
+    region: 'chr1:99-200',
   })
   expect(roundTrip(src)).toEqual(src)
+})
+
+test('a typed region is 0-based and half-open in the spec, and typed again out of it', () => {
+  const src = { db: HPRC_WALKS, region: 'chr6:160,614,798-160,647,758' }
+  const data = gbzData(src)
+  expect(data.region).toBe('chr6:160614797-160647758')
+  expect(gbzOfData(data)).toEqual(src)
+  expect(
+    gbzOfData({ url: HPRC_WALKS, region: 'chr6:160614797-160647758' }),
+  ).toEqual(src)
+})
+
+test('a spec region that ends at or before it starts names no cut', () => {
+  expect(gbzOfData({ url: HPRC_WALKS, region: 'chr6:100-100' })).toBeUndefined()
 })
 
 test('a cut states links between only where it was asked for them', () => {
@@ -81,11 +95,11 @@ test("a cut's data is a spec core reads whole", () => {
 
 test('data without both a url and a region, or naming a GFA, names no cut', () => {
   expect(gbzOfData({ url: HPRC_WALKS })).toBeUndefined()
-  expect(gbzOfData({ region: 'chr1:1-2' })).toBeUndefined()
+  expect(gbzOfData({ region: 'chr1:0-2' })).toBeUndefined()
   expect(
     gbzOfData({
       url: 'examples/a.gfa',
-      region: 'chr1:1-2',
+      region: 'chr1:0-2',
       format: { type: 'gfa' },
     }),
   ).toBeUndefined()

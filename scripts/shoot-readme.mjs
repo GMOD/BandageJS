@@ -36,8 +36,8 @@ const hprc = (region, haplotypes, spec = {}, expand) => ({
 
 const lifted = (...names) => names.map(name => ({ name }))
 
-const KIV2 = 'chr6:160,614,798-160,647,758'
-const CFH = 'chr1:196,640,000-196,900,000'
+const KIV2 = 'chr6:160614797-160647758'
+const CFH = 'chr1:196639999-196900000'
 
 const FIGURES = {
   kiv2_force: {
@@ -67,7 +67,7 @@ const FIGURES = {
   },
   amy1_rows: {
     spec: hprc(
-      'chr1:103,540,000-103,780,000',
+      'chr1:103539999-103780000',
       ['HG00097', 'HG00133', 'HG01123', 'HG02055'],
       { layout: { mode: 'walkrows' } },
       ['HG00133#1#CM090045.1', 'HG01123#1#CM089081.1', 'HG02055#1#CM092205.1'],

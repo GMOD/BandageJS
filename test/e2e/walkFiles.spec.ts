@@ -10,7 +10,7 @@ import {
   waitForDrawing,
 } from './fixtures'
 
-const CHRM = cut(CHRM_WALKS, 'chrM:8,000-8,300', { layout: { mode: 'force' } })
+const CHRM = cut(CHRM_WALKS, 'chrM:7999-8300', { layout: { mode: 'force' } })
 
 test('a link cuts a window from a gfa-to-tabix walk file', async ({
   page,
@@ -67,7 +67,7 @@ test('Links drawn cuts again with the links any haplotype takes between the node
   const linksInAddress = () => linkSpec(page).data?.links
   await openPage(
     page,
-    cut(CHRM_WALKS, 'chrM:1-16,569', {
+    cut(CHRM_WALKS, 'chrM:0-16569', {
       data: { haplotypes: ['HG00438'] },
       layout: { mode: 'force' },
     }),

@@ -11,6 +11,7 @@ import {
   namesContig,
   parseRegion,
   shifted,
+  typedRegion,
   within,
 } from '../../src/region'
 
@@ -83,12 +84,21 @@ test("a link's region reaches bandage-core's cut as the window it names", () => 
   const src = gbzOfData({
     url: 'https://example.org/graph.gbz.db',
     format: { type: 'gbz' },
-    region: 'chr6:160,614,798-160,647,758',
+    region: 'chr6:160614797-160647758',
   })!
+  expect(src.region).toBe('chr6:160,614,798-160,647,758')
   const region = parseRegion(src.region)
   expect(coreRegion(region)).toBe('chr6:160614797-160647758')
   expect(coreParseRegion(coreRegion(region))).toEqual(region)
-  expect(formatLocus(coreParseRegion(coreRegion(region)))).toBe(src.region)
+})
+
+test("a spec's 0-based region is typed 1-based, and one naming no bases is not", () => {
+  expect(typedRegion('chr6:160614797-160647758')).toBe(
+    'chr6:160,614,798-160,647,758',
+  )
+  expect(typedRegion('chrM:0-1')).toBe('chrM:1-1')
+  expect(typedRegion('chrM:5-5')).toBeUndefined()
+  expect(typedRegion('chrM:6-5')).toBeUndefined()
 })
 
 test('a bare contig names its PanSN contig', () => {

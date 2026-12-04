@@ -18,7 +18,7 @@ import type { Page } from '@playwright/test'
 
 // 4 kb of the HPRC chrM graph, all 44 haplotypes: at the fit its SNPs are
 // too small to draw
-const CHRM = cut(CHRM_WALKS, 'chrM:2,001-6,000', { layout: { mode: 'force' } })
+const CHRM = cut(CHRM_WALKS, 'chrM:2000-6000', { layout: { mode: 'force' } })
 
 const NOT_DRAWN =
   /^[\d,]+ nodes?( and [\d,]+ skips?)? under [\d,]+ bp not drawn$/

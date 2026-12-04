@@ -14,7 +14,7 @@ import type { Page } from '@playwright/test'
 // a window whose key gains a row for what the build folds, which widens
 // the key and so moves the fit
 const cutOf = (layout: GraphSpec['layout']) =>
-  cut(CHRM_WALKS, 'chrM:1-4,000', { layout })
+  cut(CHRM_WALKS, 'chrM:0-4000', { layout })
 
 const builds = (page: Page) =>
   page.evaluate(() => performance.getEntriesByName('geometry').length)

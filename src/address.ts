@@ -1,5 +1,7 @@
 import { readGraphSpec } from '@jbrowse/bandage-core'
 
+import { typedRegion } from './region'
+
 import type { GraphSpec } from '@jbrowse/bandage-core'
 
 // The page's address after `#`, rewritten in place as the view changes so that
@@ -100,6 +102,7 @@ export function readAddress(hash: string): Address {
   const json = text === null ? undefined : parsed(text)
   const read =
     json && json.problem === undefined ? readGraphSpec(json.value) : undefined
+  const region = read?.spec?.data?.region
   return {
     spec: read?.spec,
     view: parseView(params.get('view')),
@@ -107,6 +110,9 @@ export function readAddress(hash: string): Address {
     problems: [
       ...(json?.problem ? [json.problem] : []),
       ...(read?.problems ?? []).map(p => `${p.path}: ${p.message}`),
+      ...(region && !typedRegion(region)
+        ? [`data.region: ${region} ends at or before it starts`]
+        : []),
     ],
   }
 }

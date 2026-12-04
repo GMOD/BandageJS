@@ -1,4 +1,9 @@
-import { panSNContig, parseLocus } from '@jbrowse/bandage-core'
+import {
+  formatLocus,
+  panSNContig,
+  parseRegion as parseCoreRegion,
+  parseLocus,
+} from '@jbrowse/bandage-core'
 
 import type { Region } from './jbrowse'
 
@@ -17,6 +22,16 @@ export function parseRegion(text: string): Region {
 // takes a region
 export function coreRegion(r: Region) {
   return `${r.refName}:${r.start}-${r.end}`
+}
+
+// The region a spec's 0-based half-open `data.region` names, written as people
+// type it, undefined where it ends at or before it starts
+export function typedRegion(text: string) {
+  try {
+    return formatLocus(parseCoreRegion(text))
+  } catch {
+    return undefined
+  }
 }
 
 // Whether `typed` names the contig `refName`: in full, or by the bare contig

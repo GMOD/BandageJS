@@ -150,7 +150,7 @@ test('a pasted gbz-base url fills the cut dialog, which probes the database', as
   expect(data?.url).toBe(MICB_DB)
   expect(data?.index).toBeUndefined()
   expect(data?.reference).toBe('GRCh38')
-  expect(data?.region).toBe('chr6:31,500,000-31,501,000')
+  expect(data?.region).toBe('chr6:31499999-31501000')
 })
 
 test('a dropped file loads under its name', async ({ page }) => {
