@@ -7,7 +7,7 @@ Only HG00133#1 passes through the large loop:
 ![GRCh38, HG00097#1 and HG00133#1 overlaid on the KIV-2 graph](../img/kiv2_overlay.png)
 
 Walk rows for eight HPRC samples sit under the LPA KIV-2 graph. With the pointer
-on HG01123#2's bar, BandageJS rings the node at that position, and ticks mark
+on HG01123#2's bar, panbandage rings the node at that position, and ticks mark
 where the other walks pass that node:
 
 ![LPA KIV-2 in eight HPRC samples, force-directed with its walk rows beneath](../img/kiv2_strip.png)
@@ -46,7 +46,7 @@ The tube map draws five E. coli strains through a pggb graph:
 
 ![The pggb E. coli subgraph as a tube map](../img/tube_map.png)
 
-BandageJS also opens the de novo assembly graphs that Bandage draws, coloured
+panbandage also opens the de novo assembly graphs that Bandage draws, coloured
 per contig:
 
 ![A 64-contig assembly graph, force-directed](../img/assembly_graph.png)

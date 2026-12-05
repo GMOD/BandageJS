@@ -25,7 +25,7 @@ let db: Promise<IDBDatabase> | undefined
 
 function database() {
   db ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open('bandagejs', 1)
+    const req = indexedDB.open('panbandage', 1)
     req.addEventListener('upgradeneeded', () => {
       req.result.createObjectStore('kv')
     })

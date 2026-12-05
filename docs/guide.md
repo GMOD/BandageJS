@@ -143,8 +143,8 @@ The address holds the walks and the facet in its spec:
 
 ## Genes
 
-BandageJS draws genes along the reference nodes, with exons dark and each gene's
-name beside it. Hover a name for the span and strand. Genes appear in the
+panbandage draws genes along the reference nodes, with exons dark and each
+gene's name beside it. Hover a name for the span and strand. Genes appear in the
 force-directed, anchored, ordered and sample-row layouts, and on walk rows.
 
 - **Which assembly:** a graph's reference sample has a name such as
@@ -195,8 +195,8 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 }
 ```
 
-[links.md](links.md) lists what the address holds and the keys BandageJS opens a
-graph from, and bandage-core's
+[links.md](links.md) lists what the address holds and the keys panbandage opens
+a graph from, and bandage-core's
 [graph spec reference](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md)
 every key of the spec.
 

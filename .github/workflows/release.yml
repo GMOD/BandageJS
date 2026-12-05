@@ -28,7 +28,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: cd dist && zip -qr "../bandagejs-$VERSION.zip" .
+      - run: cd dist && zip -qr "../panbandage-$VERSION.zip" .
       - name: Notes from CHANGELOG.md
         run: |
           awk -v h="## $VERSION" '
@@ -38,5 +38,5 @@ jobs:
           ' CHANGELOG.md > notes.md
           test -s notes.md
       - run: |
-          gh release create "$GITHUB_REF_NAME" "bandagejs-$VERSION.zip" \
-            --title "BandageJS $VERSION" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" "panbandage-$VERSION.zip" \
+            --title "panbandage $VERSION" --notes-file notes.md

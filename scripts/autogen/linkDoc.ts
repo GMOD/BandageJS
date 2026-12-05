@@ -12,7 +12,7 @@ import {
 
 export const GENERATOR = 'scripts/autogen/linkDoc.ts'
 const FILE = 'docs/links.md'
-const REPO = 'https://github.com/GMOD/BandageJS/blob/main'
+const REPO = 'https://github.com/GMOD/panbandage/blob/main'
 
 const table = (
   what: string,

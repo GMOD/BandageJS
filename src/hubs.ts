@@ -23,7 +23,7 @@ export const siteReady = fetch(SITE_URL)
 export const siteConfig = () => site
 
 // The user's hubs and choices, kept as the site's are
-const KEY = 'bandagejs-hubs'
+const KEY = 'panbandage-hubs'
 
 export function userEntries() {
   const saved = stored<unknown>(KEY, [])

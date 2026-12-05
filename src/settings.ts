@@ -193,7 +193,7 @@ export const withNodeWidth: Change<string> = (s, width) =>
 export const withNodeStrokePx: Change<number> = (s, px) =>
   withNodeWidthChannel(s, sized(nodeWidthChannel(s), px))
 
-const KEY = 'bandagejs-spec'
+const KEY = 'panbandage-spec'
 const RETIRED_KEY = 'bandagejs-settings'
 
 export function stored<T>(key: string, fallback: T) {

@@ -176,7 +176,7 @@ try {
       deviceScaleFactor: 1,
     })
     await page.evaluateOnNewDocument(() => {
-      localStorage.setItem('bandagejs-hint-dismissed', 'true')
+      localStorage.setItem('panbandage-hint-dismissed', 'true')
     })
     await page.goto(
       `http://localhost:${port}/#${new URLSearchParams({ spec: JSON.stringify(spec) })}`,

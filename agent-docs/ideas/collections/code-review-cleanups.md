@@ -1,8 +1,8 @@
 ---
 name: code-review-cleanups
 description:
-  Splits and small dedupes a code review found in BandageJS's src, starting with
-  view.ts, referenceDialog.ts, sources.ts, menus.ts and input.ts.
+  Splits and small dedupes a code review found in panbandage's src, starting
+  with view.ts, referenceDialog.ts, sources.ts, menus.ts and input.ts.
 ---
 
 # Code review cleanups

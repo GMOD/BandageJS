@@ -1,6 +1,6 @@
 # How it works
 
-BandageJS is a static page with no server of its own. It draws with
+panbandage is a static page with no server of its own. It draws with
 [@jbrowse/bandage-core](https://github.com/GMOD/bandage-core), the library
 [ggbandage](https://github.com/GMOD/ggbandage) and the JBrowse graph genome
 viewer plugin draw with too, so a graph looks the same in all three.
@@ -57,7 +57,7 @@ graph's walk file alone is 1.6 GB.
 
 ## Haplotypes on the graph
 
-A GFA's P and W lines are the haplotypes, and BandageJS draws them on the graph
+A GFA's P and W lines are the haplotypes, and panbandage draws them on the graph
 rather than only listing them.
 
 - **Threads:** highlighted haplotypes run side by side through the nodes they

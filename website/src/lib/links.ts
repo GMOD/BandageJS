@@ -1,6 +1,6 @@
 const base = import.meta.env.BASE_URL
 
-export const repo = 'https://github.com/GMOD/BandageJS'
+export const repo = 'https://github.com/GMOD/panbandage'
 
 export interface SiteLink {
   label: string
@@ -43,7 +43,7 @@ export const docs = [
     'Guide',
     'gallery',
     'Gallery',
-    'Figures drawn in BandageJS, each described',
+    'Figures drawn in panbandage, each described',
   ),
   doc('Guide', 'guide', 'User guide', 'Layouts, haplotypes and genes'),
   doc('Guide', 'walk-files', 'Walk files', 'Opening a region, step by step'),

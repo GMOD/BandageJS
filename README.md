@@ -1,7 +1,7 @@
-# BandageJS
+# panbandage
 
-BandageJS draws genome graphs in a web browser. Try it at
-https://gmod.org/BandageJS/demo/, which opens on an example; the Examples menu
+panbandage draws genome graphs in a web browser. Try it at
+https://gmod.org/panbandage/demo/, which opens on an example; the Examples menu
 lists more.
 
 ![The LPA gene in the HPRC human pangenome graph, force-directed](img/kiv2_force.png)
@@ -16,7 +16,7 @@ loop of extra KIV-2 repeat copies.
 A genome graph stores DNA as sequence segments (nodes) joined by links (edges),
 in [GFA](https://gfa-spec.github.io/GFA-spec/GFA1.html) files. A pangenome graph
 holds many genomes, each haplotype as a walk through the segments, so where
-genomes differ their walks take different branches. BandageJS opens these and
+genomes differ their walks take different branches. panbandage opens these and
 the de novo assembly graphs [Bandage](https://github.com/rrwick/Bandage) draws.
 
 ## Loading your own data
@@ -24,7 +24,7 @@ the de novo assembly graphs [Bandage](https://github.com/rrwick/Bandage) draws.
 ### GFA
 
 Drag a GFA file (`.gfa` or `.gfa.gz`) onto the page, or choose it in File →
-Open. BandageJS loads the whole file, so this suits an assembly graph or a
+Open. panbandage loads the whole file, so this suits an assembly graph or a
 pangenome graph of one region, like the examples. A whole-genome pangenome is
 too large to load whole; index it as below and open a region of it.
 
@@ -40,10 +40,10 @@ gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph
 Host `graph.GRCh38.walks.gz` and its `.idx` directory on a server that answers
 range requests and allows cross-origin reads, such as Amazon S3, then paste the
 `.walks.gz` url into File → Open and type a region such as
-`chr6:160,614,798-160,647,758`. BandageJS downloads only that region.
+`chr6:160,614,798-160,647,758`. panbandage downloads only that region.
 
 The HPRC release 2 human pangenome is hosted already:
-[open LPA from it](https://gmod.org/BandageJS/demo/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160614797-160647758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
+[open LPA from it](https://gmod.org/panbandage/demo/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160614797-160647758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
 [Walk files](docs/walk-files.md) covers these steps with screenshots.
 
 ### gbz-base databases

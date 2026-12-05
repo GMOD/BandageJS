@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>BandageJS</title>
+    <title>panbandage</title>
     <meta
       name="description"
       content="Draw a GFA pangenome or assembly graph in the browser: Bandage's force-directed layout compiled to wasm, plus reference-anchored layouts, bubbles and haplotype walks."
@@ -17,7 +17,7 @@
   </head>
   <body>
     <header class="appbar">
-      <span class="brand">BandageJS</span>
+      <span class="brand">panbandage</span>
       <nav id="menus" aria-label="Menus"></nav>
       <span id="stats"></span>
       <form id="find-form" role="search" hidden>
@@ -310,7 +310,7 @@
             on, and so which genes it shows, and takes JBrowse configs to find
             more. See
             <a
-              href="https://gmod.org/BandageJS/guide/#genes"
+              href="https://gmod.org/panbandage/guide/#genes"
               target="_blank"
               rel="noopener"
               >genes and reference assemblies</a
@@ -325,7 +325,7 @@
 
     <dialog id="about-dialog" aria-labelledby="about-title">
       <form method="dialog">
-        <h2 id="about-title">BandageJS</h2>
+        <h2 id="about-title">panbandage</h2>
         <p class="hint">
           A pangenome and assembly graph viewer for the browser. It runs the
           force-directed layout of
@@ -339,19 +339,19 @@
           walks. Released under the GPL-3.0-or-later license.
         </p>
         <p class="hint">
-          <a href="https://gmod.org/BandageJS/" target="_blank" rel="noopener"
+          <a href="https://gmod.org/panbandage/" target="_blank" rel="noopener"
             >Docs</a
           >
           ·
           <a
-            href="https://github.com/GMOD/BandageJS"
+            href="https://github.com/GMOD/panbandage"
             target="_blank"
             rel="noopener"
             >Source on GitHub</a
           >
           ·
           <a
-            href="https://github.com/GMOD/BandageJS/issues"
+            href="https://github.com/GMOD/panbandage/issues"
             target="_blank"
             rel="noopener"
             >Report a problem</a
@@ -397,7 +397,7 @@
           A <code>&lt;prefix&gt;.&lt;sample&gt;.walks.gz</code> from
           <code>gfa-to-tabix --walks</code> with its
           <code>.walks.gz.idx</code> beside it, or a gbz-base
-          <code>.gbz.db</code>. BandageJS reads either by range requests from
+          <code>.gbz.db</code>. panbandage reads either by range requests from
           any server that allows cross-origin reads. The defaults are the HPRC
           release 2 graph.
         </p>

@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark'
 import { defineConfig } from 'astro/config'
 
-const BASE = '/BandageJS'
-const LIVE = 'https://gmod.org/BandageJS/'
-const REPO = 'https://github.com/GMOD/BandageJS'
+const BASE = '/panbandage'
+const LIVE = 'https://gmod.org/panbandage/'
+const REPO = 'https://github.com/GMOD/panbandage'
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',

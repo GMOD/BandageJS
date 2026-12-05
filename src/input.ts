@@ -365,11 +365,11 @@ ui.back.addEventListener('click', unpopBubble)
 
 ui.hint.classList.toggle(
   'dismissed',
-  stored<unknown>('bandagejs-hint-dismissed', false) === true,
+  stored<unknown>('panbandage-hint-dismissed', false) === true,
 )
 ui.hintClose.addEventListener('click', () => {
   ui.hint.classList.add('dismissed')
-  store('bandagejs-hint-dismissed', true)
+  store('panbandage-hint-dismissed', true)
 })
 
 window.addEventListener('dragover', e => {

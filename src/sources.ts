@@ -225,7 +225,7 @@ function openGFA(
     showTransformed()
     state.walkLayers = takeAskedWalks(graph, walks)
     clearInteraction()
-    document.title = `${source.name} · BandageJS`
+    document.title = `${source.name} · panbandage`
     ui.empty.hidden = true
     showCaption()
     loadGenes()

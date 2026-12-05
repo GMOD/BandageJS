@@ -1,6 +1,6 @@
 {
   "name": "website",
-  "description": "The documentation site, with the app at /demo, deployed at gmod.org/BandageJS",
+  "description": "The documentation site, with the app at /demo, deployed at gmod.org/panbandage",
   "private": true,
   "type": "module",
   "version": "0.0.0",

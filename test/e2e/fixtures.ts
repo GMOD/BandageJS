@@ -202,14 +202,14 @@ export const linkBeside = (page: Page, key: 'view' | 'node') =>
 // What the page saved for the next visit
 export const savedSpec = async (page: Page) =>
   specOf(
-    await page.evaluate(() => localStorage.getItem('bandagejs-spec') ?? '{}'),
+    await page.evaluate(() => localStorage.getItem('panbandage-spec') ?? '{}'),
   )
 
 // The page as a reader who saved `spec` on an earlier visit finds it
 export async function withSaved(page: Page, spec: GraphSpec) {
   await page.addInitScript(saved => {
     try {
-      localStorage.setItem('bandagejs-spec', JSON.stringify(saved))
+      localStorage.setItem('panbandage-spec', JSON.stringify(saved))
     } catch {}
   }, spec)
 }
