@@ -372,22 +372,30 @@ body.app-layout .site-footer {
 }
 
 .prose .link-rows {
-  margin: 1em 0;
+  margin: -0.5em 0 1em;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--border);
 }
 
 .link-row {
   display: grid;
-  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
   gap: 2px 24px;
   padding: 10px 2px;
   border-bottom: 1px solid var(--border);
 }
 
+.link-row:last-child {
+  border-bottom: 0;
+}
+
 .link-row > a {
   font-weight: 600;
+  text-decoration: none;
+}
+
+.link-row > a:hover {
+  text-decoration: underline;
 }
 
 .link-row-body {
