@@ -1,6 +1,6 @@
 # panbandage
 
-panbandage draws genome graphs in a web browser. 
+panbandage draws genome graphs in a web browser.
 
 Try it at https://gmod.org/panbandage/
 
