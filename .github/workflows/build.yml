@@ -27,10 +27,22 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report
+      - name: Build the docs site with the app at /demo
+        run: pnpm build:site && node scripts/assemble-pages.mjs
+      # The site's links are absolute under /BandageJS, so the check needs the
+      # bundle staged at that path
+      - name: Stage the site under its base path
+        run: |
+          mkdir -p _linkcheck/BandageJS
+          cp -r pages-dist/. _linkcheck/BandageJS/
+      - name: Check internal links and anchors
+        uses: untitaker/hyperlink@0.3.2
+        with:
+          args: _linkcheck/ --check-anchors
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: pages-dist
 
   # a job of its own, so formatting never holds back the Pages deploy
   format:

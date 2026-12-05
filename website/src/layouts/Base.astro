@@ -1,0 +1,77 @@
+---
+import { demo, docs, repo } from '../lib/links.ts'
+import '../styles/global.css'
+
+interface Props {
+  title: string
+  description?: string
+  wide?: boolean
+}
+const { title, description, wide } = Astro.props
+const base = import.meta.env.BASE_URL
+
+const strip = (s: string) => s.replace(/\/$/, '')
+const current = strip(Astro.url.pathname)
+const isDoc = (slug: string) => strip(`${base}/${slug}/`) === current
+const nav = [
+  {
+    label: 'Docs',
+    href: `${base}/guide/`,
+    active: docs.some(d => d.slug !== 'gallery' && isDoc(d.slug)),
+  },
+  { label: 'Gallery', href: `${base}/gallery/`, active: isDoc('gallery') },
+]
+const canonical = new URL(Astro.url.pathname, Astro.site).href
+const socialImage = new URL(`${base}/img/kiv2_force.png`, Astro.site).href
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={`${base}/favicon.svg`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BandageJS" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={socialImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href={`${base}/`}>
+        <img src={`${base}/favicon.svg`} alt="" width="28" height="28" />
+        BandageJS
+      </a>
+      <nav aria-label="Primary">
+        {nav.map(item => (
+          <a href={item.href} class:list={{ active: item.active }}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+      <a class="button" href={demo.href}>{demo.label}</a>
+      <a
+        class="github-icon"
+        href={repo}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub"
+      ></a>
+    </header>
+    <main class:list={{ wide }}>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <span>
+        BandageJS · <a href={repo}>GitHub</a> · building on
+        <a href="https://github.com/asl/BandageNG">BandageNG</a>
+      </span>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro'
+import { demo } from '../lib/links.ts'
+import { Content } from '../../../README.md'
+
+const base = import.meta.env.BASE_URL
+---
+
+<Base
+  title="BandageJS — genome graphs in the web browser"
+  description="BandageJS draws genome graphs, from assembly graphs to regions of whole-genome pangenomes, in a web browser."
+>
+  <script is:inline>
+    // Links to the app from before the site put it at /demo/ still carry their
+    // view after the #
+    ;(() => {
+      const { search, hash } = window.location
+      if (search || /^#.*=/.test(hash)) {
+        window.location.replace(`demo/${search}${hash}`)
+      }
+    })()
+  </script>
+  <section class="hero">
+    <img src={`${base}/favicon.svg`} alt="" width="56" height="56" />
+    <h1>BandageJS</h1>
+    <p class="tagline">Genome graphs, drawn in the web browser</p>
+    <div class="actions">
+      <a class="button large" href={demo.href}>{demo.label}</a>
+      <a class="button large secondary" href={`${base}/#loading-your-own-data`}>
+        Load your own data
+      </a>
+    </div>
+  </section>
+  <article class="prose home">
+    <Content />
+  </article>
+</Base>

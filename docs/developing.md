@@ -76,9 +76,19 @@ and delete the branch.
 
 ## Deploying
 
-`pnpm run deploy` builds, syncs `dist/` to `s3://jbrowse.org/demos/bandagejs`
-with `--delete` and invalidates the CloudFront path. Bare `pnpm deploy` is
-pnpm's own command.
+A push to `main` deploys https://gmod.org/BandageJS/ through GitHub Pages: the
+docs site from `website/`, with the app at `/demo/`.
+
+- `pnpm build:pages` builds both into `pages-dist/`, as CI does, and CI checks
+  its links and anchors before deploying
+- `pnpm start:site` serves the docs site alone while editing it
+- A link to the site's root whose `#` holds a view, as links from before the
+  move do, forwards to `/demo/`
+
+`pnpm run deploy` builds the app alone, syncs `dist/` to
+`s3://jbrowse.org/demos/bandagejs` with `--delete` and invalidates the
+CloudFront path, for the older address. Bare `pnpm deploy` is pnpm's own
+command.
 
 ## Gene hubs
 
