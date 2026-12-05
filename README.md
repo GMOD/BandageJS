@@ -1,8 +1,8 @@
 # panbandage
 
-panbandage draws genome graphs in a web browser. Try it at
-https://gmod.org/panbandage/demo/, which opens on an example; the Examples menu
-lists more.
+panbandage draws genome graphs in a web browser. 
+
+Try it at https://gmod.org/panbandage/
 
 ![The LPA gene in the HPRC human pangenome graph, force-directed](img/kiv2_force.png)
 
