@@ -63,7 +63,8 @@ the same way as a walk file: paste its url into File → Open and type a region.
 - [User guide](docs/guide.md): layouts, haplotypes and genes
 - [Link reference](docs/links.md): what a shared link holds
 - [Walk files](docs/walk-files.md): opening a region, step by step
-- [How it works](docs/how-it-works.md): the libraries behind it
+- [How it works](docs/how-it-works.md): Bandage's layout as wasm, walk files and
+  haplotype threads
 
 ## Gallery
 

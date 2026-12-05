@@ -48,7 +48,12 @@ export const docs = [
   doc('Guide', 'guide', 'User guide', 'Layouts, haplotypes and genes'),
   doc('Guide', 'walk-files', 'Walk files', 'Opening a region, step by step'),
   doc('Reference', 'links', 'Link reference', 'What a shared link holds'),
-  doc('Reference', 'how-it-works', 'How it works', 'The libraries behind it'),
+  doc(
+    'Reference',
+    'how-it-works',
+    'How it works',
+    "Bandage's layout as wasm, walk files and haplotype threads",
+  ),
   doc(
     'Reference',
     'developing',
