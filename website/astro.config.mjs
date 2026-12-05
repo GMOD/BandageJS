@@ -104,59 +104,75 @@ const mdNode = (type, hName, className, children, props = {}) => ({
   children,
 })
 
-// A list whose every item is "[link](url): what it is" becomes a grid of cards
-function linkListCards(list) {
+function linkRows(list) {
   const items = list.children.map(item => {
     const [first] = item.children
     const [link, ...rest] = first?.type === 'paragraph' ? first.children : []
-    const [lead] = rest
-    return link?.type === 'link' &&
-      lead?.type === 'text' &&
-      /^:\s/.test(lead.value)
+    const [lead, ...tail] = rest
+    return link?.type === 'link'
       ? {
           link,
-          rest: [
-            { ...lead, value: lead.value.replace(/^:\s+/, '') },
-            ...rest.slice(1),
-          ],
+          body:
+            lead?.type === 'text'
+              ? [{ ...lead, value: lead.value.replace(/^:?\s+/, '') }, ...tail]
+              : rest,
         }
       : undefined
   })
   return items.every(Boolean)
     ? mdNode(
-        'cards',
-        'div',
-        'cards',
-        items.map(({ link, rest }) =>
-          mdNode(
-            'card',
-            'a',
-            'card',
-            [
-              mdNode('cardTitle', 'span', 'card-title', link.children),
-              mdNode('cardBody', 'span', 'card-body', rest),
-            ],
-            { href: link.url },
-          ),
+        'linkRows',
+        'ul',
+        'link-rows',
+        items.map(({ link, body }) =>
+          mdNode('linkRow', 'li', 'link-row', [
+            link,
+            mdNode('linkRowBody', 'span', 'link-row-body', body),
+          ]),
         ),
       )
     : list
 }
 
-// The home page is the README: the page's own header replaces its title and
-// demo link, and its lists of links read as cards
+const isLoneImage = node =>
+  node?.type === 'paragraph' &&
+  node.children.length === 1 &&
+  node.children[0].type === 'image'
+
+// The home page is the README. The page's hero and footer replace its title,
+// its sentence naming the demo and its license; its opening screenshot links
+// to the demo with the paragraph under it as caption, and its lists of links
+// read as rows
 function readmeHome() {
   return (tree, file) => {
     if (path.relative(repoRoot, file.path ?? '') === 'README.md') {
-      const isDemoLinks = n =>
+      const demoUrl = `${BASE}/demo/`
+      const namesDemo = n =>
         n.type === 'paragraph' &&
-        n.children[0]?.type === 'strong' &&
-        n.children[0].children[0]?.url === `${BASE}/demo/`
-      tree.children = tree.children
-        .filter(
-          n => !(n.type === 'heading' && n.depth === 1) && !isDemoLinks(n),
-        )
-        .map(n => (n.type === 'list' ? linkListCards(n) : n))
+        n.children.some(c => c.type === 'link' && c.url === demoUrl)
+      const license = tree.children.findIndex(
+        n => n.type === 'heading' && n.children[0]?.value === 'License',
+      )
+      const kept = tree.children
+        .slice(0, license === -1 ? undefined : license)
+        .filter(n => !(n.type === 'heading' && n.depth === 1) && !namesDemo(n))
+      tree.children = kept.flatMap((n, i) =>
+        isLoneImage(n)
+          ? [
+              mdNode('figure', 'figure', 'hero-figure', [
+                { type: 'link', url: demoUrl, children: n.children },
+                mdNode(
+                  'figcaption',
+                  'figcaption',
+                  'hero-caption',
+                  kept[i + 1]?.children ?? [],
+                ),
+              ]),
+            ]
+          : isLoneImage(kept[i - 1])
+            ? []
+            : [n.type === 'list' ? linkRows(n) : n],
+      )
     }
   }
 }
@@ -194,6 +210,7 @@ export default defineConfig({
   // The default minifier drops whitespace-only text between inline elements
   compressHTML: false,
   markdown: {
+    shikiConfig: { theme: 'github-light' },
     processor: unified({
       remarkPlugins: [rewriteMarkdownUrls, readmeHome],
       rehypePlugins: [rehypeHeadingIds, headingAnchors],

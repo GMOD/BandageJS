@@ -96,7 +96,7 @@ main {
 }
 
 main:has(.home) {
-  max-width: 1200px;
+  max-width: 860px;
 }
 
 main.wide {
@@ -205,7 +205,8 @@ body.app-layout .site-footer {
 }
 
 .prose pre {
-  background: var(--bg-soft);
+  background: var(--bg-soft) !important;
+  border: 1px solid var(--border);
   padding: 14px;
   border-radius: 6px;
   overflow-x: auto;
@@ -312,23 +313,18 @@ body.app-layout .site-footer {
   gap: 12px;
 }
 
-.home > p:first-child {
-  max-width: 680px;
-  margin: 0 auto 8px;
-  text-align: center;
-  color: var(--muted);
-}
-
-/* the README's gallery table, as cards */
-.home table,
-.home tbody {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
+.home .hero-figure {
+  margin-top: 32px;
 }
 
 .home table {
   display: block;
+}
+
+.home tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
 }
 
 .home tr {
@@ -336,14 +332,17 @@ body.app-layout .site-footer {
 }
 
 .home td {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   width: auto !important;
-  padding: 14px;
+  padding: 10px 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg);
+  font-size: 0.9rem;
+  line-height: 1.4;
   transition:
     box-shadow 0.15s,
     border-color 0.15s;
@@ -358,50 +357,41 @@ body.app-layout .site-footer {
   display: none;
 }
 
-.home td b a {
-  color: var(--fg);
-  text-decoration: none;
+.home td a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .home td img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 14 / 9;
+  object-fit: contain;
   border-radius: 6px;
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 14px;
+.prose .link-rows {
   margin: 1em 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
 }
 
-.prose a.card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--fg);
-  text-decoration: none;
-  transition:
-    box-shadow 0.15s,
-    border-color 0.15s;
+.link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 2px 24px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border);
 }
 
-.prose a.card:hover {
-  border-color: var(--accent);
-  box-shadow: var(--shadow);
+.link-row > a {
+  font-weight: 600;
 }
 
-.card-title {
-  font-weight: 650;
-  color: var(--accent);
-}
-
-.card-body {
-  font-size: 0.9rem;
+.link-row-body {
   color: var(--muted);
-  line-height: 1.45;
 }
 
 .prose table {
@@ -444,6 +434,13 @@ body.app-layout .site-footer {
   }
   .hero h1 {
     font-size: 2.2rem;
+  }
+  .home tbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .link-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   main {
