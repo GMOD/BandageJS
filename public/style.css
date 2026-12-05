@@ -743,13 +743,53 @@ main.faceted #back {
 
 #legends {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   pointer-events: none;
+}
+
+#legends:empty {
+  display: none;
+}
+
+#legends .legend {
+  padding: 0;
+  background: none;
+}
+
+#legends .legend-row {
+  --swatch-column: 32px;
+  display: grid;
+  grid-template-columns: var(--swatch-column) auto;
+  gap: 6px;
+}
+
+#legends .legend-row.unlabelled {
+  grid-template-columns: var(--swatch-column) auto auto;
+}
+
+#legends .legend-row > :first-child {
+  justify-self: center;
+}
+
+#legends .swatch.walk.scale {
+  width: 32px;
+}
+
+#legends .walk-at,
+#legends .legend-note {
+  padding-left: 38px;
+}
+
+.walk-at {
+  color: #666;
 }
 
 .legend {
