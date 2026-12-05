@@ -60,11 +60,14 @@ message gives a window size that fits.
 
 ![The KIV-2 cut drawn force-directed, coloured by GRCh38 position](../img/tutorial/cut_graph.png)
 
-- Colour runs along the GRCh38 path, red to purple; dark grey nodes lie off it
+- Colour runs along the GRCh38 path, red to purple; dark grey nodes are sequence
+  not on that path
 - Gold rings mark RefSeq exons, read for the reference genome panbandage matched
 - The dark grey loops lie off the GRCh38 path: KIV-2 copies GRCh38 lacks
-- Hollow loops are nodes not shown: a long walk's steps off the reference that
-  the cut did not load, each labelled with its length
+- A hollow loop is sequence not read yet, drawn as its length only: panbandage
+  reads every haplotype in full where the region then fits, so hollow loops
+  appear only where it does not. Click one, then **Load HG002#1 in full**, to
+  read that haplotype
 
 ## 6. Compare the haplotypes
 
@@ -106,23 +109,25 @@ The address holds the whole cut in its spec, so File → **Copy link** shares it
 A link to your own file holds its url. [The user guide](guide.md#links) lists
 what else a spec states.
 
-## Abridged walks
+## Sequence not read yet
 
-- gfa-to-tabix moves the costliest walks of a costly tile, usually a satellite
-  array, into detail rows that a window read skips
-- panbandage reads such a walk's steps on the reference, and each run of its
-  steps off the reference as one placeholder of the run's bp, which a node
-  layout draws hollow
-- The Haplotypes menu lists each as a block that gives the bp its placeholders
-  stand for as `off the reference not loaded`, in the words gfa-tabix's
-  `abridgedText` gives every reader
-- Clicking the block, or **Load its steps** on a selected walk row, cuts again
-  with the walk read in full
+- gfa-to-tabix stores the costliest walks of a costly tile, usually a satellite
+  array, apart from the rest: they are abridged, and a region read does not read
+  them unless asked
+- panbandage asks for every one, and where the region is then too large to read
+  it cuts again with none. Of an abridged walk it reads the steps on the
+  reference, and each run off the reference as a length, which a node layout
+  draws hollow and the key calls `length only: sequence not read yet`
+- The Haplotypes menu lists each such walk as a block, such as
+  `HG002#1: 12 kb not read yet`. Clicking the block, or **Load HG002#1 in full**
+  on a selected hollow node or walk row, cuts again with that walk read in full
 - A highlighted walk is read in full, since panbandage needs its steps to draw
-  the highlight. One that would take the cut past its budgets stays abridged,
-  with a notice
-- `expand=` in the address lists the walks read in full. The budgets still
-  apply, so a click that expands past them fails as a too-wide window does
+  the highlight
+- A walk asked for in full that would take the cut past its budgets stays
+  hollow, with a notice that says to zoom in
+- `data.unabridged` in a link states the choice: `"auto"`, the default, as
+  above; `true` every walk; `false` none; or a list of walks by sample
+  (`HG002`), haplotype (`HG002#1`) or full name
 
 ## Links drawn
 

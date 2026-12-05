@@ -29,7 +29,7 @@ import {
 } from './settings'
 import {
   examples,
-  expandWalks,
+  loadInFull,
   openExample,
   recut,
   reparse,
@@ -484,7 +484,7 @@ export function haplotypeItems(): MenuItem[] {
     .flatMap((group, i) => (i ? [{ divider: true } as const, ...group] : group))
 }
 
-// A block per walk the cut abridged, which reads that walk in full
+// A block per walk the cut left abridged, which reads that walk in full
 function abridgedItems(): MenuItem[] {
   const abridged = abridgedWalks()
   const { walkLabels } = facts()
@@ -492,11 +492,11 @@ function abridgedItems(): MenuItem[] {
     return []
   }
   return [
-    { header: 'Abridged: click one to load its steps' },
+    { header: 'Length only: click one to load it in full' },
     ...[...abridged].map(([name, a]): MenuItem => ({
       label: abridgedText(a, walkLabels.get(name)),
       onClick: () => {
-        expandWalks([name])
+        loadInFull([name])
       },
     })),
   ]

@@ -1,4 +1,11 @@
-import { bubbleLabel, bubbleSegmentIds, formatBp } from '@jbrowse/bandage-core'
+import { loadInFullText } from '@gmod/gfa-tabix'
+import {
+  bubbleLabel,
+  bubbleSegmentIds,
+  formatBp,
+  placeholderHoverText,
+  placeholderWalk,
+} from '@jbrowse/bandage-core'
 
 import { popBubble } from './bubbles'
 import { depthVaries, memo } from './derived'
@@ -9,7 +16,9 @@ import { nodeLink } from './jbrowse'
 import { nodeLinks, ownStrand, placedWalks } from './nodeDetails'
 import { esc } from './overlays'
 import { referenceWindow, targetOf } from './reference'
+import { loadInFull } from './sources'
 import {
+  abridged,
   current,
   derivedBubbles,
   facts,
@@ -200,13 +209,30 @@ function placeHtml(node: GraphNode) {
   }`
 }
 
+function loadableWalk(node: GraphNode) {
+  const walk = placeholderWalk(node)
+  return walk !== undefined && state.stack.length === 0 && abridged().has(walk)
+    ? walk
+    : undefined
+}
+
+function skippedHtml(node: GraphNode) {
+  const text = placeholderHoverText(node)
+  return text === undefined ? '' : `<p class="hint">${esc(text)}</p>`
+}
+
 function detailsHtml(node: GraphNode) {
   const links = linksOf(state.graph!, node.id)
+  const walk = loadableWalk(node)
   const ref = referenceWindow()
   const jbrowse = ref && nodeLink(node, targetOf(ref), ref.contigs)
   return `<header><h2 tabindex="-1">${esc(node.name)}</h2><button type="button" data-close aria-label="Close the node's details">✕</button></header>
-${placeHtml(node)}
-<div class="details-actions"><button type="button" data-zoom>Zoom to it</button><button type="button" data-copy>Copy name</button>${
+${placeHtml(node)}${skippedHtml(node)}
+<div class="details-actions">${
+    walk === undefined
+      ? ''
+      : `<button type="button" data-full="${esc(walk)}">${esc(loadInFullText(facts().walkLabels.get(walk) ?? walk))}</button>`
+  }<button type="button" data-zoom>Zoom to it</button><button type="button" data-copy>Copy name</button>${
     jbrowse
       ? `<a href="${esc(jbrowse)}" target="_blank" rel="noopener">JBrowse ↗</a>`
       : ''
@@ -257,10 +283,13 @@ ui.details.addEventListener('click', e => {
     target?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name]
   const node = pick('node')
   const bubble = pick('bubble')
+  const inFull = pick('full')
   const id = state.selectedNode
   if (target?.closest('[data-close]')) {
     state.selectedNode = null
     scheduleDraw()
+  } else if (inFull) {
+    loadInFull([inFull])
   } else if (node) {
     refocus = 'h2'
     selectNode(node)

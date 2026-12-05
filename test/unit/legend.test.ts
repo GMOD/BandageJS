@@ -159,14 +159,12 @@ test('the legend keys the node thickness ends and a lifted walk with what it fad
   expect(lifted).not.toMatch(/skips .+? sequence/)
 })
 
-test('the legend keys nodes not shown only where a hollow node is drawn', () => {
-  expect(legendAt(1200, [], UNLOADED, 'R')).toContain('nodes not shown')
+test('the legend keys skipped sequence only where a hollow node is drawn', () => {
+  expect(legendAt(1200, [], UNLOADED, 'R')).toContain('not read yet')
   expect(legendAt(1200, ['R#0#chr'], UNLOADED, 'R')).not.toContain(
-    'nodes not shown',
+    'not read yet',
   )
-  expect(legendAt(1200, ['A#1#chr'], UNLOADED, 'R')).toContain(
-    'nodes not shown',
-  )
+  expect(legendAt(1200, ['A#1#chr'], UNLOADED, 'R')).toContain('not read yet')
 })
 
 test('a lifted walk beside a skip it does not take keys the faded arch', () => {

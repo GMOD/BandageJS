@@ -5,6 +5,7 @@ import { readOnce } from './read'
 import { coreRegion, parseRegion } from './region'
 
 import type { WalkFiles } from './walkFiles'
+import type { Unabridged } from '@gmod/gfa-tabix'
 import type { GbzSource as CoreGbzSource } from '@jbrowse/bandage-core'
 
 // A window of a gbz-base database read by range requests, the way the plugin's
@@ -22,8 +23,9 @@ export const WALK_LINKS: { value: WalkLinks; label: string }[] = [
 ]
 
 export interface GbzSource extends CoreGbzSource {
-  // abridged walks a walk file cut reads in full (walkFiles.ts)
-  expand?: string[]
+  // the abridged walks a walk file cut reads in full, every one that fits
+  // where unset (walkFiles.ts)
+  unabridged?: Unabridged
   // the links a walk file cut lists, gfa-tabix's default when unset
   links?: WalkLinks
 }
@@ -98,5 +100,5 @@ export async function cutGbz(
   signal.throwIfAborted()
   status(`Cutting ${src.region}`)
   const { text, ...rest } = await cutGbzRegion(gbz, cut, signal)
-  return { gfa: text, ...rest, expanded: [], tooLarge: [] }
+  return { gfa: text, ...rest, tooLarge: [] }
 }

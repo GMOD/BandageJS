@@ -181,8 +181,9 @@ test("hovering a placeholder says bandage-core's placeholder text, as the plugin
     stable: { refName: 'IAI39#1#chr', start: 1004600, rank: 1 },
   }
   expect(nodeHtml(placeholder)).toBe(placeholderHoverText(placeholder))
-  expect(nodeHtml(placeholder)).toBe(
-    "11 bp of IAI39#1's route, nodes not shown",
+  expect(nodeHtml(placeholder)).toBe('IAI39#1: 11 bp here, not read yet')
+  expect(nodeHtml(placeholder, undefined, 'Load IAI39 in full')).toBe(
+    'IAI39#1: 11 bp here, not read yet. Click to load IAI39 in full.',
   )
 })
 

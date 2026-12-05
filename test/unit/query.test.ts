@@ -76,7 +76,7 @@ test('a walk file cut keeps the abridged walks it reads in full', () => {
     db: HPRC_WALKS,
     region: 'chr6:160,614,798-160,647,758',
     haplotypes: ['HG00133'],
-    expand: ['HG00133#1#CM090050.1', 'HG00133#2#CM090065.1'],
+    unabridged: ['HG00133#1#CM090050.1', 'HG00133#2#CM090065.1'],
   }
   expect(roundTrip(src)).toEqual(src)
 })
@@ -87,7 +87,7 @@ test("a cut's data is a spec core reads whole", () => {
     region: 'chr1:100-200',
     referenceSample: 'GRCh38',
     haplotypes: ['HG00133'],
-    expand: ['HG00133#1#CM090050.1'],
+    unabridged: ['HG00133#1#CM090050.1'],
     links: 'between',
   })
   expect(readGraphSpec({ data })).toEqual({ spec: { data } })

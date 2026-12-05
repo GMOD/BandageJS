@@ -90,12 +90,12 @@ test('walkView lifts walks as lanes, and side by side a lift of each alone', () 
   })
 })
 
-test('the notice names the lifted walks a cut left abridged', () => {
+test('the notice names the walks asked for in full that a cut left abridged, and says what would read them', () => {
   expect(tooLargeText(['HG00133#1'])).toBe(
-    'HG00133#1 is too large to read in full here, so it is drawn abridged',
+    'HG00133#1 is too large to read in full here, so it is drawn as lengths only. Zoom in to read it',
   )
   expect(tooLargeText(['IAI39', 'Sakai'])).toBe(
-    'IAI39 and Sakai are too large to read in full here together, so they are drawn abridged',
+    'IAI39 and Sakai are too large to read in full here together, so they are drawn as lengths only. Zoom in to read them',
   )
 })
 

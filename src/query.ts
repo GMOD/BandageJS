@@ -1,3 +1,5 @@
+import { unabridgedOf } from '@jbrowse/bandage-core'
+
 import { isWalksUrl } from './gbz'
 import { coreRegion, parseRegion, typedRegion } from './region'
 
@@ -15,7 +17,7 @@ export const gbzData = (src: GbzSource): GraphData => ({
   region: coreRegion(parseRegion(src.region)),
   ...(src.referenceSample ? { reference: src.referenceSample } : {}),
   ...(src.haplotypes?.length ? { haplotypes: src.haplotypes } : {}),
-  ...(src.expand?.length ? { expand: src.expand } : {}),
+  ...(src.unabridged === undefined ? {} : { unabridged: src.unabridged }),
   ...(src.links === 'between' ? { links: src.links } : {}),
 })
 
@@ -29,7 +31,9 @@ export function gbzOfData(data: GraphData): GbzSource | undefined {
         ...(data.index ? { index: data.index } : {}),
         ...(data.reference ? { referenceSample: data.reference } : {}),
         ...(data.haplotypes ? { haplotypes: [...data.haplotypes] } : {}),
-        ...(data.expand ? { expand: [...data.expand] } : {}),
+        ...(data.unabridged === undefined
+          ? {}
+          : { unabridged: unabridgedOf(data) }),
         ...(data.links ? { links: data.links } : {}),
       }
     : undefined

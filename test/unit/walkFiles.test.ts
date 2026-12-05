@@ -7,7 +7,7 @@ import {
 import { cutGbzRegion, openGbz } from '@jbrowse/bandage-core'
 import {
   NOT_LOADED_CSS,
-  NOT_LOADED_TEXT,
+  NOT_READ_KEY_TEXT,
   formatLocus,
   loadGraph,
   serializeEl,
@@ -139,27 +139,26 @@ const abridged = (gfa: Parameters<typeof abridgedOf>[0]) => [
 // IAI39's ten placeholders hold 11 bp and Sakai's six 6 bp; each fragment and
 // the departure off it hold the same placeholder, counted once
 test('a walk file cut gives an abridged walk a placeholder for each run off the reference, and its bp', async () => {
-  const { gfa, expanded } = await cut({ region: K12 }, ABRIDGED)
+  const { gfa } = await cut({ region: K12, unabridged: false }, ABRIDGED)
   const placeholders = gfa.nodes.names.filter(
     (_, i) => gfa.nodes.placeholders?.[i] === 1,
   )
   expect(new Set(placeholders.map(name => name.split(':')[0]))).toEqual(
     new Set(['IAI39#1#chr', 'Sakai#1#chr']),
   )
-  expect(expanded).toEqual([])
   expect(abridged(gfa)).toStrictEqual([
     { name: 'IAI39#1#chr', bp: 11 },
     { name: 'Sakai#1#chr', bp: 6 },
   ])
 })
 
-test("an abridged walk's not-loaded text is gfa-tabix's wording", async () => {
-  const { gfa } = await cut({ region: K12 }, ABRIDGED)
+test("an abridged walk's line is gfa-tabix's wording", async () => {
+  const { gfa } = await cut({ region: K12, unabridged: false }, ABRIDGED)
   expect(
     Array.from(abridgedOf(gfa).values(), walk => abridgedText(walk)),
   ).toEqual([
-    'IAI39#1#chr: 11 bp off the reference not loaded',
-    'Sakai#1#chr: 6 bp off the reference not loaded',
+    'IAI39#1#chr: 11 bp not read yet',
+    'Sakai#1#chr: 6 bp not read yet',
   ])
 })
 
@@ -174,7 +173,7 @@ test("a walk file cut takes the browser preset, with this viewer's node limit", 
 })
 
 test("a placeholder's length is labelled with node lengths off, and every node's but the reference's with them on", async () => {
-  const { gfa } = await cut({ region: K12 }, ABRIDGED)
+  const { gfa } = await cut({ region: K12, unabridged: false }, ABRIDGED)
   const graph = loadGraph(gfa, 'cut')
   const placeholders = graph.nodes.filter(n => n.placeholder)
   expect(placeholders.length).toBeGreaterThan(0)
@@ -192,7 +191,10 @@ test("a placeholder's length is labelled with node lengths off, and every node's
 })
 
 test("the strip under a node layout draws an abridged walk's runs not loaded hollow, as the layout draws their placeholders, and keys them", async () => {
-  const { gfa, region } = await cut({ region: K12 }, ABRIDGED)
+  const { gfa, region } = await cut(
+    { region: K12, unabridged: false },
+    ABRIDGED,
+  )
   const bars = rowsOf(loadGraph(gfa, 'cut'), region)!
   const frame = walkStripFrame(bars, { width: 800 })
   expect(
@@ -204,58 +206,76 @@ test("the strip under a node layout draws an abridged walk's runs not loaded hol
   ).toContain(NOT_LOADED_CSS)
   expect(
     stripKey(bars, frame, undefined, undefined, []).map(e => e.label),
-  ).toContain(NOT_LOADED_TEXT)
+  ).toContain(NOT_READ_KEY_TEXT)
 })
 
-test('a walk file cut reads the abridged walks it expands in full', async () => {
-  const { text, gfa, expanded } = await cut(
-    { region: K12, expand: ['Sakai#1#chr', 'CFT073#1#chr'] },
-    ABRIDGED,
-  )
+test('a walk file cut reads in full the abridged walks unabridged names, by full name, haplotype or sample', async () => {
   const whole = await cut({ region: K12 }, WHOLE)
-  expect(expanded).toEqual(['Sakai#1#chr'])
-  expect(wLine(text, 'Sakai')).toEqual(wLine(whole.text, 'Sakai'))
-  expect(abridged(gfa)).toStrictEqual([{ name: 'IAI39#1#chr', bp: 11 }])
+  for (const name of ['Sakai#1#chr', 'Sakai#1', 'Sakai']) {
+    const { text, gfa, tooLarge } = await cut(
+      { region: K12, unabridged: [name, 'CFT073#1#chr'] },
+      ABRIDGED,
+    )
+    expect(wLine(text, 'Sakai')).toEqual(wLine(whole.text, 'Sakai'))
+    expect(abridged(gfa)).toStrictEqual([{ name: 'IAI39#1#chr', bp: 11 }])
+    expect(tooLarge).toEqual([])
+  }
+})
+
+test('a walk file cut reads every abridged walk in full by default, where they fit', async () => {
+  const { gfa, tooLarge } = await cut({ region: K12 }, ABRIDGED)
+  expect(abridged(gfa)).toEqual([])
+  expect(tooLarge).toEqual([])
+  expect(
+    abridged((await cut({ region: K12, unabridged: true }, ABRIDGED)).gfa),
+  ).toEqual([])
 })
 
 // Sakai read in full takes this cut from 39 nodes to 45, and IAI39 as well
 // to 54
-test('a walk file cut leaves a lifted walk abridged where reading it would go over the node limit', async () => {
-  const { gfa, expanded, tooLarge } = await cut(
-    { region: K12, lifted: ['Sakai#1#chr', 'K12#1#chr'], nodeLimit: 40 },
-    ABRIDGED,
-  )
-  expect(abridgedOf(gfa).has('Sakai#1#chr')).toBe(true)
-  expect(expanded).toEqual([])
-  expect(tooLarge).toEqual(['Sakai#1#chr'])
-})
-
-test('a walk file cut reads a lifted walk in full where it fits', async () => {
-  const { expanded, tooLarge } = await cut(
-    { region: K12, lifted: ['Sakai#1#chr'], nodeLimit: 45 },
-    ABRIDGED,
-  )
-  expect(expanded).toEqual(['Sakai#1#chr'])
+test('a walk file cut leaves every walk abridged by default where reading them all would go over the node limit, and names none too large', async () => {
+  const { gfa, tooLarge } = await cut({ region: K12, nodeLimit: 45 }, ABRIDGED)
+  expect(abridged(gfa).map(walk => walk.name)).toEqual([
+    'IAI39#1#chr',
+    'Sakai#1#chr',
+  ])
   expect(tooLarge).toEqual([])
 })
 
-test('a walk file cut keeps the walks it was asked to expand when it leaves the lifted ones abridged', async () => {
-  const { expanded, tooLarge } = await cut(
-    {
-      region: K12,
-      expand: ['Sakai#1#chr'],
-      lifted: ['IAI39#1#chr'],
-      nodeLimit: 45,
-    },
+test('a walk file cut reads a lifted walk in full where it fits and every walk does not', async () => {
+  const { gfa, tooLarge } = await cut(
+    { region: K12, lifted: ['Sakai#1#chr'], nodeLimit: 45 },
     ABRIDGED,
   )
-  expect(expanded).toEqual(['Sakai#1#chr'])
-  expect(tooLarge).toEqual(['IAI39#1#chr'])
+  expect(abridged(gfa).map(walk => walk.name)).toEqual(['IAI39#1#chr'])
+  expect(tooLarge).toEqual([])
 })
 
-test('a walk file cut fails where a walk it was asked to expand goes over the node limit', async () => {
+test('a walk file cut leaves abridged a walk it was asked for in full that goes over the node limit, and names it too large', async () => {
+  for (const asked of [
+    { lifted: ['Sakai#1#chr', 'K12#1#chr'] },
+    { unabridged: ['Sakai'] },
+  ]) {
+    const { gfa, tooLarge } = await cut(
+      { region: K12, nodeLimit: 40, ...asked },
+      ABRIDGED,
+    )
+    expect(abridgedOf(gfa).has('Sakai#1#chr')).toBe(true)
+    expect(tooLarge).toEqual(['Sakai#1#chr'])
+  }
+})
+
+test('a walk file cut asked for every walk in full names each it left abridged where they do not fit', async () => {
+  const { tooLarge } = await cut(
+    { region: K12, unabridged: true, nodeLimit: 45 },
+    ABRIDGED,
+  )
+  expect(tooLarge).toEqual(['IAI39#1#chr', 'Sakai#1#chr'])
+})
+
+test('a walk file cut fails where the cut with every walk abridged is itself over the node limit', async () => {
   await expect(
-    cut({ region: K12, expand: ['Sakai#1#chr'], nodeLimit: 40 }, ABRIDGED),
+    cut({ region: K12, nodeLimit: 10 }, ABRIDGED),
   ).rejects.toBeInstanceOf(RegionTooLargeError)
 })
 

@@ -286,11 +286,6 @@ export async function openUrl(
   }
 }
 
-// The cut as a link states it, naming only the abridged walks it read in full
-function expandedSource({ expand, ...src }: GbzSource, expanded: string[]) {
-  return expanded.length ? { ...src, expand: expanded.toSorted() } : src
-}
-
 // What a re-cut keeps of the region on screen, or the recent list of a cut
 interface Kept {
   declared: Source['declared']
@@ -313,7 +308,7 @@ export async function openGbz(
   const lifted = kept.walks?.map(l => l.walk) ?? askedWalks()
   try {
     parseRegion(src.region)
-    const { gfa, region, sample, expanded, tooLarge } = await cutGbz(
+    const { gfa, region, sample, tooLarge } = await cutGbz(
       wholeWalks ? { ...src, snarls: 'overlapping' } : src,
       text => {
         report(work, text)
@@ -324,10 +319,7 @@ export async function openGbz(
     if (!live()) {
       return
     }
-    const cut = expandedSource(
-      { ...src, region: formatLocus(parseRegion(src.region)) },
-      expanded,
-    )
+    const cut = { ...src, region: formatLocus(parseRegion(src.region)) }
     openGFA(
       gfa,
       {
@@ -427,12 +419,12 @@ function keptOf(source: Source): Partial<Kept> {
   }
 }
 
-// Cuts the region on screen again where the cut abridged any of `names`,
-// with `expand` naming those it reads in full. Not inside a popped bubble,
-// which the cut would close.
+// Cuts the region on screen again as `remake` makes its source, where the cut
+// abridged any of `names`. Not inside a popped bubble, which the cut would
+// close.
 function recutAbridged(
   names: string[],
-  expand: (gbz: GbzSource, abridged: string[]) => GbzSource,
+  remake: (gbz: GbzSource, abridged: string[]) => GbzSource,
 ) {
   const source = state.source
   const abridged = names.filter(name => abridgedWalks().has(name))
@@ -440,7 +432,7 @@ function recutAbridged(
     return
   }
   void openGbz(
-    expand(source.gbz, abridged),
+    remake(source.gbz, abridged),
     source.description,
     false,
     undefined,
@@ -467,11 +459,15 @@ export function setWalkLinks(links: WalkLinks) {
   }
 }
 
-// Reads the walks named in full, or fails as a too-wide window does
-export function expandWalks(names: string[]) {
+// Reads the walks named in full where they fit, beside those the source
+// already names
+export function loadInFull(names: string[]) {
   recutAbridged(names, (gbz, abridged) => ({
     ...gbz,
-    expand: [...(gbz.expand ?? []), ...abridged],
+    unabridged: [
+      ...(typeof gbz.unabridged === 'object' ? gbz.unabridged : []),
+      ...abridged,
+    ].toSorted(),
   }))
 }
 

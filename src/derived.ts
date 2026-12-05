@@ -71,13 +71,14 @@ export const abridgedOf = memo((gfa: string | GraphTables | undefined) =>
     : new Map<string, AbridgedWalk>(),
 )
 
-// The notice for lifted walks a cut left abridged, by their labels
+// The notice for walks asked for in full that a cut left abridged, by their
+// labels
 export function tooLargeText(labels: string[]) {
   const several = labels.length > 1
   const names = several
     ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)} are`
     : `${labels[0]} is`
-  return `${names} too large to read in full here${several ? ' together' : ''}, so ${several ? 'they are' : 'it is'} drawn abridged`
+  return `${names} too large to read in full here${several ? ' together' : ''}, so ${several ? 'they are' : 'it is'} drawn as lengths only. Zoom in to read ${several ? 'them' : 'it'}`
 }
 
 // The walks the pickers list, of the graph read where a fold made threads of

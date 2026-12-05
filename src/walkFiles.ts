@@ -3,11 +3,13 @@ import {
   RegionTooLargeError,
   WalkFile,
   abridgedWalks,
+  panSNMatchesPrefix,
 } from '@gmod/gfa-tabix'
 import { parseRegion } from '@jbrowse/bandage-core'
 import { GBZ_CUT_DEFAULTS } from '@jbrowse/bandage-core/gbzWindow'
 
 import type { WalkLinks } from './gbz'
+import type { Unabridged } from '@gmod/gfa-tabix'
 
 // A `gfa-to-tabix --walks` file, `<prefix>.<ref>.walks.gz` with its directory
 // `.walks.gz.idx` beside it, read by range requests and cut by
@@ -24,9 +26,8 @@ export interface WalkCutSource {
   haplotypes?: string[]
   referenceSample?: string
   context?: number
-  // walks, by sample#haplotype#contig, to read in full where the file abridges
-  // them
-  expand?: string[]
+  // the abridged walks to read in full, every one that fits by default
+  unabridged?: Unabridged
   // walks to read in full where that keeps the cut under its budgets
   lifted?: string[]
   nodeLimit?: number
@@ -45,28 +46,17 @@ export const walkCutOptions = (src: WalkCutSource) => ({
 async function cutReading(
   walks: WalkFiles,
   src: WalkCutSource,
-  expand: string[],
+  inFull: { unabridged: Unabridged; expand: string[] },
   signal?: AbortSignal,
 ) {
   const region = parseRegion(src.region)
-  const wanted = new Set(expand)
-  const expanded = new Set<string>()
   const { tables, sample } = await walks.getGraphForRange(
     region.refName,
     region.start,
     region.end,
-    {
-      ...walkCutOptions(src),
-      signal,
-      expand: name => {
-        if (wanted.has(name)) {
-          expanded.add(name)
-        }
-        return wanted.has(name)
-      },
-    },
+    { ...walkCutOptions(src), ...inFull, signal },
   )
-  return { gfa: tables, region, sample, expanded: [...expanded] }
+  return { gfa: tables, region, sample }
 }
 
 /**
@@ -75,26 +65,52 @@ async function cutReading(
  * side, and the walks of the haplotypes asked for, every one when none are.
  * It lists the links those walks take, or with `links: 'between'` the links
  * any haplotype of the file takes between their nodes.
- * `expanded` names the abridged walks the cut read in full. Where reading the
- * lifted walks in full takes the cut over a budget, it cuts again with them
- * abridged, and `tooLarge` names them.
+ * It reads in full the abridged walks `unabridged` states, every one that
+ * fits by default, and the lifted walks. Where reading those it names takes
+ * the cut over a budget, it cuts again with none read in full, and `tooLarge`
+ * names those left abridged.
  */
 export async function cutWalksRegion(
   walks: WalkFiles,
   src: WalkCutSource,
   signal?: AbortSignal,
 ) {
-  const expand = src.expand ?? []
-  const lifted = (src.lifted ?? []).filter(name => !expand.includes(name))
+  const unabridged = src.unabridged ?? 'auto'
+  const lifted = src.lifted ?? []
+  const asked = [
+    ...lifted,
+    ...(typeof unabridged === 'object' ? unabridged : []),
+  ]
   try {
-    const cut = await cutReading(walks, src, [...expand, ...lifted], signal)
+    const cut = await cutReading(
+      walks,
+      src,
+      { unabridged, expand: lifted },
+      signal,
+    )
     return { ...cut, tooLarge: [] as string[] }
   } catch (e) {
-    if (!(e instanceof RegionTooLargeError) || lifted.length === 0) {
+    if (
+      !(e instanceof RegionTooLargeError) ||
+      (unabridged !== true && asked.length === 0)
+    ) {
       throw e
     }
   }
-  const cut = await cutReading(walks, src, expand, signal)
-  const abridged = new Set(abridgedWalks(cut.gfa).map(walk => walk.name))
-  return { ...cut, tooLarge: lifted.filter(name => abridged.has(name)) }
+  const cut = await cutReading(
+    walks,
+    src,
+    { unabridged: false, expand: [] },
+    signal,
+  )
+  return {
+    ...cut,
+    tooLarge: abridgedWalks(cut.gfa)
+      .map(walk => walk.name)
+      .filter(
+        name =>
+          unabridged === true ||
+          asked.some(prefix => panSNMatchesPrefix(name, prefix)),
+      ),
+  }
 }

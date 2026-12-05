@@ -38,7 +38,7 @@ These keys of the spec say what to open; the rest say how to draw it.
   the spec takes it: `chr6:160614797-160647758` is the region typed
   `chr6:160,614,798-160,647,758`. One that ends at or before it starts opens the
   first example and names the problem
-- `data.index`, `data.reference`, `data.haplotypes`, `data.expand` and
+- `data.index`, `data.reference`, `data.haplotypes`, `data.unabridged` and
   `data.links`: what a walk file or database cut reads, as bandage-core's
   reference says
 - `data.limits.nodes`: the most nodes a cut reads, 20,000 unset

@@ -1,4 +1,4 @@
-import { abridgedText } from '@gmod/gfa-tabix'
+import { abridgedText, loadInFullText } from '@gmod/gfa-tabix'
 import {
   Canvas2DRenderer,
   FACET_GAP_PX,
@@ -36,6 +36,7 @@ import {
   viewportOf,
   walkKey,
   walkRowsExtent,
+  placeholderWalk,
 } from '@jbrowse/bandage-core'
 
 import {
@@ -65,7 +66,7 @@ import {
   referenceWindow,
   targetOf,
 } from './reference'
-import { expandWalks } from './sources'
+import { loadInFull } from './sources'
 import {
   abridged as abridgedWalks,
   axis,
@@ -1136,7 +1137,14 @@ function drawInfo() {
   let html = ''
   let interactive = false
   if (hovered && (state.pointer || state.stripHover)) {
-    html = nodeHtml(hovered, shownGenes())
+    const walk = state.stack.length === 0 ? placeholderWalk(hovered) : undefined
+    html = nodeHtml(
+      hovered,
+      shownGenes(),
+      walk !== undefined && abridgedWalks().has(walk)
+        ? loadInFullText(f.walkLabels.get(walk) ?? walk)
+        : undefined,
+    )
   } else if (edge && state.graph && state.hoveredEdge !== null) {
     html = edgeHtml(
       edge,
@@ -1165,7 +1173,7 @@ function drawInfo() {
         : ''
     }${
       abridged
-        ? '<button type="button" data-expand>Load its steps</button>'
+        ? `<button type="button" data-full>${esc(loadInFullText(f.walkLabels.get(abridged.name) ?? abridged.name))}</button>`
         : ''
     }<button type="button" data-close aria-label="Deselect">✕</button></div>`
     interactive = true
@@ -1186,8 +1194,8 @@ function drawInfo() {
 
 ui.info.addEventListener('click', e => {
   const target = eventElement(e)
-  if (target?.closest('[data-expand]') && state.selectedRow) {
-    expandWalks([state.selectedRow])
+  if (target?.closest('[data-full]') && state.selectedRow) {
+    loadInFull([state.selectedRow])
   } else if (target?.closest('[data-close]')) {
     state.selectedNode = null
     state.selectedRow = null
