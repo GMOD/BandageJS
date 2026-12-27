@@ -32,9 +32,9 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "generic-filehandle2": "^2.7.3",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
+    "generic-filehandle2": "^2.7.4",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "puppeteer-core": "^26.3.0",
     "tsrs": "7.1.0",
     "typescript": "7.1.2"
