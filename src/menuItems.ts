@@ -287,7 +287,7 @@ export function viewItems(): MenuItem[] {
     },
     { divider: true },
     toggle('Bubbles', 'bubbles'),
-    toggle('Deletion edges', 'deletions', undefined, () => {
+    toggle('Skips of the reference', 'deletions', undefined, () => {
       applySettings(state.layoutMode === 'force' ? 'layout' : 'geometry')
     }),
     toggle(

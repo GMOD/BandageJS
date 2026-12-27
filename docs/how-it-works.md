@@ -48,7 +48,7 @@ graph's walk file alone is 1.6 GB.
   walks under a region with a few HTTP range requests, so only the blocks under
   the region are downloaded, from S3 or any server that answers range requests
 - With each haplotype the cut keeps its departures, the places it leaves the
-  reference and rejoins it, so an insertion, a deletion or an inversion reads
+  reference and rejoins it, so what it skips, adds or turns round reads
   correctly even when one end of it lies outside the region
 - A [gbz-base](https://github.com/jltsiren/gbz-base) database (`.gbz.db`) is
   read the same way, by range requests
