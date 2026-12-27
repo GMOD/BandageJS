@@ -369,7 +369,7 @@ test('a fold to threads hovers its nodes and its skips with the labels the tube 
   )
   const inserted = graph.nodes.find(n => n.id.startsWith('ins:'))!
   expect(nodeHtml(inserted, graph).split('<br>')[1]).toBe(
-    '300 bp in place of 100 bp, 1 haplotype',
+    'skips 100 bp, adds 300 bp, 1 haplotype',
   )
   const [skip] = deletionEdges(graph)
   const html = edgeHtml(
@@ -380,7 +380,7 @@ test('a fold to threads hovers its nodes and its skips with the labels the tube 
     referenceLabel(graph),
   )
   expect(html.split('<br>')[0]).toBe(
-    '<strong>deletion 100 bp, 1 haplotype</strong>',
+    '<strong>skips 100 bp, 1 haplotype</strong>',
   )
   // a graph read as it is has no events
   const read = loadGraph(EVENTS_GFA, 'events', {

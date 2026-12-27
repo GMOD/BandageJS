@@ -175,7 +175,7 @@ const onNextLine = (where: string | undefined) =>
 // the label of the fold's deletion it is, as the tube maps print it. One over
 // a block its haplotypes read on the other side of its neighbour says the two
 // are swapped, since they skip neither. The fold's label counts its haplotypes,
-// `deletion 1 kb, 1 of 2 haplotypes`, so such a link gives no share of the
+// `skips 1 kb, 1 of 2 haplotypes`, so such a link gives no share of the
 // haplotypes drawn, which would count them again among another total
 export function edgeHtml(
   graph: Graph,

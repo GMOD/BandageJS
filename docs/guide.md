@@ -97,7 +97,7 @@ bandage-core's figure and the graph genome viewer do for the same spec:
   16 px, else under the smallest of 3, 10, 50 and 1000 bp that gives it, and its
   key says how many variants are hidden. Hovering a node or skip of a fold to
   threads names the variant it is drawn for, in the words the tube maps print:
-  `300 bp in place of 100 bp, 1 haplotype`, `deletion 100 bp, 1 haplotype`
+  `skips 100 bp, adds 300 bp, 1 haplotype`, `skips 100 bp, 1 haplotype`
 - **Merge unbranched chains** draws each run of nodes with no branch between as
   one node, named after its first
 - **Unstrand** reads every walk forward and joins every link end to start, so
