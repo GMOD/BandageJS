@@ -6,6 +6,7 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
+    "own-deps": "pnpm outdated -r '@gmod/*' '@jbrowse/*'",
     "build": "node build.mjs",
     "build:site": "pnpm --filter website build",
     "build:pages": "pnpm build && pnpm build:site && node scripts/assemble-pages.mjs",
@@ -24,10 +25,10 @@
     "test:e2e": "playwright test --project=e2e"
   },
   "devDependencies": {
-    "@gmod/gfa-tabix": "^14.4.2",
-    "@gmod/tabix": "^3.13.2",
-    "@jbrowse/autogen": "^2.0.1",
-    "@jbrowse/bandage-core": "^40.0.1",
+    "@gmod/gfa-tabix": "^14.7.0",
+    "@gmod/tabix": "^3.13.3",
+    "@jbrowse/autogen": "^2.0.2",
+    "@jbrowse/bandage-core": "^40.4.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
@@ -39,6 +40,6 @@
     "typescript": "7.1.2"
   },
   "dependencies": {
-    "@gmod/bgzf-filehandle": "^6.8.5"
+    "@gmod/bgzf-filehandle": "^6.8.6"
   }
 }
