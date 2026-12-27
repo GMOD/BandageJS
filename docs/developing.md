@@ -69,10 +69,11 @@ pnpm update @jbrowse/bandage-core
 pnpm typecheck && pnpm build
 ```
 
-bandage-core's CI tests each core push against panbandage's `core-next` branch
-if it exists, else `main`. For a breaking change, push the panbandage side to
-`core-next` first. After the release, bump the core there, fast-forward `main`
-and delete the branch.
+bandage-core's CI tests each core push against the panbandage branch that the
+core commit names in its `.github/workflows/push.yml`, `main` unless it says
+otherwise. For a breaking change, push the panbandage side to a branch first and
+name it there. After the release, bump the core on that branch, fast-forward
+`main` and delete the branch.
 
 ## Deploying
 
