@@ -22,8 +22,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       '@jbrowse/bandage-core':
-        specifier: ^40.4.0
-        version: 40.4.0
+        specifier: ^42.0.0
+        version: 42.0.0
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -613,8 +613,8 @@ packages:
     resolution: {integrity: sha512-WV8ezwDJuoo4uGpCsw5NwljBfS6m5keOmAibxuPE54vwBvwq4zdqvPiO9lsxAURb4WsWAMDjCN7kHG5RPT22AQ==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@40.4.0':
-    resolution: {integrity: sha512-/6aURdlRdsWsz4+34SsPA950ZDDuMXEDOHcjBhVfvBARlqHEfEvvW4jV3kIpGTcL73cB7VlMfx/z09LkExJUuw==}
+  '@jbrowse/bandage-core@42.0.0':
+    resolution: {integrity: sha512-VVsXUmMbZnx2WramIqex4vMsX/2YmCZT1fqO001+3ZgPmqk963D+Blo+Z/lnZvRn+Hpx8E+ccvlsNEqnyV/AUA==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2956,7 +2956,7 @@ snapshots:
     dependencies:
       typescript: 7.1.2
 
-  '@jbrowse/bandage-core@40.4.0':
+  '@jbrowse/bandage-core@42.0.0':
     dependencies:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa': 1.2.0

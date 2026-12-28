@@ -19,13 +19,12 @@ rest. The address holds the choice as `layout=`.
   - **FMMM**, the default: Bandage's own layout, OGDF's fast multipole
     multilevel method compiled to wasm
   - **Stress:** draws the reference straight and places each variant against it:
-    an allele as a lens, a repeat loop as a ring, a deletion as an arch. A
-    component with no reference gets plain stress, by stochastic gradient
-    descent
+    an allele as a lens, a repeat loop as a ring, a skip as an arch. A component
+    with no reference gets plain stress, by stochastic gradient descent
 - **Anchored** (needs a reference): x at reference bp, one row per stable rank
 - **Sample rows** (needs a reference and a segment off it): x at reference bp,
-  one row per contributing assembly. Where an assembly has a deletion, its row
-  is empty across the deleted span
+  one row per contributing assembly. Where an assembly skips a stretch of the
+  reference, its row is empty there
 - **Walk rows** (needs a reference and two or more walks): one bar per
   haplotype, x along that haplotype's own bp, blue where the walk follows the
   reference and purple off it, so a repeat expansion shows as a longer bar. When
@@ -97,7 +96,7 @@ bandage-core's figure and the graph genome viewer do for the same spec:
   16 px, else under the smallest of 3, 10, 50 and 1000 bp that gives it, and its
   key says how many variants are hidden. Hovering a node or skip of a fold to
   threads names the variant it is drawn for, in the words the tube maps print:
-  `300 bp in place of 100 bp, 1 haplotype`, `deletion 100 bp, 1 haplotype`
+  `skips 100 bp, adds 300 bp, 1 haplotype`, `skips 100 bp, 1 haplotype`
 - **Merge unbranched chains** draws each run of nodes with no branch between as
   one node, named after its first
 - **Unstrand** reads every walk forward and joins every link end to start, so
