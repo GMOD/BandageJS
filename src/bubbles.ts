@@ -8,6 +8,7 @@ import { notify } from './feedback'
 import { relayout } from './layout'
 import { recut } from './sources'
 import {
+  chosenEngine,
   clearInteraction,
   effectiveEngine,
   effectiveMode,
@@ -62,7 +63,7 @@ export function unpopBubble() {
     state.layout = undefined
     state.modeOverride = from.mode === layoutOf().mode ? undefined : from.mode
     state.engineOverride =
-      from.engine === layoutOf().engine ? undefined : from.engine
+      from.engine === chosenEngine() ? undefined : from.engine
     keepingSelection(clearInteraction)
     showCaption()
     if (!recut()) {

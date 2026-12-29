@@ -16,11 +16,13 @@ The Layout menu lists the layouts the open graph can draw and leaves out the
 rest. The address holds the choice as `layout=`.
 
 - **Force-directed**, for every graph, in two engines:
-  - **FMMM**, the default: Bandage's own layout, OGDF's fast multipole
-    multilevel method compiled to wasm
-  - **Stress:** draws the reference straight and places each variant against it:
-    an allele as a lens, a repeat loop as a ring, a skip as an arch. A component
-    with no reference gets plain stress, by stochastic gradient descent
+  - **Stress**, the default for a graph with a reference: draws the reference
+    straight and places each variant against it: an allele as a lens, a repeat
+    loop as a ring, a skip as an arch. A component with no reference gets plain
+    stress, by stochastic gradient descent
+  - **FMMM**, the default for a graph with no reference, or one whose reference
+    passes a node twice: Bandage's own layout, OGDF's fast multipole multilevel
+    method compiled to wasm
 - **Anchored** (needs a reference): x at reference bp, one row per stable rank
 - **Sample rows** (needs a reference and a segment off it): x at reference bp,
   one row per contributing assembly. Where an assembly skips a stretch of the

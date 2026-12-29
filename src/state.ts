@@ -4,6 +4,7 @@ import {
   cutsWholeWalks as wholeWalksRule,
   facetSettingOf,
   fitBesideKey,
+  layoutEngineOf,
   layoutModeByValue,
   pathColorsLegible,
   resolveGraphSpec,
@@ -203,8 +204,18 @@ export function effectiveMode() {
   return state.modeOverride ?? layoutOf().mode
 }
 
+const NO_GRAPH: Graph = { name: '', nodes: [], edges: [] }
+
+// The engine the spec states, or the graph's own. A popped bubble keeps to the
+// engine of the graph it came out of
+export const chosenEngine = () =>
+  layoutEngineOf(
+    stated.layout,
+    state.stack[0]?.graph ?? state.graph ?? NO_GRAPH,
+  )
+
 export function effectiveEngine() {
-  return state.engineOverride ?? layoutOf().engine
+  return state.engineOverride ?? chosenEngine()
 }
 
 // Whether the graph on screen is folded by the pane's width, so another width
@@ -315,9 +326,10 @@ const drawSpecOf = memo(
     layers: WalkLayer[],
     region: Region | undefined,
     tubeMap: boolean,
+    engine: LayoutEngineKind | undefined,
   ): GraphSpec => ({
     ...s,
-    layout: { ...s.layout, mode },
+    layout: { ...s.layout, mode, ...(engine ? { engine } : {}) },
     walks:
       layers.length && !tubeMap ? layers.map(l => walkSpecOf(l)) : undefined,
     data: region ? { region: coreRegion(region) } : undefined,
@@ -334,6 +346,10 @@ export const drawSpec = () =>
     state.walkLayers,
     state.region,
     !!state.layout?.tubeMap,
+    // a popped bubble's engine, which its own segments need not name
+    state.stack.length > 0 && drawnMode().value === 'force'
+      ? effectiveEngine()
+      : undefined,
   )
 
 const resolvedOf = memo((s: GraphSpec, graph: Graph | undefined) =>

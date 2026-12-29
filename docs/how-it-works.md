@@ -29,11 +29,13 @@ wasm and inlined into one JavaScript module.
 - It runs in a web worker, so the page stays responsive while a large graph lays
   out
 
-The Layout menu has a second force-directed engine,
+A graph with a reference is laid out by a second force-directed engine,
 [@jbrowse/graph-stress-layout](https://github.com/GMOD/graph-stress-layout),
-which draws the reference straight and places each variant against it.
-bandage-core adds the layouts along the reference, such as walk rows and the
-tube map, which the [user guide](guide.md#layouts) lists.
+which draws the reference straight and places each variant against it. A
+reference that passes a node twice keeps FMMM, which draws its loop as a ring.
+The Layout menu has both. bandage-core adds the layouts along the reference,
+such as walk rows and the tube map, which the [user guide](guide.md#layouts)
+lists.
 
 ## A region of a whole-genome pangenome
 

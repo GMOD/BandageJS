@@ -50,7 +50,8 @@ test('a gbz cut follows whole walks for walk rows, as the layout or under it', (
 test('the spec is read with its defaults filled and nothing kept beside it', () => {
   const was = spec()
   followSpec({})
-  expect(layoutOf()).toMatchObject({ mode: 'force', engine: 'fmmm' })
+  expect(layoutOf()).toMatchObject({ mode: 'force' })
+  expect(layoutOf().engine).toBeUndefined()
   expect(shown('genes')).toBe(true)
   expect(shown('ends')).toBe(true)
   expect(shown('rows')).toBe(false)

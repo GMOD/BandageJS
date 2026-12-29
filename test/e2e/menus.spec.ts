@@ -253,14 +253,14 @@ test('the Layout menu offers force-directed with each engine', async ({
 }) => {
   const popup = await openMenu(page, 'Layout')
   await expect(
-    popup.getByRole('menuitemradio', { name: 'Force-directed (FMMM)' }),
+    popup.getByRole('menuitemradio', { name: 'Force-directed (stress)' }),
   ).toHaveAttribute('aria-checked', 'true')
   await popup
-    .getByRole('menuitemradio', { name: 'Force-directed (stress)' })
+    .getByRole('menuitemradio', { name: 'Force-directed (FMMM)' })
     .click()
   await waitForDrawing(page, /nodes/)
   const again = await openMenu(page, 'Layout')
   await expect(
-    again.getByRole('menuitemradio', { name: 'Force-directed (stress)' }),
+    again.getByRole('menuitemradio', { name: 'Force-directed (FMMM)' }),
   ).toHaveAttribute('aria-checked', 'true')
 })

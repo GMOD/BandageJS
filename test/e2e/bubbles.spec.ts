@@ -68,15 +68,15 @@ test('a layout or force engine picked inside a popped bubble draws only that bub
   await (
     await openMenu(page, 'Layout')
   )
-    .getByRole('menuitemradio', { name: 'Force-directed (stress)' })
+    .getByRole('menuitemradio', { name: 'Force-directed (FMMM)' })
     .click()
   await expect(
     (await openMenu(page, 'Layout')).getByRole('menuitemradio', {
-      name: 'Force-directed (stress)',
+      name: 'Force-directed (FMMM)',
     }),
   ).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('Escape')
-  expect((await savedSpec(page)).layout?.engine ?? 'fmmm').toBe('fmmm')
+  expect((await savedSpec(page)).layout?.engine).toBeUndefined()
 
   const inside = await openMenu(page, 'Layout')
   await inside.getByRole('menuitemradio', { name: 'Ordered' }).click()
@@ -91,9 +91,9 @@ test('a layout or force engine picked inside a popped bubble draws only that bub
   await waitForDrawing(page, '8 nodes')
   await expect(
     (await openMenu(page, 'Layout')).getByRole('menuitemradio', {
-      name: 'Force-directed (FMMM)',
+      name: 'Force-directed (stress)',
     }),
   ).toHaveAttribute('aria-checked', 'true')
   expect((await savedSpec(page)).layout?.mode ?? 'force').toBe('force')
-  expect((await savedSpec(page)).layout?.engine ?? 'fmmm').toBe('fmmm')
+  expect((await savedSpec(page)).layout?.engine).toBeUndefined()
 })
