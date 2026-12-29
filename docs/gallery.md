@@ -18,8 +18,8 @@ than GRCh38, and HG00097 does not:
 
 ![The CFH locus in three HPRC samples, force-directed with genes](../img/cfh_force.png)
 
-CFH is drawn with one panel per walk. GRCh38 and HG00097#1 take the loop through
-CFHR3 and CFHR1. HG02055#1 takes the edge that skips them, and runs 85 kb short:
+CFH is drawn with one panel per walk. GRCh38 and HG00097#1 run on through CFHR3
+and CFHR1. HG02055#1 takes the edge that skips them, and runs 85 kb short:
 
 ![GRCh38, HG00097#1 and HG02055#1 through CFH, one panel each](../img/cfh_facet.png)
 

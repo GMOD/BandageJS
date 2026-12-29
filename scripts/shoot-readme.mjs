@@ -45,7 +45,7 @@ const FIGURES = {
         'HG02258#1#CM085822.1',
       ),
     }),
-    size: [1000, 760],
+    size: [1200, 460],
     scale: 2,
   },
   kiv2_force: {
