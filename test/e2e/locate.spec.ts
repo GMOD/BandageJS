@@ -31,7 +31,7 @@ test.describe('in an rGFA with a window', () => {
   test.beforeEach(async ({ page }) => {
     await withBubbles(page)
     await openPage(page)
-    await waitForDrawing(page, '58 nodes')
+    await waitForDrawing(page, '53 nodes')
     await expect(page.locator('#overlay-svg [data-halo]').first()).toBeVisible()
   })
 

@@ -165,6 +165,7 @@ function exonOutlines(p: Pane) {
       p.highlight,
       undefined,
       p.notDrawn,
+      p,
     ),
     {
       id: 'exon-outline',
@@ -340,12 +341,22 @@ export function walkRowsLayer(p: Pane) {
     : undefined
 }
 
+// The tip of each skip that runs out of the pane, where it does
+const edgeTips = (p: Pane) =>
+  (p.labels.edgeTips ?? [])
+    .map(
+      ({ points, width, color }) =>
+        `<path d="M${points.map(({ x, y }) => `${x},${y}`).join('L')}" fill="none" stroke="${css(color)}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    )
+    .join('')
+
 // Halos, then exon outlines and rings round nodes, then labels
 export function overlaySvg(p: Pane) {
   return (
     alongNodes(p, halos(p)) +
     exonOutlines(p) +
     alongNodes(p, rings(p)) +
+    edgeTips(p) +
     ticks(p) +
     chips(p)
   )
@@ -435,7 +446,7 @@ function swatchHtml(swatch: GraphKeySwatch) {
       return motifSwatch(swatch)
     case 'outline':
       return svgSwatch(
-        `<rect x="1" y="1" width="16" height="10" rx="4" fill="none" stroke="${css(swatch.ink)}" stroke-width="2"/>`,
+        `<rect x="1" y="1" width="16" height="10" fill="none" stroke="${css(swatch.ink)}" stroke-width="2"/>`,
       )
     case 'halo':
       return svgSwatch(

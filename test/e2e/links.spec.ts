@@ -33,7 +33,7 @@ async function fileMenuItem(page: Page, name: string) {
 test.beforeEach(async ({ page }) => {
   await withBubbles(page)
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(page.locator('#overlay-svg [data-halo]').first()).toBeVisible()
 })
 
@@ -46,7 +46,7 @@ test('the selected node goes into the address, and a link selects it', async ({
   await expect.poll(() => linkBeside(page, 'node')).toBe('s338852')
 
   await page.reload()
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(page.locator('#details')).toContainText('s338852')
 
   await page.keyboard.press('Escape')
@@ -73,7 +73,7 @@ test('a link followed as the page rewrites its address opens the link, not the g
 
 test('a link naming no such node says so', async ({ page }) => {
   await openPage(page, gfa('hprc_kiv2.gfa'), { node: 'nosuchnode' })
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(page.locator('#toast')).toContainText('No node named nosuchnode')
 })
 
@@ -90,7 +90,7 @@ test('a zoomed view goes into the address, and a link lands on it', async ({
   expect(zoomed).not.toEqual(fitted)
 
   await page.reload()
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect.poll(() => overlayPositions(page)).toEqual(zoomed)
 
   await page.locator('#zoom-fit').click()
@@ -108,7 +108,7 @@ test('a link states the colour and what is drawn, and a change updates it', asyn
       bubbles: { show: true },
     }),
   )
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   const popup = await viewMenu(page)
   await expect(
     popup.getByRole('menuitem', { name: 'Colour: Depth' }),

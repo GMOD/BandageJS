@@ -219,10 +219,11 @@ test('a graph folded under Auto is folded anew where the pane takes another widt
   )
   await waitForDrawing(page, /Anchored/)
   const hidden = page.locator('#legends').getByText(/variants? under .* hidden/)
-  const wide = await hidden.textContent()
+  await expect(hidden).toContainText('under 710 bp')
 
   await page.setViewportSize({ width: 900, height: 720 })
-  await expect(hidden).not.toHaveText(wide!)
+  // 10 px of the 90 kb over the narrower pane
+  await expect(hidden).toContainText('under 1 kb')
   const svg = await svgExport(page)
   expect(svg).toBe(await coreFigure(file, figureSpecOf(svg)))
 })
@@ -267,6 +268,8 @@ test('find, and a link naming a node, select the merged chain a node read was me
   const merged = gfa(file, {
     layout: { mode: 'anchored' },
     transform: [{ type: 'merge' }],
+    // which the page reads off the example, and core ends the drawing at
+    data: { region: 'chr6:32510000-32600000' },
   })
   const selected = new RegExp(`^Selected ${headName}\\b`, 'i')
   await openPage(page, merged)

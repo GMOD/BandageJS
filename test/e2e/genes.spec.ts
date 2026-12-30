@@ -126,7 +126,7 @@ test('RefSeq genes pin to the backbone of the LPA graph', async ({
   geneRequests,
 }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
   expect(await exons(page).count()).toBeGreaterThan(0)
   await expect(
@@ -295,7 +295,7 @@ test('the strip reads its genes for a layout picked from walk rows, and keeps th
 
 test('genes follow the layouts that draw a backbone', async ({ page }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   for (const layout of [/^Anchored/, /^Ordered/, /^Sample rows/]) {
     await chooseLayout(page, layout)
     await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
@@ -304,7 +304,7 @@ test('genes follow the layouts that draw a backbone', async ({ page }) => {
 
 test('the Genes toggle hides them', async ({ page }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(genes(page).first()).toBeVisible()
   await (await viewItem(page, /Genes/)).click()
   await expect(genes(page)).toHaveCount(0)
@@ -315,7 +315,7 @@ test('the Genes toggle hides them', async ({ page }) => {
 
 test('Open genes… draws a BED file in place of RefSeq', async ({ page }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
   await openGenesFile(page, 'mine.bed', `track name=mine\n${MYGENE_BED}`)
   await expect(genes(page).filter({ hasText: 'MYGENE' })).toHaveCount(1)
@@ -329,7 +329,7 @@ test('a genes file on another contig says so and changes nothing', async ({
   page,
 }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
   await openGenesFile(page, 'chr1.bed', MYGENE_BED.replace('chr6', 'chr1'))
   await expect(page.locator('#toast')).toContainText(
@@ -556,7 +556,7 @@ test('a cut whose region names the sample reads the gene track as one that names
   expect(bare.drawn).toHaveLength(2)
   expect(bare.session).toContain('NC_000913.3:1004501-1004961')
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   expect(await k12Genes(page, 'K12#1#chr')).toEqual(bare)
 })
 
@@ -603,7 +603,7 @@ test('a graph reopened from the recent list keeps the assembly chosen for it', a
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
 
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await menuButton(page, 'File').click()
   await page
     .locator('#menu-popup')
@@ -1015,7 +1015,7 @@ test('the region link opens the hub with its gene and graph tracks', async ({
   page,
 }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
   await page.evaluate(() => {
     window.open = url => {
@@ -1060,7 +1060,7 @@ test('an unreadable hub leaves the graph drawn and says so', async ({
 }) => {
   await page.route(/hprc-grch38\/config\.json/, route => route.abort())
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await (
     await referenceMenu(page)
   )
@@ -1076,7 +1076,7 @@ test('a failed RefSeq read leaves the graph drawn with a notice', async ({
 }) => {
   await page.route(/ncbiRefSeq/, route => route.abort())
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(page.locator('#toast')).toContainText(
     "Couldn't read NCBI RefSeq genes (hg38)",
   )

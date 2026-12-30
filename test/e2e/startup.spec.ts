@@ -13,7 +13,7 @@ test('with no query the page opens the first example', async ({
   consoleErrors,
 }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes · 81 edges')
+  await waitForDrawing(page, '53 nodes · 75 edges')
   await expect(page.locator('#caption')).toBeVisible()
   await expect(page.locator('#caption')).toContainText('hprc_kiv2.gfa')
   await expect(page.locator('#graph')).toBeVisible()

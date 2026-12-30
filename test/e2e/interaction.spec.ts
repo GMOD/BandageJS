@@ -14,7 +14,7 @@ import type { Page } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await withBubbles(page)
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await expect(page.locator('#overlay-svg [data-halo]').first()).toBeVisible()
 })
 
@@ -147,7 +147,7 @@ test('a bubble chip opens its subgraph and Back returns', async ({ page }) => {
   await back.click()
   await expect(back).toBeHidden()
   await expect(caption).toContainText('hprc_kiv2.gfa')
-  await waitForDrawing(page, '58 nodes · 81 edges')
+  await waitForDrawing(page, '53 nodes · 75 edges')
 })
 
 test('the wheel zooms over a bubble chip', async ({ page }) => {

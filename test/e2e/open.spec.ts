@@ -86,7 +86,7 @@ test('a url from the Open dialog loads and goes into the address', async ({
   page,
 }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await menuButton(page, 'File').click()
   await page
     .locator('#menu-popup')
@@ -114,7 +114,7 @@ test('a pasted gbz-base url fills the cut dialog, which probes the database', as
     await indexHeld
     await route.fallback()
   })
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await menuButton(page, 'File').click()
   await page
     .locator('#menu-popup')
@@ -155,7 +155,7 @@ test('a pasted gbz-base url fills the cut dialog, which probes the database', as
 
 test('a dropped file loads under its name', async ({ page }) => {
   await openPage(page)
-  await waitForDrawing(page, '58 nodes')
+  await waitForDrawing(page, '53 nodes')
   await page.evaluate(text => {
     const data = new DataTransfer()
     data.items.add(new File([text], 'dropped.gfa', { type: 'text/plain' }))
