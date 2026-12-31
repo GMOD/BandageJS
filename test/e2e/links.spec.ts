@@ -209,15 +209,20 @@ test('Copy link is offered for a graph with an address, not for a dropped file',
   await expect(await fileMenuItem(page, 'Copy link')).toBeDisabled()
 })
 
-test('the legend keys the solid skips of a graph without walks as skipping part of the reference, only when some draw', async ({
+test('the legend keys the dotted skips of a graph without walks as skipping part of the reference, only when some draw', async ({
   page,
 }) => {
   await openPage(page, gfa('hprc_cfh.gfa'))
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#legends')).toContainText(/skips part of \S/)
   await expect(page.locator('#legends .key-skips path').first()).toBeVisible()
-  // no dashed lines: the skip's arch is solid
-  await expect(page.locator('#legends [stroke-dasharray]')).toHaveCount(0)
+  // the arch is in the dots the graph draws a skip in, and nothing else is
+  await expect(
+    page.locator('#legends .key-skips path[stroke-dasharray="0 5"]').first(),
+  ).toBeVisible()
+  await expect(
+    page.locator('#legends [stroke-dasharray]:not(.key-skips *)'),
+  ).toHaveCount(0)
   await openPage(page, gfa('assembly_graph.gfa'))
   await waitForDrawing(page, /nodes/)
   await expect(page.locator('#legends')).not.toContainText(/skips part of \S/)

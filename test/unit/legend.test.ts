@@ -146,12 +146,18 @@ function legendAt(
 
 // At the 150 px fit the skip's 10 bp come to 2.9 px at the reference's px a
 // bp, so it folds however long the ordered layout draws its link, which no
-// key line counts; drawn as nodes it is one solid arch
+// key line counts; drawn as nodes it is one arch
 test("the legend is bandage-core's graph key: each skip row only where its mark is drawn, the arch alone with walks", () => {
   const wide = legendAt(1200)
   expect(wide).toContain('<path d="M0,3C4,-6 14,-6 18,3" fill="none"')
   expect(wide).not.toMatch(/<rect x="\d+" y="0" width="7" height="6"/)
-  expect(wide).not.toContain('stroke-dasharray')
+  // in the dots the graph draws a skip in, and no other row dotted
+  expect(wide.match(/stroke-dasharray="[^"]+"/g)).toEqual([
+    'stroke-dasharray="0 5"',
+  ])
+  expect(wide).toMatch(
+    /<path d="M0,3C4,-6 14,-6 18,3"[^>]*stroke-dasharray="0 5"/,
+  )
   expect(wide).not.toContain('--swatch-column')
   expect(wide).toMatch(/skips part of [^<]+/)
   const narrow = legendAt(150)

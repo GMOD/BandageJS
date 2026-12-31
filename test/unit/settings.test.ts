@@ -1,5 +1,4 @@
 import {
-  LINK_PX,
   NODE_COLOR_PRESETS,
   NODE_WIDTH_PRESETS,
   statedSpec,
@@ -79,7 +78,6 @@ test('node width and thickness each keep the other', () => {
   }
   expect(statedSpec(withNodeWidth({}, 'uniform'))).toEqual({
     nodes: { encoding: { strokeWidth: { value: 6 } } },
-    links: { encoding: { strokeWidth: { value: LINK_PX } } },
   })
   expect(
     statedSpec(withNodeWidth(withNodeWidth({}, 'uniform'), 'walks')),
