@@ -1,8 +1,8 @@
 # Developing
 
 ```console
-git clone https://github.com/GMOD/panbandage.git
-cd panbandage
+git clone https://github.com/GMOD/BandageJS.git
+cd BandageJS
 pnpm install
 pnpm dev        # esbuild watch + serve dist/
 pnpm typecheck  # tsrs
@@ -69,15 +69,15 @@ pnpm update @jbrowse/bandage-core
 pnpm typecheck && pnpm build
 ```
 
-bandage-core's CI tests each core push against the panbandage branch that the
+bandage-core's CI tests each core push against the BandageJS branch that the
 core commit names in its `.github/workflows/push.yml`, `main` unless it says
-otherwise. For a breaking change, push the panbandage side to a branch first and
+otherwise. For a breaking change, push the BandageJS side to a branch first and
 name it there. After the release, bump the core on that branch, fast-forward
 `main` and delete the branch.
 
 ## Deploying
 
-A push to `main` deploys https://gmod.org/panbandage/ through GitHub Pages: the
+A push to `main` deploys https://gmod.org/BandageJS/ through GitHub Pages: the
 docs site from `website/`, with the app at `/demo/`.
 
 - `pnpm build:pages` builds both into `pages-dist/`, as CI does, and CI checks

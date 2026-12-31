@@ -151,7 +151,7 @@ The address holds the walks and the facet in its spec:
 
 ## Genes
 
-panbandage draws genes on the nodes of the graph's reference, so a bubble or a
+BandageJS draws genes on the nodes of the graph's reference, so a bubble or a
 loop can be read against the genes it lies in.
 
 ![An E. coli graph with a gene file opened: the hya operon's six genes outlined in gold, hyaB found by name, and the node under it listing them](../img/ecoli_own_genes.png)
@@ -163,7 +163,7 @@ loop can be read against the genes it lies in.
   exons alone. Hovering a name gives the gene's span and strand. The last row of
   the key says which file or track the genes were read from, such as
   `exon, from NCBI RefSeq genes (hg38)`
-- **In a node's hover and details,** panbandage lists the genes a reference node
+- **In a node's hover and details,** BandageJS lists the genes a reference node
   overlaps: up to three in the hover, and all of them under **Genes** in the
   details a click opens. For a gene of several exons the line says how many the
   node overlaps, `2 exons here`, or `intron here` where it overlaps none
@@ -178,10 +178,10 @@ loop can be read against the genes it lies in.
   sample-row layouts and on walk rows. The tube maps draw none
 
 View → **Genes** turns them off and on. The row is greyed, with the reason under
-it, in a tube map and where panbandage has no genes to draw, and it is absent
-for a graph with no reference.
+it, in a tube map and where BandageJS has no genes to draw, and it is absent for
+a graph with no reference.
 
-### Genes for a reference panbandage recognises
+### Genes for a reference BandageJS recognises
 
 - **Most graphs need no setup.** A graph's reference sample has a name such as
   `GRCh38#0#chr6`, and `chr6` exists in every human assembly. The page matches
@@ -232,7 +232,7 @@ on the graph that is open.
   ![The same graph with View → Genes off](../img/ecoli_no_genes.png)
 
 - Save
-  [ecoli_hya_operon.gff3](https://github.com/GMOD/panbandage/blob/main/examples/ecoli_hya_operon.gff3),
+  [ecoli_hya_operon.gff3](https://github.com/GMOD/BandageJS/blob/main/examples/ecoli_hya_operon.gff3),
   a file of the six genes of the hya operon. Its first column is `K12#1#chr`,
   the name the graph gives K-12's chromosome:
 
@@ -302,8 +302,8 @@ zoom as `x,y,scale` (absent when fitted), and `node`, the selected node.
 }
 ```
 
-[links.md](links.md) lists what the address holds and the keys panbandage opens
-a graph from, and bandage-core's
+[links.md](links.md) lists what the address holds and the keys BandageJS opens a
+graph from, and bandage-core's
 [graph spec reference](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md)
 every key of the spec.
 

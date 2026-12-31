@@ -1,6 +1,6 @@
 # Differences from Bandage
 
-panbandage starts from [Bandage](https://github.com/rrwick/Bandage) and its
+BandageJS starts from [Bandage](https://github.com/rrwick/Bandage) and its
 maintained fork [BandageNG](https://github.com/asl/BandageNG): the
 force-directed layout is BandageNG's layout code and OGDF's FMMM, compiled to
 wasm, so an assembly graph draws much as it does on the desktop. The two
@@ -8,16 +8,16 @@ programs are for different jobs, though.
 
 - **Bandage** is a desktop tool for de novo assembly graphs: load a whole graph,
   find sequences in it with BLAST, inspect and edit it, save the result
-- **panbandage** is a web page for pangenome graphs: open a region of a graph of
+- **BandageJS** is a web page for pangenome graphs: open a region of a graph of
   many genomes, see how each haplotype runs through it, read it against a
   reference and its genes, and share the view as a link
 
-Use Bandage to work on an assembly. Use panbandage to look at a pangenome, or to
+Use Bandage to work on an assembly. Use BandageJS to look at a pangenome, or to
 show someone a graph without asking them to install anything.
 
 ## At a glance
 
-| Area            | Bandage                                               | panbandage                                                                                                                         |
+| Area            | Bandage                                               | BandageJS                                                                                                                          |
 | --------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Runs as         | Desktop app (Qt) and a command line                   | A static web page; nothing to install                                                                                              |
 | Formats read    | GFA, FASTG, Velvet LastGraph, ASQG, Trinity FASTA     | GFA and rGFA, plain or gzipped; walk files and gbz-base databases by range requests                                                |
@@ -32,7 +32,7 @@ show someone a graph without asking them to install anything.
 | Sharing a view  | Save an image                                         | The address holds the view; File → Copy link shares it                                                                             |
 | Scripting       | `Bandage image`, `info`, `querypaths`, `reduce`       | The same spec draws in R ([ggbandage](https://github.com/GMOD/ggbandage)), in JBrowse, and with `bandage-figure` from bandage-core |
 
-## What panbandage adds
+## What BandageJS adds
 
 - **Regions of whole-genome pangenomes.** A walk file or a gbz-base database is
   read with a few HTTP range requests, so a 33 kb region of the HPRC release 2
@@ -55,35 +55,35 @@ show someone a graph without asking them to install anything.
   ggbandage and the JBrowse graph genome viewer, so a figure looks the same in a
   paper, a genome browser and a shared link
 
-## What Bandage has that panbandage does not
+## What Bandage has that BandageJS does not
 
 - **BLAST.** Bandage builds a BLAST database from the graph, draws query hits on
-  nodes, and can limit the drawing to the nodes around a hit. panbandage has no
+  nodes, and can limit the drawing to the nodes around a hit. BandageJS has no
   sequence search
 - **Other assembler formats.** FASTG (SPAdes), LastGraph (Velvet), ASQG (SGA)
   and Trinity FASTA must be converted to GFA first
 - **Editing and saving the graph.** Bandage removes, duplicates and merges
-  nodes, and saves the graph or a selection as GFA or FASTA. panbandage reads
+  nodes, and saves the graph or a selection as GFA or FASTA. BandageJS reads
   only; its transforms change the drawing, not the file
-- **Node sequences.** Bandage copies a node's or a path's sequence. panbandage's
+- **Node sequences.** Bandage copies a node's or a path's sequence. BandageJS's
   node details give length, depth, links, walks and genes, but not the sequence
 - **Scope by distance or depth.** Bandage draws only the nodes within some
-  number of steps of chosen nodes, or within a depth range. panbandage narrows a
+  number of steps of chosen nodes, or within a depth range. BandageJS narrows a
   pangenome by region instead
 - **Double-stranded drawing.** Bandage can draw each node and its reverse
-  complement as two. panbandage draws one node per segment, marked where it is
+  complement as two. BandageJS draws one node per segment, marked where it is
   read reverse-complemented
 - **Custom labels and colours from a CSV,** and labels showing a node's depth or
   BLAST hits
 - **Graph statistics** from `Bandage info`, such as N50, total length and dead
   ends
-- **Raster export.** panbandage exports SVG only
-- **Multi-node selection.** panbandage selects and drags one node at a time
+- **Raster export.** BandageJS exports SVG only
+- **Multi-node selection.** BandageJS selects and drags one node at a time
 
 ## Neither is a replacement for the other
 
-A de novo assembly opens in both, and panbandage draws it with Bandage's layout.
+A de novo assembly opens in both, and BandageJS draws it with Bandage's layout.
 Bandage remains the tool for working on one: finding a gene in it with BLAST,
-cleaning it up, saving the result. panbandage is for the graphs Bandage was not
+cleaning it up, saving the result. BandageJS is for the graphs Bandage was not
 built for: pangenomes too large to load, whose meaning lies in the haplotypes
 and the reference rather than in the assembly's contigs.

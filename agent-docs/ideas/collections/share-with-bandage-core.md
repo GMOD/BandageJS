@@ -1,13 +1,13 @@
 ---
 name: share-with-bandage-core
 description:
-  Code panbandage and the JBrowse graph plugin each keep a copy of, which
+  Code BandageJS and the JBrowse graph plugin each keep a copy of, which
   bandage-core could hold once, and cheap features to port between the two.
 ---
 
 # Share with bandage-core
 
-Paths name panbandage `src/`, the plugin's `src/` and bandage-core's `src/`.
+Paths name BandageJS `src/`, the plugin's `src/` and bandage-core's `src/`.
 
 - Node and gene hover text into core `hoverText.ts`: `describe.ts` 50-106 vs the
   plugin's `GraphCanvas.tsx`; the plugin's chip readout prints a 0-based start
@@ -21,7 +21,7 @@ Paths name panbandage `src/`, the plugin's `src/` and bandage-core's `src/`.
 - `panSNSample`/`panSNContig`/`panSNHaplotype` now exist in both core and
   graph-walks 3; keep one and re-export it
 - `GENE_INK` is defined four times; core exports it as `WALK_GENE_INK`
-- Ports into panbandage: tube-map genes and ruler (core has them; tube maps
+- Ports into BandageJS: tube-map genes and ruler (core has them; tube maps
   disable Genes today), the plugin's `keepInView`, core `filterSamples`
 - Ports into the plugin: spacing and separation controls, node thickness, Rerun
   layout, `nodeDetails.ts` (no DOM code) and genes in the node hover

@@ -35,7 +35,7 @@ const socialImage = new URL(`${base}/img/kiv2_force.png`, Astro.site).href
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={`${base}/favicon.svg`} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="panbandage" />
+    <meta property="og:site_name" content="BandageJS" />
     <meta property="og:title" content={title} />
     {description && <meta property="og:description" content={description} />}
     <meta property="og:url" content={canonical} />
@@ -45,10 +45,7 @@ const socialImage = new URL(`${base}/img/kiv2_force.png`, Astro.site).href
   <body>
     <header class="site-header">
       <a class="brand" href={`${base}/`}>
-        <img src={`${base}/favicon.svg`} alt="" width="28" height="28" />
-        <span>
-          <span class="pan">pan</span>bandage
-        </span>
+        BandageJS
       </a>
       <nav aria-label="Primary">
         {nav.map(item => (
@@ -73,7 +70,7 @@ const socialImage = new URL(`${base}/img/kiv2_force.png`, Astro.site).href
     </main>
     <footer class="site-footer">
       <span>
-        panbandage · GPL-3.0-or-later · <a href={repo}>GitHub</a> · building on
+        BandageJS · GPL-3.0-or-later · <a href={repo}>GitHub</a> · building on
         <a href="https://github.com/asl/BandageNG">BandageNG</a>
       </span>
     </footer>

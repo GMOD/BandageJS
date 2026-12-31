@@ -323,7 +323,7 @@ function openGFA(
       holds && state.graph?.nodes.some(node => node.id === selected)
         ? selected
         : null
-    document.title = `${source.name} · panbandage`
+    document.title = `${source.name} · BandageJS`
     ui.empty.hidden = true
     showCaption()
     loadGenes()

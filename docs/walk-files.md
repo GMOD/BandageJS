@@ -18,7 +18,7 @@ gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph
 
 - The run writes `graph.GRCh38.walks.gz` and its directory
   `graph.GRCh38.walks.gz.idx`
-- panbandage needs walk format 8, from gfa-to-tabix 5.0 or later, and asks for a
+- BandageJS needs walk format 8, from gfa-to-tabix 5.0 or later, and asks for a
   rebuild of an older file
 - A graph shipped as `.gbz` converts first:
   `vg convert -f graph.gbz > graph.gfa`
@@ -28,7 +28,7 @@ gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph
 - Put the `.walks.gz` and its `.idx` side by side under one url
 - The server must answer range requests and send `Access-Control-Allow-Origin`,
   as S3 does
-- panbandage fetches the part under the region by range request, so the 1.5 GB
+- BandageJS fetches the part under the region by range request, so the 1.5 GB
   HPRC file opens without a download
 
 ## 3. Paste the url into Open
@@ -43,7 +43,7 @@ Paste the `.walks.gz` url under **From a url** and press **Open**:
 
 ## 4. Choose the region and haplotypes
 
-panbandage recognises the `.walks.gz` name and opens the cut dialog. Once it
+BandageJS recognises the `.walks.gz` name and opens the cut dialog. Once it
 reads the file's header, the dialog lists the reference samples under the walk
 file field.
 
@@ -62,7 +62,7 @@ message gives a window size that fits.
 
 - Colour runs along the GRCh38 path, red to purple; dark grey nodes are sequence
   not on that path
-- Gold rings mark RefSeq exons, read for the reference genome panbandage matched
+- Gold rings mark RefSeq exons, read for the reference genome BandageJS matched
 - The dark grey loops lie off the GRCh38 path: KIV-2 copies GRCh38 lacks
 - All four samples are read in full here.
   [Length-only haplotypes](#length-only-haplotypes) covers a region where some
@@ -70,7 +70,7 @@ message gives a window size that fits.
 
 ## 6. Compare the haplotypes
 
-Under Layout → **Walk rows**, panbandage draws each walk as a bar as long as the
+Under Layout → **Walk rows**, BandageJS draws each walk as a bar as long as the
 haplotype's bp:
 
 ![Walk rows for GRCh38 and eight HPRC haplotypes across LPA](../img/tutorial/cut_rows.png)
@@ -81,7 +81,7 @@ haplotype's bp:
   reference: HG00133#1 runs about 116 kb longer than GRCh38's 33 kb
 - A haplotype with no step in the window has no walk in the cut. The file's
   departure records name where it leaves the reference and where it rejoins, and
-  panbandage draws a hairline under that stretch of the reference's bar, read as
+  BandageJS draws a hairline under that stretch of the reference's bar, read as
   `no step on GRCh38 across 54 kb · 120 kb of its own`
 - `placement choice` after a readout marks a departure with an end on a node
   GRCh38 passes more than once, as in a collapsed repeat: which pass the walk
@@ -156,7 +156,7 @@ extra KIV-2 copy is a hollow mark. By default all four are read in full.
 - **A highlighted haplotype** is read in full while it is highlighted, where it
   fits, and does not join the list. Where the link reads none in full, it is the
   only one read
-- **Reading in full stops at the draw limit:** panbandage reads no more
+- **Reading in full stops at the draw limit:** BandageJS reads no more
   haplotypes in full once the region holds the 40,000 nodes and hollow marks it
   draws without asking, or the count a link's `data.limits.nodes` states. A
   region whose hollow marks alone are over that count is cut again with every

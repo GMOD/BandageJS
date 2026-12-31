@@ -43,6 +43,7 @@ import type {
 // reader's `unabridged` values and its cut's `abridged` fields: the rest of
 // the page asks here.
 
+// graph-walks' key for this page's wording, never shown
 const APP = 'panbandage'
 const APP_MEDIUM = 'app'
 

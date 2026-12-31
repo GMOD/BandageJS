@@ -1,5 +1,5 @@
 {
-  "name": "panbandage",
+  "name": "bandagejs",
   "version": "0.5.0",
   "private": true,
   "description": "Bandage-style pangenome graph viewer in the browser, built on @jbrowse/bandage-core",

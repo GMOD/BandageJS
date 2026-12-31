@@ -1,10 +1,10 @@
-# panbandage
+# BandageJS
 
-panbandage draws genome graphs in a web browser, and
+BandageJS draws genome graphs in a web browser, and
 [ggbandage](https://github.com/GMOD/ggbandage) draws them in R as ggplot2
 figures, from the same layout engine.
 
-Try it at https://gmod.org/panbandage/
+Try it at https://gmod.org/BandageJS/
 
 ![Three HPRC haplotypes threaded through the graph of the amylase genes, each in its own colour](img/amy1_threads.png)
 
@@ -18,7 +18,7 @@ more than once, a thread for each pass.
 A genome graph stores DNA as sequence segments (nodes) joined by links (edges),
 in [GFA](https://gfa-spec.github.io/GFA-spec/GFA1.html) files. A pangenome graph
 holds many genomes, each haplotype as a walk through the segments, so where
-genomes differ their walks take different branches. panbandage opens these and
+genomes differ their walks take different branches. BandageJS opens these and
 the de novo assembly graphs [Bandage](https://github.com/rrwick/Bandage) draws.
 
 ![The LPA gene in the HPRC human pangenome graph, force-directed](img/kiv2_force.png)
@@ -32,7 +32,7 @@ loop of extra KIV-2 repeat copies.
 
 ![An E. coli graph with a gene file opened: six genes outlined in gold and listed for the selected node](img/ecoli_own_genes.png)
 
-panbandage draws gene annotations on the graph's reference:
+BandageJS draws gene annotations on the graph's reference:
 
 - A gold outline rings each node an exon overlaps, with the gene's name beside
   it
@@ -43,7 +43,7 @@ panbandage draws gene annotations on the graph's reference:
 
 There are two ways to get them:
 
-- **Automatically.** For a reference panbandage recognises, such as GRCh38 or E.
+- **Automatically.** For a reference BandageJS recognises, such as GRCh38 or E.
   coli K-12, it reads the gene track of that assembly from a JBrowse hub. File →
   Choose reference genome… picks the assembly where it finds none
 - **From your own file.** File → Open genes… reads a GFF3, GTF or BED file,
@@ -58,7 +58,7 @@ There are two ways to get them:
 ### GFA
 
 Drag a GFA file (`.gfa` or `.gfa.gz`) onto the page, or choose it in File →
-Open. panbandage loads the whole file, so this suits an assembly graph or a
+Open. BandageJS loads the whole file, so this suits an assembly graph or a
 pangenome graph of one region, like the examples. A whole-genome pangenome is
 too large to load whole; index it with gfa-to-tabix as below and open a region
 of it.
@@ -75,10 +75,10 @@ gfa-to-tabix graph.gfa --walks --refs GRCh38 -o graph
 Host `graph.GRCh38.walks.gz` and its `.idx` directory on a server that answers
 range requests and allows cross-origin reads, such as Amazon S3, then paste the
 `.walks.gz` url into File → Open and type a region such as
-`chr6:160,614,798-160,647,758`. panbandage downloads only that region.
+`chr6:160,614,798-160,647,758`. BandageJS downloads only that region.
 
 The HPRC release 2 human pangenome is hosted already:
-[open LPA from it](https://gmod.org/panbandage/demo/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160614797-160647758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
+[open LPA from it](https://gmod.org/BandageJS/demo/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160614797-160647758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
 [Walk files](docs/walk-files.md) covers these steps with screenshots.
 
 ### gbz-base databases
@@ -126,7 +126,7 @@ hub of its assembly, GCF_000005845.2. More in [the gallery](docs/gallery.md).
 ## See also
 
 - [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): writes the walk files
-  panbandage reads a region from
+  BandageJS reads a region from
 - [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js): reads a region of a
   walk file by url
 - [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer):
@@ -135,7 +135,7 @@ hub of its assembly, GCF_000005845.2. More in [the gallery](docs/gallery.md).
   ggplot2
 - [Pangenome tutorials on jbrowse.org](https://jbrowse.org/jb2/docs/tutorials/#pangenomes)
 - [gbz-base](https://github.com/jltsiren/gbz-base): `.gbz.db` databases, which
-  panbandage also opens
+  BandageJS also opens
 
 ## License
 
