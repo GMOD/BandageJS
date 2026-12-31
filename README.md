@@ -1,9 +1,14 @@
 # BandageJS
 
 BandageJS draws genome graphs in a web browser, in the style of
-[Bandage](https://github.com/rrwick/Bandage). It opens de novo assembly graphs
-and regions of whole-genome pangenomes, and marks the genes and haplotypes on
-them.
+[Bandage](https://github.com/rrwick/Bandage).
+
+- Opens a single locus of a whole-genome pangenome, such as
+  [LPA in the HPRC human pangenome](https://gmod.org/BandageJS/demo/#spec=%7B%22data%22%3A%7B%22url%22%3A%22https%3A%2F%2Fjbrowse.org%2Fdemos%2Fhprc%2Fhprc-v2.1-mc-grch38-f8.GRCh38.walks.gz%22%2C%22format%22%3A%7B%22type%22%3A%22walks%22%7D%2C%22region%22%3A%22chr6%3A160614797-160647758%22%2C%22haplotypes%22%3A%5B%22HG00097%22%2C%22HG00133%22%5D%7D%7D).
+  It downloads only that region, from a file indexed with
+  [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix)
+- Opens whole GFA files, such as de novo assembly graphs
+- Colours each haplotype's path through the graph, and outlines and names genes
 
 **[Open the demo](https://gmod.org/BandageJS/demo/)** ·
 [Load your own data](docs/data.md) · [User guide](docs/guide.md)
