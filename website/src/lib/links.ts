@@ -45,6 +45,12 @@ export const docs = [
     'Gallery',
     'Figures drawn in BandageJS, each described',
   ),
+  doc(
+    'Guide',
+    'data',
+    'Loading your own data',
+    'GFA files, walk files and gbz-base',
+  ),
   doc('Guide', 'guide', 'User guide', 'Layouts, haplotypes and genes'),
   doc('Guide', 'walk-files', 'Walk files', 'Opening a region, step by step'),
   doc('Reference', 'links', 'Link reference', 'What a shared link holds'),

@@ -50,6 +50,11 @@ per contig:
 
 ![A 64-contig assembly graph, force-directed](../img/assembly_graph.png)
 
+The genes in these figures were read automatically from JBrowse hubs on
+jbrowse.org: the NCBI RefSeq gene track for GRCh38 (hg38) from the hub of the
+HPRC assemblies, and the NCBI RefSeq gene track for E. coli K-12 from the GenArk
+hub of its assembly, GCF_000005845.2.
+
 ## In JBrowse 2
 
 Pangenome graphs also open in JBrowse 2 through

@@ -3,6 +3,11 @@
 This page covers the menus. The in-app Help → **User guide** lists the mouse,
 touch and keyboard controls.
 
+A genome graph stores DNA as sequence segments (nodes) joined by links (edges),
+in [GFA](https://gfa-spec.github.io/GFA-spec/GFA1.html) files. A pangenome graph
+holds many genomes, each haplotype as a walk through the segments, so where
+genomes differ their walks take different branches.
+
 ## Walks and the reference
 
 - **Walks** are a GFA's P or W lines

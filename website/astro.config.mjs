@@ -98,88 +98,16 @@ function rewriteMarkdownUrls() {
   }
 }
 
-const mdNode = (type, hName, className, children, props = {}) => ({
-  type,
-  data: { hName, hProperties: { className: [className], ...props } },
-  children,
-})
-
-function linkRows(list) {
-  const items = list.children.map(item => {
-    const [first] = item.children
-    const [link, ...rest] = first?.type === 'paragraph' ? first.children : []
-    const [lead, ...tail] = rest
-    return link?.type === 'link'
-      ? {
-          link,
-          body:
-            lead?.type === 'text'
-              ? [{ ...lead, value: lead.value.replace(/^:?\s+/, '') }, ...tail]
-              : rest,
-        }
-      : undefined
-  })
-  return items.every(Boolean)
-    ? mdNode(
-        'linkRows',
-        'ul',
-        'link-rows',
-        items.map(({ link, body }) =>
-          mdNode('linkRow', 'li', 'link-row', [
-            link,
-            mdNode('linkRowBody', 'span', 'link-row-body', body),
-          ]),
-        ),
-      )
-    : list
-}
-
-const isLoneImage = node =>
-  node?.type === 'paragraph' &&
-  node.children.length === 1 &&
-  node.children[0].type === 'image'
-
-// The home page is the README. The page's hero and footer replace its title,
-// its sentences naming the site or demo and its license; its screenshots link to the
-// demo with the paragraph under each as caption, the first beside the hero,
-// and its lists of links read as rows
+// The home page is the README, less the license, which the footer gives
 function readmeHome() {
   return (tree, file) => {
     if (path.relative(repoRoot, file.path ?? '') === 'README.md') {
-      const demoUrl = `${BASE}/demo/`
-      const siteUrls = [demoUrl, `${BASE}/`, `https://gmod.org${BASE}/`]
-      const namesDemo = n =>
-        n.type === 'paragraph' &&
-        n.children.some(c => c.type === 'link' && siteUrls.includes(c.url))
       const license = tree.children.findIndex(
         n => n.type === 'heading' && n.children[0]?.value === 'License',
       )
-      const kept = tree.children
-        .slice(0, license === -1 ? undefined : license)
-        .filter(n => !(n.type === 'heading' && n.depth === 1) && !namesDemo(n))
-      const lead = kept.findIndex(isLoneImage)
-      tree.children = kept.flatMap((n, i) =>
-        isLoneImage(n)
-          ? [
-              mdNode(
-                'figure',
-                'figure',
-                'hero-figure',
-                [
-                  { type: 'link', url: demoUrl, children: n.children },
-                  mdNode(
-                    'figcaption',
-                    'figcaption',
-                    'hero-caption',
-                    kept[i + 1]?.children ?? [],
-                  ),
-                ],
-                i === lead ? { className: ['hero-figure', 'lead-figure'] } : {},
-              ),
-            ]
-          : isLoneImage(kept[i - 1])
-            ? []
-            : [n.type === 'list' ? linkRows(n) : n],
+      tree.children = tree.children.slice(
+        0,
+        license === -1 ? undefined : license,
       )
     }
   }

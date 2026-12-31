@@ -95,10 +95,6 @@ main {
   padding: 24px;
 }
 
-main:has(.home) {
-  max-width: 1200px;
-}
-
 main.wide {
   max-width: var(--maxw-wide);
 }
@@ -279,93 +275,13 @@ body.app-layout .site-footer {
   font-size: 1rem;
 }
 
-.button.secondary {
-  background: var(--bg);
-  color: var(--accent);
-}
-
-.button.secondary:hover {
-  background: var(--accent-soft);
-}
-
-.hero {
-  padding: 16px 0 20px;
-}
-
-.home-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-rows: auto auto 1fr;
-  column-gap: 48px;
-  align-items: start;
-}
-
-.home-grid > .home {
-  display: contents;
-}
-
-.home-grid > .hero {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.home > * {
-  grid-column: 1 / -1;
-}
-
-.home > :is(p, ul, ol, blockquote) {
-  max-width: 760px;
-}
-
-.home > :has(~ .lead-figure) {
-  grid-column: 1;
-}
-
-.home > .lead-figure {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-  margin: 16px 0 0;
-}
-
-@media (max-width: 860px) {
-  .home-grid {
-    display: block;
-  }
-}
-
-.hero h1 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 8px 0 4px;
-  font-size: 2.4rem;
-  letter-spacing: -0.02em;
-  color: var(--accent);
-}
-
-.hero .tagline {
-  margin: 0 0 20px;
-  font-size: 1.15rem;
-  color: var(--muted);
-}
-
-.hero .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.home .hero-figure {
-  margin-top: 32px;
-}
-
 .home table {
   display: block;
 }
 
 .home tbody {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -410,38 +326,8 @@ body.app-layout .site-footer {
   width: 100%;
   aspect-ratio: 14 / 9;
   object-fit: contain;
+  object-position: top;
   border-radius: 6px;
-}
-
-.prose .link-rows {
-  margin: -0.5em 0 1em;
-  padding: 0;
-  list-style: none;
-}
-
-.link-row {
-  display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
-  gap: 2px 24px;
-  padding: 10px 2px;
-  border-bottom: 1px solid var(--border);
-}
-
-.link-row:last-child {
-  border-bottom: 0;
-}
-
-.link-row > a {
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.link-row > a:hover {
-  text-decoration: underline;
-}
-
-.link-row-body {
-  color: var(--muted);
 }
 
 .prose table {
@@ -482,17 +368,9 @@ body.app-layout .site-footer {
   .github-icon {
     margin-left: auto;
   }
-  .hero h1 {
-    font-size: 2.2rem;
-  }
   .home tbody {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
-  .link-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   main {
     padding: 16px;
   }
