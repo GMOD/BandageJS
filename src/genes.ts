@@ -4,7 +4,7 @@ import {
   rowSpan,
 } from '@jbrowse/bandage-core'
 
-import { rowsOf } from './derived'
+import { haplotypeRowsOf } from './derived'
 import { fail, notify } from './feedback'
 import { assemblyNamed, geneTrackOf, namesFor } from './hubConfig'
 import { loadAliases } from './hubs'
@@ -17,7 +17,14 @@ import {
   referenceWindow,
 } from './reference'
 import { withShown } from './settings'
-import { drawnMode, shown, state, stripRowsWanted, updateSpec } from './state'
+import {
+  drawnMode,
+  rowsWanted,
+  shown,
+  state,
+  stripRowsWanted,
+  updateSpec,
+} from './state'
 import { scheduleDraw } from './view'
 
 import type { GeneSource, HubAssembly } from './hubConfig'
@@ -175,7 +182,7 @@ function loadWalkGenes() {
   const b = binding()
   const bars =
     drawnMode().value === 'walkrows'
-      ? rowsOf(graph, state.region)
+      ? haplotypeRowsOf(graph, state.region, rowsWanted() ?? {})?.bars
       : stripRowsWanted()
   if (!shown('genes') || !graph || !bars || b.status !== 'bound') {
     return

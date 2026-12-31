@@ -357,7 +357,7 @@ test('a selected walk row offers to load its haplotype in full', async ({
   page,
 }) => {
   await openPage(page, cutOf({ layout: { mode: 'walkrows' } }))
-  await waitForDrawing(page, /Walk rows/)
+  await waitForDrawing(page, /Haplotype rows/)
   const sakai = page.locator('#overlay-html .row-label', { hasText: 'Sakai' })
   const label = (await sakai.boundingBox())!
   await page.mouse.click(600, label.y + label.height / 2)

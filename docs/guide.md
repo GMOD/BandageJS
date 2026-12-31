@@ -32,10 +32,32 @@ rest. A link sets the layout with `layout.mode`.
 - **Sample rows** (needs a reference and a segment off it): x at reference bp,
   one row per contributing assembly. Where an assembly skips a stretch of the
   reference, its row is empty there
-- **Walk rows** (needs a reference and two or more walks): one bar per
-  haplotype, x along that haplotype's own bp, blue where the walk follows the
-  reference and purple off it, so a repeat expansion shows as a longer bar. When
-  genes are loaded, each bar has boxes for that haplotype's genes
+- **Haplotype rows** (needs a reference and two or more walks): one bar per
+  haplotype along its own bp, so a repeat expansion shows as a longer bar, with
+  boxes for that haplotype's genes. Each row sits under the one it shares the
+  most sequence with, and ribbons join the two:
+  - Salmon where both rows take the same path through the graph, and blue where
+    one of them runs it backwards
+  - Striped where both rows have sequence on separate paths through the graph.
+    The two can still be alike there, since copies of a repeat often have nodes
+    of their own
+  - Blank where one row has little or nothing between two ribbons
+  - Haplotypes → **Ribbons between rows** turns them off. They are drawn for up
+    to 24 rows
+
+  Rows slide sideways so that what they share lines up:
+  - When you stop dragging or zooming, each row slides to match its neighbour
+    over the part on screen. All rows keep the same scale
+  - The row whose bar you drag or zoom on stays still and the others go to it.
+    Its name turns bold, unless it is the reference. To look at sequence only
+    one haplotype has, drag its bar
+  - A stretch that is turned round, or matched to a copy elsewhere, does not
+    move a row that lines up on both sides of it. Among near-identical copies of
+    a repeat, the one lined up may not be the closest match
+  - Haplotypes → **Line up matching stretches** turns this off, so every bar
+    starts at the same place and their lengths can be compared by eye. From 50
+    haplotypes on, rows are neither sorted nor lined up
+
 - **Ordered** (needs a reference): x in reference order, not bp, with each node
   as wide as the log of its length, so a SNP allele stays visible beside a 10 kb
   segment and a bubble is drawn as a lens shape
@@ -45,8 +67,8 @@ rest. A link sets the layout with `layout.mode`.
 - **Tube map on reference** (needs walks and a reference): the tube map with
   each column at the reference bp it covers
 
-Haplotypes → **Bars under the graph** draws the walk rows beneath any layout
-except walk rows and the tube maps.
+Haplotypes → **Bars under the graph** draws one bar per haplotype beneath any
+layout except haplotype rows and the tube maps.
 
 View → **Node lengths** writes each node's bp on it, where there is room, in the
 layouts that draw nodes. It is off by default. Two lengths are written either
@@ -160,12 +182,12 @@ loop can be read against the genes it lies in.
 - **Jump to a gene:** press `g`, type a gene's name and press Enter, and the
   drawing frames that gene. The name has to be a gene that is drawn, typed in
   full, in any letter case: `hyab` finds `hyaB` and `hya` finds nothing
-- **On walk rows,** each haplotype's bar is boxed with genes from the annotation
-  of that haplotype's own assembly (`HG00097#1`), where the hub has one. The
-  JBrowse hub of the HPRC assemblies has one for every release 2 haplotype.
-  Click a bar for a link to that span in JBrowse
+- **On haplotype rows,** each haplotype's bar is boxed with genes from the
+  annotation of that haplotype's own assembly (`HG00097#1`), where the hub has
+  one. The JBrowse hub of the HPRC assemblies has one for every release 2
+  haplotype. Click a bar for a link to that span in JBrowse
 - **Layouts:** genes are drawn in the force-directed, anchored, ordered and
-  sample-row layouts and on walk rows. The tube maps draw none
+  sample-row layouts and on haplotype rows. The tube maps draw none
 
 View → **Genes** turns them off and on. The row is greyed, with the reason under
 it, in a tube map and where BandageJS has no genes to draw, and it is absent for
@@ -276,6 +298,7 @@ Auto-generated from `LINK_PARAMS` in [`src/address.ts`](https://github.com/GMOD/
 | `spec` | the graph and how it is drawn: a graph spec, JSON in the grammar bandage-core reads, stating only what differs from the defaults |
 | `view` | the layout point at the pane's centre and the zoom, as `x,y,scale`; absent when the drawing is fitted to the pane |
 | `node` | the selected node, by its name |
+| `slide` | where haplotype rows are slid to: the row the others line up to, counted from the reference at 0, then how many bp right each row is slid; absent when the drawing is fitted to the pane |
 <!-- prettier-ignore-end -->
 <!-- end generated: params -->
 
@@ -353,7 +376,7 @@ Auto-generated from `NOT_KEPT` in [`src/settings.ts`](https://github.com/GMOD/Ba
 | `data` | the graph's source and the cut read from it |
 | `walks` | the walks lifted |
 | `layout.along` | the walk the graph is drawn along |
-| `rows.kept` | the haplotypes the walk rows keep |
+| `rows.kept` | the haplotypes whose rows are kept |
 | `genes.data` | the hubs and assembly genes are read from |
 <!-- prettier-ignore-end -->
 <!-- end generated: not kept -->

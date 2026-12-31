@@ -541,7 +541,7 @@ async function k12Genes(page: Page, contig: string) {
     .click()
 
   await openPage(page, spec('walkrows'))
-  await waitForDrawing(page, /Walk rows/)
+  await waitForDrawing(page, /Haplotype rows/)
   const rowGenes = page.locator('#overlay-svg .row-gene title')
   await expect(rowGenes.first()).toHaveText('ycbF')
   const rows = await rowGenes.allTextContents()

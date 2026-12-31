@@ -1,4 +1,5 @@
 import {
+  MAX_RIBBON_ROWS,
   BOX_MODES,
   FACET_FIELDS,
   LAYOUT_MODES,
@@ -10,6 +11,7 @@ import {
 } from '@jbrowse/bandage-core'
 
 import { linkable } from './address'
+import { MAX_COMPARED_ROWS } from './derived'
 import { layoutName } from './describe'
 import { showAbout, showGuide, showOpenDialog } from './dialogs'
 import { exportBlocked, exportSvg } from './figure'
@@ -31,7 +33,9 @@ import { backboneOf, binding, referenceAssembly } from './reference'
 import { choiceLabel, showReferenceDialog } from './referenceDialog'
 import {
   nodeColorPreset,
+  shownIn,
   withLayout,
+  withMode,
   withNodeColor,
   withShown,
 } from './settings'
@@ -46,6 +50,7 @@ import {
   setWalkLinks,
 } from './sources'
 import {
+  current,
   abridged,
   drawnMode,
   effectiveEngine,
@@ -56,6 +61,8 @@ import {
   spec,
   state,
   tube,
+  rowsWanted,
+  showRowsPart,
   updateSpec,
 } from './state'
 import { stepOf, withStep } from './transform'
@@ -63,7 +70,7 @@ import { rebuild, scheduleDraw } from './view'
 import { liftWalks, setFacet, toggleWalk } from './walks'
 
 import type { MenuItem } from './menus'
-import type { ShownPart } from './settings'
+import type { RowsShownPart, ShownPart } from './settings'
 import type { Example } from './sources'
 import type {
   FoldStep,
@@ -100,12 +107,31 @@ const ENGINE_NAMES: readonly (readonly [LayoutEngineKind, string])[] = [
   ['stress', 'stress'],
 ]
 
+function rowsToggle(
+  label: string,
+  part: RowsShownPart,
+  disabled?: string,
+): MenuItem {
+  const show = shownIn({ rows: rowsWanted() }, part)
+  return {
+    label,
+    checked: show,
+    disabled: disabled !== undefined,
+    detail: disabled,
+    onClick: () => {
+      showRowsPart(part, !show)
+      applySettings('layout')
+    },
+  }
+}
+
 function chooseLayout(mode: LayoutModeValue, engine?: LayoutEngineKind) {
   if (state.stack.length > 0) {
     state.modeOverride = mode
     state.engineOverride = engine ?? state.engineOverride
+    state.rowsOverride = undefined
   } else {
-    updateSpec(s => withLayout(s, { mode, ...(engine ? { engine } : {}) }))
+    updateSpec(s => withLayout(withMode(s, mode), engine ? { engine } : {}))
     state.modeOverride = undefined
   }
   loadGenes()
@@ -415,6 +441,11 @@ function highlightItems(): MenuItem[] {
             label: f.label,
             radio: true,
             checked: facetOf().field === f.value,
+            disabled: f.value !== '' && !!current().bars,
+            detail:
+              f.value !== '' && current().bars
+                ? 'Haplotype rows already draw a row per haplotype'
+                : undefined,
             onClick: () => {
               setFacet(f.value)
             },
@@ -431,11 +462,30 @@ export function haplotypeItems(): MenuItem[] {
   const graph = state.graph
   const paths = graph?.paths?.length ?? 0
   const mode = drawnMode()
+  const haplotypeRows = current().bars
   const fragments = fragmentsOf(graph)
   const cut = state.source?.gbz
   const others = [
     ...(!tube() && pathColorsLegible(paths)
       ? [toggle('Colour every haplotype', 'paths')]
+      : []),
+    ...(haplotypeRows
+      ? [
+          rowsToggle(
+            'Ribbons between rows',
+            'rows.ribbons',
+            haplotypeRows.rows.length < MAX_RIBBON_ROWS
+              ? undefined
+              : `Too many rows to join: ribbons are drawn between up to ${MAX_RIBBON_ROWS}`,
+          ),
+          rowsToggle(
+            'Line up matching stretches',
+            'rows.align',
+            haplotypeRows.rows.length < MAX_COMPARED_ROWS
+              ? undefined
+              : `Too many rows to compare: up to ${MAX_COMPARED_ROWS} are lined up`,
+          ),
+        ]
       : []),
     ...(paths > 1
       ? [

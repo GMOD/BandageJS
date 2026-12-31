@@ -5,6 +5,8 @@ import {
   LABEL_PX,
   ALWAYS_IN_FULL_TEXT,
   RAMP_GRADIENT_CSS,
+  WALK_RIBBON_FORWARD,
+  WALK_STRIPE_PX,
   abgrToCssRgba,
   exonOutlineTree,
   exonStretches,
@@ -20,6 +22,8 @@ import {
   el,
   serializeEl,
   unlabelledText,
+  ribbonsKeyed,
+  walkRowPartTrees,
   walkRowsKey,
   walkRowsTree,
 } from '@jbrowse/bandage-core'
@@ -61,6 +65,9 @@ import type {
   RowGene,
   UnlabelledPlaceholders,
   WalkLift,
+  RowPitch,
+  WalkRowLink,
+  WalkRowShifts,
   WalkRows,
 } from '@jbrowse/bandage-core'
 
@@ -89,6 +96,10 @@ export interface Pane {
   labels: LabelLayout
   rowLabels: { label: string; y: number }[]
   walkBars: WalkRows | undefined
+  walkPitch?: RowPitch
+  walkShifts?: WalkRowShifts
+  leadRow?: number
+  ribbons?: readonly WalkRowLink[]
   // each walk row's genes, by walk name, as offsets along its bar
   rowGenes: Map<string, RowGene[]> | undefined
   // the reference-position ramp's interval, where the bars take its hues
@@ -324,20 +335,38 @@ function chips(p: Pane) {
 
 // Walk rows as core's element tree, so they read the same here, in the plugin
 // and in an exported figure
+const rowsFrame = (p: Pane) => ({
+  scaleX: p.scaleX,
+  scaleY: p.scaleY,
+  translateX: p.translateX,
+  translateY: p.translateY,
+  width: p.width,
+  height: p.height,
+  shifts: p.walkShifts,
+  ...p.walkPitch,
+})
+
+// The ribbons alone, which bend as the rows they join slide
+export const ribbonsLayer = (p: Pane) =>
+  p.walkBars && p.ribbons
+    ? walkRowPartTrees(
+        p.walkBars,
+        rowsFrame(p),
+        { ribbons: { show: true } },
+        p.ribbons,
+      ).ribbons
+    : undefined
+
 export function walkRowsLayer(p: Pane) {
   return p.walkBars
-    ? walkRowsTree(
-        p.walkBars,
-        {
-          scaleX: p.scaleX,
-          scaleY: p.scaleY,
-          translateX: p.translateX,
-          translateY: p.translateY,
-          width: p.width,
-          height: p.height,
-        },
-        { ramp: p.walkRamp, rowGenes: p.rowGenes },
-      )
+    ? elOf('g', {}, [
+        ribbonsLayer(p),
+        walkRowsTree(p.walkBars, rowsFrame(p), {
+          ramp: p.walkRamp,
+          rowGenes: p.rowGenes,
+          comparing: p.ribbons !== undefined || p.walkShifts !== undefined,
+        }),
+      ])
     : undefined
 }
 
@@ -364,11 +393,15 @@ export function overlaySvg(p: Pane) {
 
 export function overlayHtml(p: Pane) {
   const rows = p.rowLabels
-    .map(({ label, y }) => ({ label, screenY: y * p.scaleY + p.translateY }))
+    .map(({ label, y }, i) => ({
+      label,
+      leads: !!p.leadRow && i === p.leadRow,
+      screenY: y * p.scaleY + p.translateY,
+    }))
     .filter(({ screenY }) => screenY >= 0 && screenY <= p.height)
     .map(
-      ({ label, screenY }) =>
-        `<div class="row-label" style="top:${screenY}px">${esc(label)}</div>`,
+      ({ label, leads, screenY }) =>
+        `<div class="row-label${leads ? ' leads' : ''}" style="top:${screenY}px">${esc(label)}</div>`,
     )
   const sizes = p.labels.sizes.map(
     ({ text, x, y, color }) =>
@@ -583,6 +616,8 @@ export function graphKeyHtml(
     .join('')
 }
 
+const STRIPES_CSS = `repeating-linear-gradient(135deg, rgb(${WALK_RIBBON_FORWARD}) 0 ${WALK_STRIPE_PX * 0.4}px, transparent 0 ${WALK_STRIPE_PX}px)`
+
 // The chevrons walk rows draw along a stretch walked against the reference,
 // over a key swatch
 function chevronSwatch() {
@@ -631,7 +666,7 @@ export function walkRowsKeyHtml(entries: KeyEntry[]) {
                       ? undefined
                       : e.swatch.kind === 'gap'
                         ? `background:${e.swatch.fill};height:${e.swatch.px}px`
-                        : `background:${e.swatch.fill}`,
+                        : `background:${e.swatch.stripes ? STRIPES_CSS : e.swatch.fill}`,
                 },
                 e.swatch.kind === 'bar' && e.swatch.chevrons
                   ? chevronSwatch()
@@ -672,6 +707,8 @@ export function legendsHtml(o: {
   at: (walk: LiftedWalk) => string | undefined
   paths: { name: string; label: string; color: string }[]
   walkBars: WalkRows | undefined
+  ribbons?: readonly WalkRowLink[]
+  aligned?: boolean
   // what the walk rows' key calls the reference, as the graph's key does
   referenceName: string
   // the walk rows' gene key, with the rows it couldn't read genes for
@@ -712,6 +749,9 @@ export function legendsHtml(o: {
             ramp: o.walkRamp,
             rampCss: RAMP_GRADIENT_CSS,
             genes: o.rowGenes,
+            comparing: o.ribbons || o.aligned ? {} : undefined,
+            ribbons: ribbonsKeyed(o.ribbons),
+            aligned: o.aligned,
             abridged: o.abridged,
             medium: o.medium,
           }),

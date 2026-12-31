@@ -1,4 +1,4 @@
-import { figureSvg } from '@jbrowse/bandage-core'
+import { ROW_HEIGHT_PX, figureSvg } from '@jbrowse/bandage-core'
 
 import { referenceName } from './reference'
 import {
@@ -13,6 +13,22 @@ import {
 
 import type { GraphSpec } from '@jbrowse/bandage-core'
 
+// Room beyond the rows for the figure's margins and key
+const FIGURE_ROOM_PX = 400
+
+// The tallest the figure can be: the pane, or as much as holds every row, which
+// the pane scrolls through and a figure cannot
+function figureHeight() {
+  const { bars, pitch } = current()
+  return bars
+    ? Math.max(
+        state.height,
+        (bars.rows.length + 1) * (pitch?.rowPx ?? ROW_HEIGHT_PX) +
+          FIGURE_ROOM_PX,
+      )
+    : state.height
+}
+
 // The spec the figure draws: the drawing's, at the pane's size, naming the
 // reference as the key on screen does, and fitted to a popped bubble's own
 // extent as it is on screen
@@ -22,9 +38,18 @@ function figureSpec(): GraphSpec {
   return {
     ...s,
     width: state.width,
-    height: state.height,
+    height: figureHeight(),
     ...(name ? { labels: { ...s.labels, reference: { value: name } } } : {}),
     ...(state.stack.length > 0 ? { frame: 'drawing' } : {}),
+    ...(current().bars
+      ? {
+          facet: undefined,
+          rows: {
+            ribbons: { show: current().ribbons !== undefined },
+            ...(current().rowShifts ? { align: 'shared' } : {}),
+          },
+        }
+      : {}),
   }
 }
 
@@ -49,6 +74,7 @@ export function exportSvg() {
     abridged: abridged(),
     genes: shown('genes') ? state.genes : undefined,
     walkRows: d.bars,
+    walkRowPitch: d.pitch,
     rowGenes: d.rowGenes,
     rowGeneGaps: state.walkGeneNote,
     walkStrip: strip && {

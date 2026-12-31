@@ -13,6 +13,7 @@ import {
 import type {
   FacetSetting,
   GraphSpec,
+  LayoutModeValue,
   LayoutSpec,
   Shown,
 } from '@jbrowse/bandage-core'
@@ -39,6 +40,9 @@ export const THICKNESSES = [
 
 type Change<V> = (s: GraphSpec, value: V) => GraphSpec
 
+// The parts of haplotype rows a menu switches
+export type RowsShownPart = 'rows.ribbons' | 'rows.align'
+
 // The parts of the drawing the menus show or hide, by their place in the spec
 export type ShownPart =
   | 'bubbles'
@@ -48,6 +52,7 @@ export type ShownPart =
   | 'genes'
   | 'labels.lengths'
   | 'rows'
+  | RowsShownPart
   | 'ends'
 
 interface Switch {
@@ -90,6 +95,23 @@ const SWITCHES: Record<ShownPart, Switch> = {
     of: s => s.rows,
     with: (s, show) => ({ ...s, rows: { ...s.rows, show } }),
   },
+  'rows.ribbons': {
+    of: s => s.rows?.ribbons,
+    with: (s, show) => ({
+      ...s,
+      rows: {
+        ...s.rows,
+        ribbons: { show },
+      },
+    }),
+  },
+  'rows.align': {
+    of: s => ({ show: s.rows?.align === 'shared' }),
+    with: (s, show) => ({
+      ...s,
+      rows: { ...s.rows, align: show ? 'shared' : undefined },
+    }),
+  },
   ends: {
     of: s => s.ends,
     with: (s, show) => ({ ...s, ends: { ...s.ends, show } }),
@@ -107,6 +129,24 @@ export const withLayout: Change<LayoutSpec> = (s, layout) => ({
   ...s,
   layout: { ...s.layout, ...layout },
 })
+
+// Picking haplotype rows sorts them, joins them by ribbons and lines them up,
+// and another layout drops all three, which only its rows draw
+export const withMode: Change<LayoutModeValue> = (s, mode) => {
+  const {
+    sort: _sort,
+    ribbons: _ribbons,
+    align: _align,
+    ...rows
+  } = s.rows ?? {}
+  return {
+    ...withLayout(s, { mode }),
+    rows:
+      mode === 'walkrows'
+        ? { ...rows, sort: 'shared', align: 'shared', ribbons: { show: true } }
+        : rows,
+  }
+}
 
 export const withFacet: Change<FacetSetting['field']> = (s, field) => ({
   ...s,
@@ -218,7 +258,7 @@ export const NOT_KEPT: Readonly<Record<string, string>> = {
   data: "the graph's source and the cut read from it",
   walks: 'the walks lifted',
   'layout.along': 'the walk the graph is drawn along',
-  'rows.kept': 'the haplotypes the walk rows keep',
+  'rows.kept': 'the haplotypes whose rows are kept',
   'genes.data': 'the hubs and assembly genes are read from',
 }
 

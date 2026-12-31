@@ -78,10 +78,11 @@ gives a window size that fits.
 
 ### 6. Compare the haplotypes
 
-Under Layout → **Walk rows**, BandageJS draws each walk as a bar as long as the
-haplotype's bp:
+Under Layout → **Haplotype rows**, BandageJS draws each haplotype as a bar as
+long as its bp, and joins each row to the next by ribbons where the two take the
+same path:
 
-![Walk rows for GRCh38 and eight HPRC haplotypes across LPA](../img/tutorial/cut_rows.png)
+![Haplotype rows for GRCh38 and eight HPRC haplotypes across LPA](../img/tutorial/cut_rows.png)
 
 - Coloured stretches follow the reference; dark stretches are sequence GRCh38
   lacks

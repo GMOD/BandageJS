@@ -3,7 +3,7 @@ import type { WalkLayer } from '@jbrowse/bandage-core'
 
 export const asked: {
   walks: WalkLayer[]
-  link?: { node?: string; view?: View }
+  link?: { node?: string; view?: View; slide?: string }
 } = { walks: [] }
 
 export function setAsideAsked() {

@@ -15,11 +15,11 @@ BandageJS draws genome graphs in a web browser, in the style of
 
 <table>
 <tr>
-<td width="50%"><a href="docs/gallery.md"><img src="img/amy1_threads.png" alt="Three human haplotypes through the amylase genes"></a><br>Three human haplotypes through the amylase genes</td>
-<td width="50%"><a href="docs/gallery.md"><img src="img/ecoli_genes.png" alt="An E. coli pangenome with K-12's genes"></a><br>An E. coli pangenome with K-12's genes</td>
+<td width="50%"><a href="docs/gallery.md"><img src="img/cfh_graph.png" alt="The CFH genes as a graph, with an edge that skips CFHR3 and CFHR1"></a><br>The CFH genes as a graph, with an edge that skips CFHR3 and CFHR1</td>
+<td width="50%"><a href="docs/gallery.md"><img src="img/cfh_rows.png" alt="The same genes, one row per haplotype"></a><br>The same genes, one row per haplotype</td>
 </tr>
 <tr>
-<td width="50%"><a href="docs/gallery.md"><img src="img/kiv2_strip.png" alt="Walk rows under the graph of the LPA gene"></a><br>Walk rows under the graph of the LPA gene</td>
+<td width="50%"><a href="docs/gallery.md"><img src="img/amy1_threads.png" alt="Haplotypes take different routes through the amylase genes"></a><br>Haplotypes take different routes through the amylase genes</td>
 <td width="50%"><a href="docs/gallery.md"><img src="img/assembly_graph.png" alt="A de novo assembly graph"></a><br>A de novo assembly graph</td>
 </tr>
 </table>

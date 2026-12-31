@@ -111,7 +111,11 @@ try {
   const spec = JSON.parse(params.get('spec'))
   params.set(
     'spec',
-    JSON.stringify({ ...spec, layout: { ...spec.layout, mode: 'walkrows' } }),
+    JSON.stringify({
+      ...spec,
+      layout: { ...spec.layout, mode: 'walkrows' },
+      rows: { sort: 'shared', align: 'shared', ribbons: { show: true } },
+    }),
   )
   address.hash = params.toString()
   await page.goto(address.href)

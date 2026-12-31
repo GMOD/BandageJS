@@ -25,8 +25,8 @@ A graph with a reference is laid out by a second force-directed engine,
 which draws the reference straight and places each variant against it. A
 reference that passes a node twice keeps FMMM, which draws its loop as a ring.
 The Layout menu has both. bandage-core adds the layouts along the reference,
-such as walk rows and the tube map, which the [user guide](guide.md#layouts)
-lists.
+such as haplotype rows and the tube map, which the
+[user guide](guide.md#layouts) lists.
 
 ## A region of a whole-genome pangenome
 
@@ -61,8 +61,9 @@ rather than only listing them.
   the copies of a repeat are drawn apart
 - **Panels:** one panel per haplotype on a shared layout, coloured along its
   length
-- **Walk rows:** one bar per haplotype along its own sequence, so a repeat
-  expansion shows as a longer bar, and loaded genes are drawn on each bar
+- **Haplotype rows:** one bar per haplotype along its own sequence, joined to
+  the next by ribbons where the two take the same path, so a repeat expansion
+  shows as a longer bar and an inversion as a crossed ribbon
 
 The [user guide](guide.md#highlighting-haplotypes) covers each.
 
@@ -84,7 +85,7 @@ A de novo assembly opens in both, and BandageJS draws it with Bandage's layout.
 | Formats read    | GFA, FASTG, Velvet LastGraph, ASQG, Trinity FASTA     | GFA and rGFA, plain or gzipped; walk files and gbz-base databases by range requests                                                |
 | Graph size      | The whole graph in memory                             | A whole GFA, or a region cut from a whole-genome pangenome                                                                         |
 | Layout          | FMMM, a different picture each run                    | The same FMMM, seeded so a graph always draws the same; a stress layout and layouts along the reference                            |
-| Paths and walks | One path at a time, typed by hand, such as `9+, 12-`  | Every walk drawable: overlaid threads, a panel per walk, walk rows, tube map                                                       |
+| Paths and walks | One path at a time, typed by hand, such as `9+, 12-`  | Every walk drawable: overlaid threads, a panel per walk, haplotype rows, tube map                                                  |
 | Reference       | None                                                  | From rGFA tags or a chosen walk; nodes placed and coloured by reference position                                                   |
 | Genes           | None                                                  | Gene tracks read from JBrowse hubs, or your own GFF3, GTF or BED                                                                   |
 | Bubbles         | None                                                  | Found in the graph, each openable on its own                                                                                       |

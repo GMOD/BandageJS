@@ -65,7 +65,7 @@ test('walk rows draw chevrons over a stretch walked against the reference, after
         translateX: -180,
         translateY: 20,
         walkBars: { origin: 1000, reference: walkRow('GRCh38', false), rows },
-      })!,
+      }) ?? '',
     )
   const svg = drawn([walkRow('R', true)])
   const rowSvg = svg.slice(svg.lastIndexOf('data-testid="graph-walk-row"'))

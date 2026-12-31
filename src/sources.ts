@@ -44,7 +44,7 @@ import {
   referenceWindow,
 } from './reference'
 import { parseRegion } from './region'
-import { withLayout } from './settings'
+import { withMode } from './settings'
 import {
   abridged,
   clearInteraction,
@@ -754,7 +754,7 @@ export async function loadExamples() {
 export function openExample(x: Example) {
   const mode = x.layout
   if (mode) {
-    updateSpec(s => withLayout(s, { mode }))
+    updateSpec(s => withMode(s, mode))
   }
   if ('file' in x) {
     const url = `examples/${x.file}`
@@ -819,11 +819,11 @@ function openLinked(linked: GraphSpec) {
 // The graph the page's address names, with the settings it states, else the
 // first example
 export function openFromAddress(hash: string) {
-  const { spec: linked, view, node, problems } = readAddress(hash)
+  const { spec: linked, view, node, slide, problems } = readAddress(hash)
   if (problems.length) {
     notify(`The link does not read: ${problems.join('; ')}`)
   }
-  askView({ view, node })
+  askView({ view, node, slide })
   if (linked) {
     openLinked(linked)
   } else {

@@ -6,11 +6,17 @@ Only HG00133#1 passes through the large loop:
 
 ![GRCh38, HG00097#1 and HG00133#1 overlaid on the KIV-2 graph](../img/kiv2_overlay.png)
 
-Walk rows for eight HPRC samples sit under the LPA KIV-2 graph. With the pointer
-on HG01123#2's bar, BandageJS rings the node at that position, and ticks mark
-where the other walks pass that node:
+The complement C4 genes are drawn as haplotype rows, one per haplotype, with
+ribbons joining each row to the one above and the rows slid so that what they
+share lines up. HG01081#1 has 33 kb more than GRCh38, an extra copy of C4A with
+its neighbours, which hangs off to the left. HG00146#2 has 33 kb less:
 
-![LPA KIV-2 in eight HPRC samples, force-directed with its walk rows beneath](../img/kiv2_strip.png)
+![C4A and C4B in GRCh38 and four HPRC samples, as haplotype rows](../img/c4_rows.png)
+
+FLNA and EMD are turned round in HG01123#2 and HG02055#2, which the blue ribbon
+marks:
+
+![FLNA and EMD in GRCh38 and four HPRC samples, as haplotype rows](../img/flna_rows.png)
 
 The CFH locus and its CFHR genes are drawn for three HPRC samples. An edge skips
 CFHR3 and CFHR1. HG02055 and HG01123 take it, so they are 85 kb shorter here
@@ -23,13 +29,15 @@ and CFHR1. HG02055#1 takes the edge that skips them, and runs 85 kb short:
 
 ![GRCh38, HG00097#1 and HG02055#1 through CFH, one panel each](../img/cfh_facet.png)
 
-The amylase locus is drawn as walk rows for four HPRC samples, with CAT's genes
-boxed and named. The boxes count AMY1 copies: one at 146 kb, two at 168 kb,
-three at 240 kb (as in GRCh38) and four at 318 kb. Charcoal marks a stretch off
-GRCh38's path, a thin line a stretch the graph left out (19 kb in HG00097#1),
-and "≥ 227 kb" is the least length of a walk that leaves the cut region:
+The amylase locus is drawn as haplotype rows for four HPRC samples, with CAT's
+genes boxed and named. The boxes count AMY1 copies: one at 146 kb, two at 168
+kb, three at 240 kb (as in GRCh38) and four at 318 kb. Charcoal marks a stretch
+off GRCh38's path, a thin line a stretch the graph left out (19 kb in
+HG00097#1), and "≥ 227 kb" is the least length of a walk that leaves the cut
+region. Stripes mark where two rows both have sequence that the graph puts on
+separate paths, as it does with many of the copies here:
 
-![The amylase locus in four HPRC samples, as walk rows with their genes](../img/amy1_rows.png)
+![The amylase locus in four HPRC samples, as haplotype rows with their genes](../img/amy1_rows.png)
 
 A slice of an HPRC rGFA draws HLA-DRB5, DRB6 and DRB1 force-directed. An edge
 skips a stretch of GRCh38, and the large loop is sequence that GRCh38 lacks:

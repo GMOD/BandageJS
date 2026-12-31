@@ -435,7 +435,7 @@ test('walk rows fit clear of the labels naming them', async ({ page }) => {
     page,
     gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
   )
-  await waitForDrawing(page, /Walk rows/)
+  await waitForDrawing(page, /Haplotype rows/)
   const labels = page.locator('#overlay-html .row-label')
   await expect(labels).toHaveCount(5)
   const right = await labels.evaluateAll(ls =>
@@ -454,7 +454,7 @@ test("pointing at a haplotype's walk row names the node it passes there", async 
     page,
     gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
   )
-  await waitForDrawing(page, /Walk rows/)
+  await waitForDrawing(page, /Haplotype rows/)
   const sakai = page.locator('#overlay-html .row-label', { hasText: 'Sakai' })
   const label = (await sakai.boundingBox())!
   const info = page.locator('#info')
@@ -473,7 +473,7 @@ test('walk rows follow a zoom, and are built again once it rests', async ({
     page,
     gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
   )
-  await waitForDrawing(page, /Walk rows/)
+  await waitForDrawing(page, /Haplotype rows/)
   const rows = page.locator('#walk-rows')
   const width = () => rows.evaluate(g => g.getBoundingClientRect().width)
   const before = await width()

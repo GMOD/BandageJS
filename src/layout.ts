@@ -11,6 +11,7 @@ import {
   effectiveMode,
   full,
   layoutFit,
+  rowsWanted,
   showTransformed,
   spec,
   state,
@@ -68,6 +69,7 @@ export async function relayout(
     if (request === liveLayout && state.graph === graph) {
       state.layout = result
       state.layoutMode = layoutMode
+      state.layoutRows = rowsWanted()
       state.layoutMs = duration
       const holds =
         wasAlong && result.referenceAxis === true && state.owner === 'user'

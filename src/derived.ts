@@ -1,7 +1,9 @@
 import {
   LAYOUT_MODES,
+  MAX_RIBBON_ROWS,
   RAMP_GRADIENT_CSS,
   bubbleHalos,
+  firstRowLinks,
   graphBubbles,
   deletionDrawing,
   deletionEdges,
@@ -11,12 +13,17 @@ import {
   labelledNodeLengths,
   liftedRowInks,
   nodeInk,
+  partLinks,
   pathLegend,
+  ribbonPitch,
+  sharedRowOrder,
   tubeMapPicture,
   walkLabelsOf,
   walkLift,
   walkRowLabels,
+  walkRowGuides,
   walkRows,
+  wholeRowShifts,
   walkRowsKey,
   walkRowsTree,
   placeRowGenes,
@@ -45,6 +52,7 @@ import type {
   RowGene,
   RowInk,
   StripFrame,
+  WalkRowLink,
   WalkRows,
 } from '@jbrowse/bandage-core'
 
@@ -114,6 +122,70 @@ export const rowsOf = memo(
   (graph: Graph | undefined, region: Region | undefined) =>
     graph ? walkRows(graph, region) : undefined,
 )
+
+// Rows compared node by node, past which ordering them holds the page up
+export const MAX_COMPARED_ROWS = 50
+
+// Room above and below the rows that keeps the last one clear of the zoom
+// buttons and the caption and hint under them
+const ROWS_MARGIN_PX = 120
+
+type RowsPart = NonNullable<GraphSpec['rows']>
+
+// What the rows line up by, and where that puts them over their whole length
+function alignmentOf(bars: WalkRows, links: readonly WalkRowLink[]) {
+  const rows = [bars.reference, ...bars.rows]
+  const guides = walkRowGuides(rows, links, firstRowLinks(rows))
+  return { guides, shifts: wholeRowShifts(guides, rows) }
+}
+
+const comparedRowsOf = memo(
+  (
+    graph: Graph | undefined,
+    region: Region | undefined,
+    sort: RowsPart['sort'],
+    ribbons: boolean,
+    align: RowsPart['align'],
+  ) => {
+    const plain = rowsOf(graph, region)
+    const compared =
+      graph &&
+      plain &&
+      plain.rows.length < MAX_COMPARED_ROWS &&
+      (sort || ribbons || align === 'shared')
+        ? walkRows(graph, region, undefined, { visits: true })
+        : undefined
+    const bars =
+      compared && sort === 'shared'
+        ? {
+            ...compared,
+            rows: sharedRowOrder([compared.reference, ...compared.rows])
+              .slice(1)
+              .flatMap(i => compared.rows[i - 1] ?? []),
+          }
+        : (compared ?? plain)
+    const joined = ribbons && !!bars && bars.rows.length < MAX_RIBBON_ROWS
+    const links =
+      compared && bars && partLinks(bars, { ribbons: { show: joined }, align })
+    return (
+      bars && {
+        bars,
+        links,
+        joined: joined && links !== undefined,
+        ...(links && align === 'shared' ? alignmentOf(bars, links) : {}),
+      }
+    )
+  },
+)
+
+// The haplotype rows layout's rows as the spec's rows part asks: each under
+// the one it shares the most sequence with, joined by ribbons where there are
+// few enough to read them, and slid to line up with each other
+export const haplotypeRowsOf = (
+  graph: Graph | undefined,
+  region: Region | undefined,
+  { sort, ribbons, align }: RowsPart,
+) => comparedRowsOf(graph, region, sort, ribbons?.show ?? false, align)
 
 // Each row's genes along its bar, as walk rows or the strip draws them: the
 // reference row's from the backbone's genes, the others' from their own
@@ -288,6 +360,8 @@ export const drawnExtras = memo(
     genesShown: boolean,
     genes: GeneModel[] | undefined,
     walkGenes: Map<string, GeneModel[]> | undefined,
+    height: number,
+    rows: RowsPart | undefined,
   ) => {
     const f = graphFacts(graph)
     const positions = layout?.nodePositions
@@ -296,7 +370,12 @@ export const drawnExtras = memo(
     const drawing = graph
       ? deletionDrawing(graph, onNodes ? f.allDeletions : [], deletionsShown)
       : NO_DELETIONS
-    const bars = m === 'walkrows' ? rowsOf(graph, region) : undefined
+    const drawnRows =
+      m === 'walkrows' ? haplotypeRowsOf(graph, region, rows ?? {}) : undefined
+    const bars = drawnRows?.bars
+    const pitch = drawnRows?.joined
+      ? ribbonPitch(drawnRows.bars.rows.length + 1, height - 2 * ROWS_MARGIN_PX)
+      : undefined
     return {
       halos:
         bubblesShown && onNodes && graph && positions
@@ -307,9 +386,13 @@ export const drawnExtras = memo(
           ? genePins(graph, genes, positions, layout.stranded)
           : [],
       bars,
+      ribbons: drawnRows?.joined ? drawnRows.links : undefined,
+      rowGuides: drawnRows?.guides,
+      rowShifts: drawnRows?.shifts,
+      pitch,
       rowGenes:
         genesShown && bars ? rowGenesOf(bars, genes, walkGenes) : undefined,
-      rowLabels: walkRowLabels(bars, layout),
+      rowLabels: walkRowLabels(bars, layout, pitch),
       deletions: drawing.shown,
       drawing,
       ramp: tubeMap ? undefined : positionRamp(spec, graph),

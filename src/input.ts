@@ -16,6 +16,7 @@ import { showGuide } from './dialogs'
 import { focusFind, revealNode } from './find'
 import { focusLocate } from './locate'
 import { droppedHandle } from './recent'
+import { rowShifts, setLeadRow } from './rowFollow'
 import { store, stored } from './settings'
 import { openFile } from './sources'
 import { axis, current, pixelRows, state, tube } from './state'
@@ -49,21 +50,31 @@ function local(
 
 // The walk row whose bar is under a screen point, and how far along it
 function walkRowAtScreen(sx: number, sy: number) {
-  const bars = current().bars
+  const { bars, pitch } = current()
   if (!bars) {
     return undefined
   }
   const { scaleX, scaleY } = axis()
-  const i = Math.round((sy - state.translateY) / (ROW_HEIGHT_PX * scaleY))
+  const rowPx = (pitch?.rowPx ?? ROW_HEIGHT_PX) * scaleY
+  const i = Math.round((sy - state.translateY) / rowPx)
   const row = [bars.reference, ...bars.rows][i]
-  const y = i * ROW_HEIGHT_PX * scaleY + state.translateY
-  const offset = (sx - state.translateX) / scaleX - bars.origin
+  const y = i * rowPx + state.translateY
+  const offset =
+    (sx - state.translateX) / scaleX - bars.origin - (rowShifts()?.[i] ?? 0)
   return row &&
     Math.abs(sy - y) <= WALK_BAR_PX / 2 + 2 &&
     offset >= 0 &&
     offset <= barEnd(row)
-    ? { row, offset }
+    ? { row, index: i, offset }
     : undefined
+}
+
+// The row a gesture on its bar starts from leads the others
+function leadFrom(p: { x: number; y: number }) {
+  const at = walkRowAtScreen(p.x, p.y)
+  if (at) {
+    setLeadRow(at.index)
+  }
 }
 
 // The node a walk row's bar passes through under a screen point, while no
@@ -145,6 +156,8 @@ function bindSurface(canvas: HTMLCanvasElement) {
     canvas.setPointerCapture(e.pointerId)
     const p = local(e, canvas)
     pointers.set(e.pointerId, p)
+    state.gesturing = true
+    leadFrom(p)
     if (pointers.size === 1) {
       const nodeId =
         e.pointerType === 'mouse' && !tube()
@@ -208,6 +221,8 @@ function bindSurface(canvas: HTMLCanvasElement) {
     }
     if (pointers.size === 0) {
       const tapped = gesture && !gesture.moved
+      state.gesturing = false
+      viewportMoved()
       gesture = undefined
       pinch = undefined
       canvas.classList.remove('dragging')
@@ -269,6 +284,7 @@ ui.pane.addEventListener(
       e,
       eventElement(e)?.closest('.facet')?.querySelector('canvas') ?? ui.canvas,
     )
+    leadFrom(p)
     zoomAt(wheelZoomFactor(e), p.x, p.y)
   },
   { passive: false },

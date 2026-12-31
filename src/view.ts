@@ -65,6 +65,7 @@ import {
   unlabelledCount,
   walkAt,
   walkKeyHtml,
+  ribbonsLayer,
   walkRowsLayer,
 } from './overlays'
 import {
@@ -74,6 +75,13 @@ import {
   referenceWindow,
   targetOf,
 } from './reference'
+import {
+  followRows,
+  leadRow,
+  restRows,
+  rowShifts,
+  slidingShort,
+} from './rowFollow'
 import { cutsAgain, forgetInFull, loadInFull } from './sources'
 import {
   abridged,
@@ -113,6 +121,8 @@ import type {
   ResolvedGraphSpec,
   UnlabelledPlaceholders,
   WalkLift,
+  RowPitch,
+  WalkRowShifts,
   WalkRows,
 } from '@jbrowse/bandage-core'
 
@@ -152,6 +162,8 @@ function measure(
   layout: LayoutResult | undefined,
   region: Region | undefined,
   bars: WalkRows | undefined,
+  pitch: RowPitch | undefined,
+  shifts: WalkRowShifts | undefined,
   widthPx: number,
 ) {
   return layout
@@ -159,7 +171,15 @@ function measure(
         region,
         extent:
           bars && layout.extent
-            ? walkRowsExtent(bars, undefined, { widthPx })
+            ? walkRowsExtent(
+                bars,
+                pitch,
+                {
+                  widthPx,
+                  comparing: pitch !== undefined || shifts !== undefined,
+                },
+                shifts,
+              )
             : undefined,
       })
     : undefined
@@ -171,19 +191,23 @@ const boundsOf = memo(
     layout: LayoutResult | undefined,
     region: Region | undefined,
     bars: WalkRows | undefined,
+    pitch: RowPitch | undefined,
+    shifts: WalkRowShifts | undefined,
     widthPx: number,
     _positionsVersion: number,
-  ) => measure(layout, region, bars, widthPx),
+  ) => measure(layout, region, bars, pitch, shifts, widthPx),
 )
 
 // The room counts only where there are bars: it changes as the key opens and
 // closes, and new bounds put up new facet panels
 const boundsKeys = () => {
-  const { bars, rowLabels } = current()
+  const { bars, pitch, rowLabels, rowShifts: shifts } = current()
   return [
     state.layout,
     state.stack.length === 0 ? state.region : undefined,
     bars,
+    pitch,
+    shifts,
     bars ? layoutFit().width - labelGutterOf(rowLabels) - FIT_PADDING : 0,
   ] as const
 }
@@ -306,6 +330,7 @@ export function fit() {
 
 export function fitView() {
   state.owner = 'fit'
+  restRows()
   fit()
   rebuild()
 }
@@ -606,6 +631,17 @@ function uploadPane(batch: Batch) {
 
 let rebuildTimer: ReturnType<typeof setTimeout> | undefined
 
+let followTimer: ReturnType<typeof setTimeout> | undefined
+
+// Lines the rows up over what the pane shows clear of their names, unless a
+// pointer still holds the drawing, which its release does instead
+function settleRows() {
+  if (!state.gesturing) {
+    followRows(labelGutterOf(current().rowLabels), state.width)
+    scheduleDraw()
+  }
+}
+
 export function viewportMoved() {
   const built = state.built
   if (
@@ -616,6 +652,10 @@ export function viewportMoved() {
   ) {
     clearTimeout(rebuildTimer)
     rebuildTimer = setTimeout(rebuild, REBUILD_DEBOUNCE_MS)
+  }
+  if (current().rowShifts) {
+    clearTimeout(followTimer)
+    followTimer = setTimeout(settleRows, REBUILD_DEBOUNCE_MS)
   }
   scheduleDraw()
 }
@@ -885,6 +925,9 @@ function drawWalkRows(p: Pane | undefined) {
   }
   const inputs = [
     p.walkBars,
+    p.walkPitch,
+    p.ribbons,
+    p.walkShifts,
     p.walkRamp?.start,
     p.walkRamp?.end,
     p.rowGenes,
@@ -920,6 +963,38 @@ function drawWalkRows(p: Pane | undefined) {
         rowsBuilt = undefined
         scheduleDraw()
       }, REBUILD_DEBOUNCE_MS)
+    }
+  }
+  slideRows(p, t, margin)
+}
+
+let sliding = false
+
+// Rows on their way to their place, as the rows built in it moved short of it,
+// with the ribbons between them bent to meet
+function slideRows(p: Pane, t: RowsTransform, margin: number) {
+  const short = slidingShort()
+  if (short || sliding) {
+    sliding = short !== undefined
+    ui.walkRows.querySelectorAll('[data-row]').forEach(row => {
+      const bp = short?.[Number(row.getAttribute('data-row'))] ?? 0
+      row.setAttribute('transform', `translate(${bp * t.scaleX} 0)`)
+    })
+    const ribbons = ribbonsLayer({
+      ...p,
+      ...t,
+      height: p.height + 2 * margin,
+      walkShifts: p.walkShifts?.map(
+        (shift, row) => shift + (short?.[row] ?? 0),
+      ),
+    })
+    if (ribbons) {
+      ui.walkRows
+        .querySelector('.walk-row-ribbons')
+        ?.replaceWith(svgDom(ribbons))
+    }
+    if (short) {
+      scheduleDraw()
     }
   }
 }
@@ -974,6 +1049,8 @@ function legendsOf(
         overlaps: graph.walkOverlaps,
         paths: pathsDrawn() && graph.paths ? pathLegend(graph.paths) : [],
         walkBars: d.bars,
+        ribbons: d.ribbons,
+        aligned: d.rowShifts !== undefined,
         referenceName: keyReference(),
         rowGenes: d.rowGenes?.size ? state.walkGeneNote : undefined,
         walkRamp: d.bars ? rampInterval(d.ramp) : undefined,
@@ -1134,6 +1211,10 @@ function drawOverlays() {
     labels,
     rowLabels: d.rowLabels,
     walkBars: d.bars,
+    walkPitch: d.pitch,
+    ribbons: d.ribbons,
+    walkShifts: rowShifts(),
+    leadRow: leadRow(),
     rowGenes: d.rowGenes,
     walkRamp,
     regionEnd: state.region?.end,

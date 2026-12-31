@@ -25,14 +25,14 @@ import {
   walkView,
 } from './derived'
 import { coreRegion } from './region'
-import { loadSpec, saveSpec, shownIn } from './settings'
+import { loadSpec, saveSpec, shownIn, withMode, withShown } from './settings'
 import { stepOf, transformed } from './transform'
 
 import type { GbzSource } from './gbz'
 import type { Region } from './jbrowse'
 import type { Entry } from './recent'
 import type { Declaration } from './reference'
-import type { ShownPart } from './settings'
+import type { RowsShownPart, ShownPart } from './settings'
 import type {
   AbridgedCut,
   Bounds,
@@ -145,10 +145,14 @@ export const state = {
   // can't take
   modeOverride: undefined as LayoutModeValue | undefined,
   engineOverride: undefined as LayoutEngineKind | undefined,
+  // how it draws haplotype rows, where a switch was turned in the bubble
+  rowsOverride: undefined as GraphSpec['rows'],
   layout: undefined as LayoutResult | undefined,
   // the mode that drew `layout`, which is force-directed when the chosen one
   // can't draw the graph
   layoutMode: 'force' as LayoutModeValue,
+  // how the layout on screen draws its rows, which holds while another is made
+  layoutRows: undefined as GraphSpec['rows'],
   referencePath: '',
   // the walks lifted out of the drawing, each with the colour it was given
   walkLayers: [] as WalkLayer[],
@@ -167,6 +171,8 @@ export const state = {
   width: 0,
   height: 0,
   legendSize: { width: 0, height: 0 },
+  // whether a pointer is held down on the drawing
+  gesturing: false,
   // where the pointer is over the drawing, in pane px
   pointer: undefined as { x: number; y: number } | undefined,
   hoveredNode: null as string | null,
@@ -202,6 +208,23 @@ export const keyMovesFit = (room: number) =>
 
 export function effectiveMode() {
   return state.modeOverride ?? layoutOf().mode
+}
+
+// How the chosen layout draws its rows: as the spec states, or as picking
+// haplotype rows would where a popped bubble draws them in another's place
+export const rowsWanted = () =>
+  state.modeOverride === 'walkrows'
+    ? (state.rowsOverride ?? withMode(stated, 'walkrows').rows)
+    : stated.rows
+
+// Shows or hides a part of the rows, in a popped bubble that draws them in
+// another layout's place for that bubble alone
+export function showRowsPart(part: RowsShownPart, show: boolean) {
+  if (state.modeOverride === 'walkrows') {
+    state.rowsOverride = withShown({ rows: rowsWanted() }, part, show).rows
+  } else {
+    updateSpec(s => withShown(s, part, show))
+  }
 }
 
 const NO_GRAPH: Graph = { name: '', nodes: [], edges: [] }
@@ -377,11 +400,19 @@ export const current = () =>
     shown('genes'),
     state.genes,
     state.walkGenes,
+    state.layoutMode === 'walkrows' ? state.height : 0,
+    state.layoutRows,
   )
 
 // The lifted walks, and a lift of each alone while they are side by side
 export const walks = () =>
-  walkView(state.graph, resolved(), drawSpec(), !!tube(), facetOf().field)
+  walkView(
+    state.graph,
+    resolved(),
+    drawSpec(),
+    !!tube(),
+    current().bars ? '' : facetOf().field,
+  )
 
 export const pathsDrawn = () =>
   (shown('paths') || !!tube()) &&

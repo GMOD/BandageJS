@@ -35,7 +35,32 @@ const CFH = 'chr1:196639999-196900000'
 
 const AMY1 = 'chr1:103539999-103780000'
 
+const HAPLOTYPE_ROWS = {
+  layout: { mode: 'walkrows' },
+  rows: { sort: 'shared', align: 'shared', ribbons: { show: true } },
+}
+
+// a thumbnail of the home page, the drawing alone at a width whose labels
+// still read there
+const THUMB = { size: [640, 460], scale: 2, bare: true }
+
 const FIGURES = {
+  cfh_graph: {
+    spec: hprc(CFH, ['HG00097', 'HG02055']),
+    ...THUMB,
+  },
+  cfh_rows: {
+    spec: hprc(CFH, ['HG00097', 'HG02055'], HAPLOTYPE_ROWS),
+    ...THUMB,
+  },
+  flna_rows: {
+    spec: hprc(
+      'chrX:154320000-154420000',
+      ['HG00097', 'HG01123', 'HG02055'],
+      HAPLOTYPE_ROWS,
+    ),
+    ...THUMB,
+  },
   amy1_threads: {
     spec: hprc(AMY1, ['HG00099#2', 'HG002#2', 'HG02258#1'], {
       walks: lifted(
@@ -45,7 +70,37 @@ const FIGURES = {
         'HG02258#1#CM085822.1',
       ),
     }),
-    size: [1200, 460],
+    ...THUMB,
+  },
+  assembly_graph: {
+    spec: example('assembly_graph.gfa', {
+      nodes: {
+        encoding: {
+          color: {
+            field: 'node',
+            scale: { type: 'ordinal', scheme: 'random' },
+          },
+        },
+      },
+    }),
+    ...THUMB,
+  },
+  c4_rows: {
+    spec: hprc(
+      'chr6:31980000-32050000',
+      ['HG01081#1', 'HG00146#2', 'HG00133#1', 'HG00097'],
+      HAPLOTYPE_ROWS,
+    ),
+    size: [1200, 560],
+    scale: 2,
+  },
+  amy1_rows: {
+    spec: hprc(
+      AMY1,
+      ['HG00097', 'HG00133', 'HG01123', 'HG02055'],
+      HAPLOTYPE_ROWS,
+    ),
+    size: [1200, 700],
     scale: 2,
   },
   kiv2_force: {
@@ -72,30 +127,6 @@ const FIGURES = {
       ),
     }),
     size: [1400, 800],
-  },
-  amy1_rows: {
-    spec: hprc(AMY1, ['HG00097', 'HG00133', 'HG01123', 'HG02055'], {
-      layout: { mode: 'walkrows' },
-    }),
-    size: [1400, 460],
-  },
-  kiv2_strip: {
-    spec: hprc(
-      KIV2,
-      [
-        'HG00097',
-        'HG00128',
-        'HG01123',
-        'HG00099',
-        'HG01960',
-        'HG02055',
-        'HG00133',
-        'HG01109',
-      ],
-      { rows: { show: true } },
-    ),
-    size: [1400, 900],
-    strip: { row: 1, along: 0.3 },
   },
   cfh_force: {
     spec: hprc(CFH, ['HG00097', 'HG02055', 'HG01123']),
@@ -132,19 +163,6 @@ const FIGURES = {
     genes: 'examples/ecoli_hya_operon.gff3',
     gene: 'hyaB',
   },
-  assembly_graph: {
-    spec: example('assembly_graph.gfa', {
-      nodes: {
-        encoding: {
-          color: {
-            field: 'node',
-            scale: { type: 'ordinal', scheme: 'random' },
-          },
-        },
-      },
-    }),
-    size: [1400, 900],
-  },
   tube_map: {
     spec: example('ecoli_pggb_subgraph.gfa', { layout: { mode: 'tubemap' } }),
     size: [1400, 520],
@@ -172,7 +190,7 @@ const browser = await launch({
 try {
   for (const [
     name,
-    { spec, size, scale = 1, strip, genes, gene },
+    { spec, size, scale = 1, bare, genes, gene },
   ] of Object.entries(FIGURES)) {
     if (names.length && !names.includes(name)) {
       continue
@@ -187,6 +205,16 @@ try {
     await page.evaluateOnNewDocument(() => {
       localStorage.setItem('panbandage-hint-dismissed', 'true')
     })
+    if (bare) {
+      await page.evaluateOnNewDocument(() => {
+        addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style')
+          style.textContent =
+            '#legends, .zoom, #caption, #hint { display: none !important }'
+          document.head.append(style)
+        })
+      })
+    }
     await page.goto(
       `http://localhost:${port}/#${new URLSearchParams({ spec: JSON.stringify(spec) })}`,
     )
@@ -199,23 +227,6 @@ try {
     // the force layout settles over a few frames after the worker returns
     await sleep(3000)
     await page.mouse.move(0, size[1] - 1)
-    if (strip) {
-      const box = await (await page.$('#strip-svg')).boundingBox()
-      const rows = await page.$$eval(
-        '#strip-bars [data-testid^="graph-walk-r"] > rect',
-        rects =>
-          [
-            ...new Set(
-              rects.map(r => r.y.baseVal.value + r.height.baseVal.value / 2),
-            ),
-          ].toSorted((a, b) => a - b),
-      )
-      await page.mouse.move(
-        box.x + box.width * strip.along,
-        box.y + rows[strip.row],
-      )
-      await sleep(300)
-    }
     if (genes) {
       const picker = await page.$('input[aria-label="Genes file"]')
       await picker.uploadFile(genes)
@@ -236,7 +247,8 @@ try {
       await page.mouse.move(0, size[1] - 1)
       await sleep(300)
     }
-    await page.screenshot({ path: `img/${name}.png` })
+    const shot = bare ? await page.$('#pane') : page
+    await shot.screenshot({ path: `img/${name}.png` })
     console.log(`img/${name}.png`)
     await page.close()
   }

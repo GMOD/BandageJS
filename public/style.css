@@ -678,6 +678,11 @@ canvas.dragging {
   white-space: nowrap;
 }
 
+/* the haplotype row the others are lined up to */
+.row-label.leads {
+  font-weight: 700;
+}
+
 .size-label {
   position: absolute;
   transform: translate(-50%, -50%);
