@@ -176,13 +176,17 @@ const boundsOf = memo(
   ) => measure(layout, region, bars, widthPx),
 )
 
-const boundsKeys = () =>
-  [
+// The room counts only where there are bars: it changes as the key opens and
+// closes, and new bounds put up new facet panels
+const boundsKeys = () => {
+  const { bars, rowLabels } = current()
+  return [
     state.layout,
     state.stack.length === 0 ? state.region : undefined,
-    current().bars,
-    layoutFit().width - labelGutterOf(current().rowLabels) - FIT_PADDING,
+    bars,
+    bars ? layoutFit().width - labelGutterOf(rowLabels) - FIT_PADDING : 0,
   ] as const
+}
 
 // The drawing as dragged, which the fit frames
 function bounds() {
