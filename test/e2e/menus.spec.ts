@@ -191,22 +191,28 @@ test('Layout settings relay the graph out and hide what the layout ignores', asy
     .getByRole('menuitem', { name: 'Layout settings…' })
     .click()
   await expect(settings).toBeVisible()
+  // the stats tooltip carries the layout's time, so a new one proves the
+  // engine ran and succeeded
+  const laid = page.locator('#stats')
+  await expect(laid).toHaveAttribute('title', /layout \d+ ms/)
+  const opened = await laid.getAttribute('title')
   await settings.locator('input[data-key="layout.spacing"]').fill('2')
   await expect(
     settings.locator('output[data-for="layout.spacing"]'),
   ).toHaveText('Loose')
   await waitForDrawing(page, /nodes/)
   expect((await savedSpec(page)).layout?.spacing).toBe(2)
-  // the stats tooltip carries the layout's time, so a new one proves the
-  // engine ran and succeeded
-  const laid = page.locator('#stats')
-  await expect(laid).toHaveAttribute('title', /layout \d+ ms/)
-  const before = await laid.getAttribute('title')
-  await settings.locator('#layout-engine').selectOption('stress')
-  await expect(laid).not.toHaveAttribute('title', before!, { timeout: 20_000 })
+  await expect(laid).not.toHaveAttribute('title', opened!, { timeout: 20_000 })
+  const spaced = await laid.getAttribute('title')
+  // a graph with a reference opens on stress, so only the other engine lays it
+  // out again
+  const engine = settings.locator('#layout-engine')
+  await expect(engine).toHaveValue('stress')
+  await engine.selectOption('fmmm')
+  await expect(laid).not.toHaveAttribute('title', spaced!, { timeout: 20_000 })
   await expect(laid).toHaveAttribute('title', /layout \d+ ms/)
   await expect(page.locator('#toast')).toBeHidden()
-  expect((await savedSpec(page)).layout?.engine).toBe('stress')
+  expect((await savedSpec(page)).layout?.engine).toBe('fmmm')
   await settings.getByRole('button', { name: 'Done' }).click()
   await expect(settings).toBeHidden()
 
