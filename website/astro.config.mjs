@@ -22,7 +22,7 @@ const servedDirs = ['img/']
 function siteUrl(url, file) {
   const match = /^([^?#]*)(.*)$/.exec(url)
   const [, target, suffix] = match ?? ['', url, '']
-  // A link to the app whose hash holds its view stays the live URL: the link
+  // A link to the app with its view in the hash stays the live URL: the link
   // checker would read the hash as an anchor of the page
   if (url.startsWith(LIVE) && !/#[^#]*=/.test(url)) {
     return `${BASE}/${url.slice(LIVE.length)}`

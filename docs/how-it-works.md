@@ -5,22 +5,13 @@ BandageJS is a static page with no server of its own. It draws with
 [ggbandage](https://github.com/GMOD/ggbandage) and the JBrowse graph genome
 viewer plugin draw with too, so a graph looks the same in all three.
 
-Three things set it apart from a desktop Bandage session:
-
-- [Bandage's own layout](#bandages-layout-compiled-to-wasm), compiled to wasm
-  and run in the browser
-- [Walk files](#a-region-of-a-whole-genome-pangenome), which let it open a
-  region of a whole-genome pangenome without downloading the pangenome
-- [Haplotypes drawn on the graph](#haplotypes-on-the-graph), as threads, panels
-  and rows
-
 ## Bandage's layout, compiled to wasm
 
 Bandage lays a graph out with the fast multipole multilevel method (FMMM) of the
 [OGDF](https://www.ogdf.uni-osnabrueck.de/) C++ library.
-[@jbrowse/graph-fmmm-layout](https://github.com/GMOD/graph-fmmm-layout) holds a
-port of BandageNG's layout code and a vendored OGDF, compiled with Emscripten to
-wasm and inlined into one JavaScript module.
+[@jbrowse/graph-fmmm-layout](https://github.com/GMOD/graph-fmmm-layout) contains
+a port of BandageNG's layout code and a vendored OGDF, compiled with Emscripten
+to wasm and inlined into one JavaScript module.
 
 - Each node is a chain of segments, more for a longer node, so a long node bends
   through the drawing as it does in Bandage
@@ -55,7 +46,8 @@ graph's walk file alone is 1.6 GB.
 - A [gbz-base](https://github.com/jltsiren/gbz-base) database (`.gbz.db`) is
   read the same way, by range requests
 
-[Walk files](walk-files.md) walks through opening one.
+[Loading your own data](data.md#a-region-of-a-whole-genome-pangenome) shows how
+to open one.
 
 ## Haplotypes on the graph
 
@@ -74,7 +66,60 @@ rather than only listing them.
 
 The [user guide](guide.md#highlighting-haplotypes) covers each.
 
-## The libraries
+## Differences from Bandage
+
+- [Bandage](https://github.com/rrwick/Bandage), and its maintained fork
+  [BandageNG](https://github.com/asl/BandageNG), is a desktop app for working on
+  a de novo assembly. It loads a whole graph, searches it with BLAST, edits it
+  and saves the result
+- BandageJS is a web page for looking at a pangenome. It opens a region of a
+  graph of many genomes, draws the haplotypes against a reference and its genes,
+  and shares the view as a link
+
+A de novo assembly opens in both, and BandageJS draws it with Bandage's layout.
+
+| Area            | Bandage                                               | BandageJS                                                                                                                          |
+| --------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Runs as         | Desktop app (Qt) and a command line                   | A static web page; nothing to install                                                                                              |
+| Formats read    | GFA, FASTG, Velvet LastGraph, ASQG, Trinity FASTA     | GFA and rGFA, plain or gzipped; walk files and gbz-base databases by range requests                                                |
+| Graph size      | The whole graph in memory                             | A whole GFA, or a region cut from a whole-genome pangenome                                                                         |
+| Layout          | FMMM, a different picture each run                    | The same FMMM, seeded so a graph always draws the same; a stress layout and layouts along the reference                            |
+| Paths and walks | One path at a time, typed by hand, such as `9+, 12-`  | Every walk drawable: overlaid threads, a panel per walk, walk rows, tube map                                                       |
+| Reference       | None                                                  | From rGFA tags or a chosen walk; nodes placed and coloured by reference position                                                   |
+| Genes           | None                                                  | Gene tracks read from JBrowse hubs, or your own GFF3, GTF or BED                                                                   |
+| Bubbles         | None                                                  | Found in the graph, each openable on its own                                                                                       |
+| Sequence search | BLAST, with hits drawn on nodes                       | None; find by node name, region or gene name                                                                                       |
+| Editing         | Remove, duplicate and merge nodes; save GFA and FASTA | None; fold variants, merge unbranched chains and unstrand change only the drawing                                                  |
+| Export          | PNG, JPG and SVG; GFA and FASTA                       | SVG                                                                                                                                |
+| Sharing a view  | Save an image                                         | File → Copy link copies an address that opens the same view                                                                        |
+| Scripting       | `Bandage image`, `info`, `querypaths`, `reduce`       | The same spec draws in R ([ggbandage](https://github.com/GMOD/ggbandage)), in JBrowse, and with `bandage-figure` from bandage-core |
+
+### Bandage features missing from BandageJS
+
+- **BLAST.** Bandage builds a BLAST database from the graph, draws query hits on
+  nodes, and can limit the drawing to the nodes around a hit. BandageJS has no
+  sequence search
+- **Other assembler formats.** FASTG (SPAdes), LastGraph (Velvet), ASQG (SGA)
+  and Trinity FASTA must be converted to GFA first
+- **Editing and saving the graph.** Bandage removes, duplicates and merges
+  nodes, and saves the graph or a selection as GFA or FASTA. BandageJS reads
+  only; its transforms change the drawing, not the file
+- **Node sequences.** Bandage copies a node's or a path's sequence. BandageJS's
+  node details give length, depth, links, walks and genes, but not the sequence
+- **Scope by distance or depth.** Bandage draws only the nodes within some
+  number of steps of chosen nodes, or within a depth range. BandageJS narrows a
+  pangenome by region instead
+- **Double-stranded drawing.** Bandage can draw each node and its reverse
+  complement as two. BandageJS draws one node per segment, marked where it is
+  read reverse-complemented
+- **Custom labels and colours from a CSV,** and labels showing a node's depth or
+  BLAST hits
+- **Graph statistics** from `Bandage info`, such as N50, total length and dead
+  ends
+- **Raster export.** BandageJS exports SVG only
+- **Multi-node selection.** BandageJS selects and drags one node at a time
+
+## Libraries
 
 | Library                                                                     | What it does here                                    |
 | --------------------------------------------------------------------------- | ---------------------------------------------------- |

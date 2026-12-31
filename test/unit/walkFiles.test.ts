@@ -559,7 +559,7 @@ test('a walk whose steps in the cut are the flanks of its departure reads as a s
 })
 
 test('the walk file docs introduce a length-only haplotype in the shared plain words, and never by the words kept off the screen', () => {
-  const page = readFileSync('docs/walk-files.md', 'utf8')
+  const page = readFileSync('docs/data.md', 'utf8')
   const section = page
     .slice(page.indexOf('## Length-only haplotypes'), page.indexOf('## Links'))
     .replaceAll(/\s+/g, ' ')

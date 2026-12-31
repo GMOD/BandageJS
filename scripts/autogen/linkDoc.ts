@@ -1,4 +1,4 @@
-// docs/links.md's tables, from what the address reader takes (LINK_PARAMS)
+// docs/guide.md's link tables, from what the address reader takes (LINK_PARAMS)
 // and what a visit leaves out of the spec it keeps (NOT_KEPT)
 
 import { LINK_PARAMS } from '../../src/address.ts'
@@ -11,7 +11,7 @@ import {
 } from '@jbrowse/autogen'
 
 export const GENERATOR = 'scripts/autogen/linkDoc.ts'
-const FILE = 'docs/links.md'
+const FILE = 'docs/guide.md'
 const REPO = 'https://github.com/GMOD/BandageJS/blob/main'
 
 const table = (
@@ -35,7 +35,7 @@ export const linkDocBlocks = () => [
     content: table(
       '`LINK_PARAMS`',
       'src/address.ts',
-      ['Param', 'What it holds'],
+      ['Param', 'Meaning'],
       LINK_PARAMS,
     ),
   },
@@ -45,7 +45,7 @@ export const linkDocBlocks = () => [
     content: table(
       '`NOT_KEPT`',
       'src/settings.ts',
-      ['Key', 'What it is'],
+      ['Key', 'Meaning'],
       NOT_KEPT,
     ),
   },

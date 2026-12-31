@@ -54,10 +54,10 @@ including the plugin's 46-sample `micb-kir3dl1.gbz.db` at `https://gbz.test/`.
 
 - `pnpm shoot` builds, then reshoots every image in `img/` with puppeteer.
   `pnpm shoot cfh_facet` reshoots one. `CHROME=<path>` picks the browser
-- `scripts/shoot-readme.mjs` holds each figure's address, window size and
+- `scripts/shoot-readme.mjs` lists each figure's address, window size and
   settings. The HPRC figures cut live over the network
-- `pnpm shoot:tutorial` reshoots `img/tutorial/` for [walk files](walk-files.md)
-  by driving the Open and cut dialogs
+- `pnpm shoot:tutorial` reshoots `img/tutorial/` for
+  [Loading your own data](data.md) by driving the Open and cut dialogs
 - `img/jbrowse_kiv2.png` and `img/jbrowse_kiv2_facet.png` are screenshots of the
   JBrowse plugin, copied from its `img/force_kiv2_bubbles.png` and
   `img/force_kiv2_facet.png`. This script does not shoot them
@@ -83,8 +83,8 @@ docs site from `website/`, with the app at `/demo/`.
 - `pnpm build:pages` builds both into `pages-dist/`, as CI does, and CI checks
   its links and anchors before deploying
 - `pnpm start:site` serves the docs site alone while editing it
-- A link to the site's root whose `#` holds a view, as links from before the
-  move do, forwards to `/demo/`
+- A link to the site's root with a view after its `#`, as links from before the
+  move have, forwards to `/demo/`
 
 `pnpm run deploy` builds the app alone, syncs `dist/` to
 `s3://jbrowse.org/demos/bandagejs` with `--delete` and invalidates the

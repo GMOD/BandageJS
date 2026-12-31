@@ -22,14 +22,11 @@ them.
 ## Docs
 
 - [Gallery](docs/gallery.md): more figures, each described
-- [Loading your own data](docs/data.md): GFA files, walk files and gbz-base
-- [User guide](docs/guide.md): layouts, haplotypes and genes
-- [Walk files](docs/walk-files.md): opening a region, step by step
-- [Link reference](docs/links.md): what a shared link holds
-- [How it works](docs/how-it-works.md): Bandage's layout as wasm, walk files and
-  haplotype threads
-- [Differences from Bandage](docs/differences-from-bandage.md): what each is
-  for, and what one has that the other lacks
+- [Loading your own data](docs/data.md): GFA files, regions of a whole-genome
+  pangenome and gbz-base databases
+- [User guide](docs/guide.md): layouts, haplotypes, genes and links
+- [How it works](docs/how-it-works.md): the layout, the libraries and the
+  differences from Bandage
 
 ## See also
 
