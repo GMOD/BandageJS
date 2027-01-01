@@ -22,8 +22,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       '@jbrowse/bandage-core':
-        specifier: ^44.0.0
-        version: 44.0.0
+        specifier: ^45.0.0
+        version: 45.0.0
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -619,8 +619,8 @@ packages:
     resolution: {integrity: sha512-WV8ezwDJuoo4uGpCsw5NwljBfS6m5keOmAibxuPE54vwBvwq4zdqvPiO9lsxAURb4WsWAMDjCN7kHG5RPT22AQ==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@44.0.0':
-    resolution: {integrity: sha512-ZE/+UpLOUkWJEdYPX3JHWP9hQGWe/IC0b46zyX03mt7YUNxJR38A6cHDjsOOLArfiLaEHMqjOsfQ8EAH5nfHBQ==}
+  '@jbrowse/bandage-core@45.0.0':
+    resolution: {integrity: sha512-Dv+MgtvCn27L/yYiJQPSYcyUYsxDnI0Ql3dnJXeYsBdPihe2y/LY9oSN2SZfFglANI5+/Q7iFiCPC2XT+VZTEw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -639,8 +639,8 @@ packages:
     resolution: {integrity: sha512-zToC0THd94TGr4cWMp9eOCRB8eeN004ncajZzVOoM8WEWV90YMTX5SX9zY6Nk1hhY7ASKWnfOmguXt7SoXaLzw==}
     engines: {node: '>=22'}
 
-  '@jbrowse/tubemap-core@10.0.0':
-    resolution: {integrity: sha512-Ggo6hYPv86ilPXT8qtFYDdhEalE3MdOm8pcYE46hMwxpbzXb2P5bZ52bc9usTm57P2SgYdk8fXLfSwp3mdAkJw==}
+  '@jbrowse/tubemap-core@10.1.0':
+    resolution: {integrity: sha512-H2QnrQbAdGvN65nT2SPKiOfm+hEk9yyZ8WvLMfFGClyPJV/gehJhitw1YARf5mq0FCMwzxeI48MUGhXZ14fS6g==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -2969,7 +2969,7 @@ snapshots:
     dependencies:
       typescript: 7.1.2
 
-  '@jbrowse/bandage-core@44.0.0':
+  '@jbrowse/bandage-core@45.0.0':
     dependencies:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa': 1.2.1
@@ -2978,7 +2978,7 @@ snapshots:
       '@jbrowse/graph-fmmm-layout': 1.3.0
       '@jbrowse/graph-fold': 6.3.2
       '@jbrowse/graph-stress-layout': 2.0.2
-      '@jbrowse/tubemap-core': 10.0.0
+      '@jbrowse/tubemap-core': 10.1.0
 
   '@jbrowse/graph-fmmm-layout@1.3.0': {}
 
@@ -2988,7 +2988,7 @@ snapshots:
 
   '@jbrowse/quick-lru@8.0.0': {}
 
-  '@jbrowse/tubemap-core@10.0.0': {}
+  '@jbrowse/tubemap-core@10.1.0': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
