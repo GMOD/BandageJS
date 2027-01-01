@@ -66,6 +66,7 @@ function lifted(
     drawn,
     tubeMap,
     facet,
+    new Map(),
   )
 }
 
@@ -86,6 +87,7 @@ test('walkView lifts walks as lanes, and side by side a lift of each alone', () 
   expect(lifted(graph, layers, 'walk', true)).toEqual({
     lift: undefined,
     panels: undefined,
+    picks: new Map(),
   })
 })
 

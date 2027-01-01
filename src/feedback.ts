@@ -98,9 +98,9 @@ export function dismiss() {
   ui.toast.hidden = true
 }
 
-export function fail(e: unknown) {
+export function fail(e: unknown, action?: Action) {
   console.error(e)
-  notify(e instanceof Error ? e.message : String(e))
+  notify(e instanceof Error ? e.message : String(e), true, action)
 }
 
 ui.toastClose.addEventListener('click', dismiss)

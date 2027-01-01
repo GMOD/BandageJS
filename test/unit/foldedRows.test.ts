@@ -6,6 +6,7 @@ import {
 } from '@jbrowse/bandage-core'
 import { expect, test } from '@playwright/test'
 
+import { rowInksOf } from '../../src/derived'
 import {
   followSpec,
   showTransformed,
@@ -13,6 +14,7 @@ import {
   state,
   stripRows,
   stripRowsWanted,
+  walks,
 } from '../../src/state'
 import { transformed } from '../../src/transform'
 import { FOLDED_WALKS } from '../foldedWalks'
@@ -76,4 +78,29 @@ test('a folded node ticks the stretch of each row it stands for', () => {
   expect(marks.filter(m => m.row.startsWith('HG3'))).toEqual([
     { row: 'HG3#1#c3', start: 5000, bp: 5000 },
   ])
+})
+
+test('a haplotype highlighted on a graph folded to threads lights the thread it shares, and its own row', () => {
+  const was = spec()
+  state.read = read()
+  state.graph = state.read
+  followSpec({
+    layout: { mode: 'force' },
+    rows: { show: true },
+    transform: [{ type: 'fold', threshold: 100 }],
+  })
+  showTransformed()
+  const thread = state.graph.paths!.find(p => p.members?.includes('HG3#1#c3'))!
+  expect(thread.members).toContain('HG2#1#c2')
+  expect(thread.name).not.toBe('HG3#1#c3')
+  state.walkLayers = [{ walk: 'HG3#1#c3' }]
+  const view = walks()
+  expect(view.lift?.walks.map(w => [w.name, w.picked])).toEqual([
+    [thread.name, ['HG3#1#c3']],
+  ])
+  expect(rowInksOf(view).map(ink => ink.walk)).toEqual(['HG3#1#c3'])
+  state.walkLayers = []
+  state.read = undefined
+  state.graph = undefined
+  followSpec(was)
 })

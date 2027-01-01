@@ -17,7 +17,13 @@ import {
   progress,
   report,
 } from './feedback'
-import { HPRC_WALKS, cutGbz, walkLinksOf } from './gbz'
+import {
+  HPRC_WALKS,
+  RegionTooLarge,
+  cutGbz,
+  isWalksUrl,
+  walkLinksOf,
+} from './gbz'
 import { loadGenes, stopGenes } from './genes'
 import {
   EVERY_HAPLOTYPE,
@@ -50,13 +56,19 @@ import {
   clearInteraction,
   forgetSearch,
   cutsWholeWalks,
+  foldIsStale,
+  foldMayFit,
+  foldRead,
+  foldSpec,
   followSpec,
+  keepFoldRead,
   onSpecChange,
   showTransformed,
   spec,
   state,
   updateSpec,
 } from './state'
+import { withStep } from './transform'
 import { ui } from './ui'
 import {
   draw,
@@ -74,7 +86,7 @@ import {
   walkSpecs,
 } from './walks'
 
-import type { Work } from './feedback'
+import type { Action, Work } from './feedback'
 import type { GbzSource, WalkLinks } from './gbz'
 import type { Asked } from './hollow'
 import type { Region } from './jbrowse'
@@ -82,6 +94,7 @@ import type { Declaration } from './reference'
 import type { Source } from './state'
 import type {
   AbridgedCut,
+  FoldedWalks,
   GeneData,
   GraphData,
   GraphSpec,
@@ -153,11 +166,11 @@ function referenceData(): GeneData | undefined {
 // the path a link asks to draw x along, which the next graph to open takes
 let askedAlong = ''
 
-function failOpen(e: unknown) {
+function failOpen(e: unknown, action?: Action) {
   askWalks()
   forgetAskedView()
   askedAlong = ''
-  fail(e)
+  fail(e, action)
 }
 
 const NODE_LIMIT = 40_000
@@ -216,6 +229,14 @@ interface Drawing {
 
 type Parsed = ReturnType<typeof loadGraph>
 
+const isFold = (gfa: Source['gfa']): gfa is FoldedWalks =>
+  typeof gfa === 'object' && 'folded' in gfa
+
+const graphOf = (gfa: Source['gfa'], name: string, along: string) =>
+  isFold(gfa)
+    ? { ...gfa.folded, name }
+    : loadGraph(gfa, name, { referencePath: along || undefined })
+
 // `declare` is the assembly a link or example says the graph's reference is on,
 // and `along` the path to draw x along, by default the link's `along` parameter;
 // `parsed` is the graph where it was already read from `gfa`, `drawPast`
@@ -253,9 +274,7 @@ function openGFA(
   askedAlong = ''
   const work = progress('Parsing GFA')
   try {
-    const graph =
-      parsed ??
-      loadGraph(gfa, source.name, { referencePath: along || undefined })
+    const graph = parsed ?? graphOf(gfa, source.name, along)
     if (graph.nodes.length > maxNodes) {
       if (overLimit) {
         overLimit(graph)
@@ -448,6 +467,8 @@ export async function openGbz(
   const onScreen = asked ? state.read?.nodes : undefined
   const drawnPast = past !== undefined || (onScreen?.length ?? 0) > nodeLimit
   const tried = past ?? within
+  const along = kept.referencePath ?? askedAlong
+  const fold = foldRead()
   try {
     parseRegion(src.region)
     const {
@@ -463,7 +484,11 @@ export async function openGbz(
         }
       },
       signal,
-      { lifted, nodeLimit: drawnPast || within ? undefined : nodeLimit },
+      {
+        lifted,
+        nodeLimit: drawnPast || within ? undefined : nodeLimit,
+        drawn: foldSpec(along),
+      },
     )
     if (!live()) {
       return
@@ -503,6 +528,7 @@ export async function openGbz(
           description,
           region,
           gbz: cut,
+          fold: isFold(gfa) ? fold : undefined,
           abridged: next,
           wholeWalks,
           sample,
@@ -551,7 +577,29 @@ export async function openGbz(
       loaded()
     }
     if (live() && !signal.aborted) {
-      failOpen(readError(e, src.db))
+      if (e instanceof RegionTooLarge) {
+        keepFoldRead()
+      }
+      if (
+        e instanceof RegionTooLarge &&
+        isWalksUrl(src.db) &&
+        !along &&
+        foldMayFit()
+      ) {
+        const restoreAsked = setAsideAsked()
+        failOpen(e, {
+          label: 'Fold variants',
+          run: () => {
+            restoreAsked()
+            updateSpec(s =>
+              withStep(s, 'fold', { type: 'fold', threshold: 'auto' }),
+            )
+            void openGbz(src, description, rememberIt, declare, kept)
+          },
+        })
+      } else {
+        failOpen(readError(e, src.db))
+      }
     }
   } finally {
     done(work)
@@ -586,7 +634,8 @@ export async function openFile(
 }
 
 // Cuts the region on screen again when walk rows came to need whole walks, or
-// stopped needing them, and says whether it did. Not while another open is
+// stopped needing them, or when a fold made as its walks were read is of other
+// settings, and says whether it did. Not while another open is
 // under way, which the re-cut would cancel, nor inside a popped bubble, which
 // it would close; Back cuts it then.
 export function recut() {
@@ -595,7 +644,7 @@ export function recut() {
     !source?.gbz ||
     pending(openWork) ||
     state.stack.length > 0 ||
-    !!source.wholeWalks === cutsWholeWalks()
+    (!!source.wholeWalks === cutsWholeWalks() && !foldIsStale())
   ) {
     return false
   }
@@ -603,7 +652,7 @@ export function recut() {
   return true
 }
 
-function keptOf(source: Source): Partial<Kept> {
+function keptOf(source: Omit<Source, 'gfa'>): Partial<Kept> {
   return {
     declared: source.declared,
     regionPath: source.regionPath,
@@ -701,9 +750,17 @@ export function rememberSource() {
   }
 }
 
-// Re-reads the graph on screen along the path `along`, its walks still lifted
+// Re-reads the graph on screen along the path `along`, its walks still lifted.
+// A fold made as its walks were read lies along the file's reference alone
 export function reparse(along: string) {
   const { gfa, ...src } = state.source!
+  if (src.fold && src.gbz) {
+    void openGbz(src.gbz, src.description, false, undefined, {
+      ...keptOf(src),
+      referencePath: along,
+    })
+    return
+  }
   openGFA(
     gfa,
     { ...src, walks: state.walkLayers, along },

@@ -1,6 +1,7 @@
 import { walkLayerOf, walkSpecOf } from '@jbrowse/bandage-core'
 
 import { asked } from './asked'
+import { walksRead } from './derived'
 import { withFacet } from './settings'
 import { readLiftedWalks } from './sources'
 import { state, updateSpec } from './state'
@@ -23,7 +24,7 @@ export const askedWalks = () => asked.walks.map(l => l.walk)
 // The walks to lift in a graph just opened: those a link asked for, or those
 // `kept` from the graph it replaces, colours and all, where it has them
 export function takeAskedWalks(graph: Graph, kept?: WalkLayer[]) {
-  const names = new Set(graph.paths?.map(p => p.name))
+  const names = new Set(walksRead(graph).map(p => p.name))
   const layers = (kept ?? asked.walks).filter(l => names.has(l.walk))
   asked.walks = []
   return layers

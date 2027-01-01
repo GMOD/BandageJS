@@ -73,10 +73,18 @@ export const depthVaries = memo(
   (graph: Graph) => new Set(graph.nodes.map(n => n.depth)).size > 1,
 )
 
+// The walks of a graph read, each of those a thread stands for where it was
+// folded as it was read
+export const walksRead = (graph: Graph | undefined) =>
+  graph?.paths?.flatMap(({ name, members = [name] }) =>
+    members.map(walk => ({ name: walk })),
+  ) ?? []
+
 // The walks the pickers list, of the graph read where a fold made threads of
 // them
-export const walkFacts = memo((graph: Graph | undefined) => {
-  const walkChoices = graph?.paths?.length ? pathLegend(graph.paths) : []
+export const walkFacts = memo((graph: Graph | undefined, popped: boolean) => {
+  const listed = popped ? (graph?.paths ?? []) : walksRead(graph)
+  const walkChoices = listed.length ? pathLegend(listed) : []
   return { walkChoices, walkLabels: walkLabelsOf(walkChoices) }
 })
 
@@ -419,13 +427,15 @@ export const walkView = memo(
     drawn: GraphSpec,
     tubeMap: boolean,
     facet: FacetSetting['field'],
+    picks: ReadonlyMap<string, readonly string[]>,
   ) => {
     if (!graph || !drawn.walks?.length || tubeMap) {
-      return { lift: undefined, panels: undefined }
+      return { lift: undefined, panels: undefined, picks }
     }
-    const lift = walkLift(graph, resolved)
+    const lift = walkLift(graph, resolved, picks)
     return {
       lift,
+      picks,
       panels:
         facet && lift && lift.walks.length > 1
           ? facetLifts(graph, lift, drawn)
@@ -435,11 +445,14 @@ export const walkView = memo(
 )
 
 // The colours the lifted walks give the walk rows naming them, as their lanes
-// and threads are drawn: each panel's walk while they are side by side
+// and threads are drawn: each panel's walk while they are side by side, and a
+// thread's on the row of each walk it was lifted for
 export const rowInksOf = memo((view: ReturnType<typeof walkView>) =>
   liftedRowInks(
     view.panels
       ? view.panels.flatMap(panel => panel.walks.slice(0, 1))
       : (view.lift?.walks ?? []),
+  ).flatMap(ink =>
+    (view.picks.get(ink.walk) ?? [ink.walk]).map(walk => ({ ...ink, walk })),
   ),
 )

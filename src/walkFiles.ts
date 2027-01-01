@@ -1,11 +1,18 @@
 import { CUT_PRESETS, RegionTooLargeError, WalkFile } from '@gmod/gfa-tabix'
-import { parseRegion, regionTooLargeText } from '@jbrowse/bandage-core'
+import {
+  foldedWalks,
+  panSNSample,
+  parseRegion,
+  regionTooLargeText,
+} from '@jbrowse/bandage-core'
 import { GBZ_CUT_DEFAULTS } from '@jbrowse/bandage-core/gbzWindow'
 
+import { RegionTooLarge } from './gbz'
 import { readInFull } from './hollow'
 
 import type { WalkLinks } from './gbz'
 import type { Unabridged } from '@gmod/gfa-tabix'
+import type { GraphSpec } from '@jbrowse/bandage-core'
 
 // A `gfa-to-tabix --walks` file, `<prefix>.<ref>.walks.gz` with its directory
 // `.walks.gz.idx` beside it, read by range requests and cut by
@@ -48,7 +55,7 @@ export const walkCutOptions = (src: WalkCutSource) => ({
 // A cut refused for its size says what this page can do about it
 export const inPageWords = (e: unknown) =>
   e instanceof RegionTooLargeError
-    ? new Error(regionTooLargeText(e, 'panbandage'), { cause: e })
+    ? new RegionTooLarge(regionTooLargeText(e, 'panbandage'), { cause: e })
     : e
 
 /**
@@ -73,4 +80,36 @@ export async function cutWalksRegion(
     { ...walkCutOptions(src), signal },
   )
   return { gfa: tables, region, sample, abridged }
+}
+
+/**
+ * A window folded to threads as its walks are read, as `drawn` folds it, which
+ * takes a few dozen nodes of a window whose cut is past this page's limits.
+ * Undefined where `drawn` does not fold it, or draws what such a fold lacks:
+ * walk rows, a tube map, another transform or another path to draw along.
+ */
+export async function foldWalksRegion(
+  walks: WalkFiles,
+  src: WalkCutSource,
+  drawn: GraphSpec,
+) {
+  const read = await foldedWalks(walks, {
+    ...drawn,
+    data: {
+      region: src.region,
+      haplotypes: src.haplotypes,
+      reference: src.referenceSample,
+      context: src.context,
+      unabridged: readInFull(src.unabridged, src.lifted),
+      links: src.links === 'between' ? src.links : undefined,
+    },
+  })
+  return (
+    read && {
+      gfa: read.source,
+      region: parseRegion(src.region),
+      sample: panSNSample(read.abridged.region.refName),
+      abridged: read.abridged,
+    }
+  )
 }

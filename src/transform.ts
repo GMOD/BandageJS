@@ -4,6 +4,7 @@ import {
   specTubeMapFold,
   transformedGraph,
 } from '@jbrowse/bandage-core'
+import { withSwaps } from '@jbrowse/bandage-core/graphTransform'
 
 import type { Graph, GraphSpec, TransformStep } from '@jbrowse/bandage-core'
 
@@ -27,6 +28,13 @@ function hiddenBy(
   ).size
   return variants > 0 ? { variants, underBp: fold.threshold } : undefined
 }
+
+// A graph folded as it was read, as `transformed` gives one it folds
+export const foldedAsRead = (read: Graph, spec: GraphSpec) => ({
+  graph: withSwaps(read, spec),
+  hidden: undefined,
+  holder: new Map(read.nodes.map(n => [n.id, n.id])),
+})
 
 // The graph a spec's transform draws, by core's transformedGraph a step at a
 // time, with the node on it that draws each node read, by id, and what a tube

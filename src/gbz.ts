@@ -7,6 +7,7 @@ import { coreRegion, parseRegion } from './region'
 import type { WalkFiles } from './walkFiles'
 import type {
   GbzSource as CoreGbzSource,
+  GraphSpec,
   Unabridged,
 } from '@jbrowse/bandage-core'
 
@@ -74,6 +75,9 @@ function openWalks(url: string) {
   )
 }
 
+// A region past what this page cuts
+export class RegionTooLarge extends Error {}
+
 // The reference samples a database or walk file set can be cut along
 export async function referenceSamplesAt(db: string, index?: string) {
   return isWalksUrl(db)
@@ -83,12 +87,17 @@ export async function referenceSamplesAt(db: string, index?: string) {
 
 // `lifted` names walks a walk file cut reads in full for this cut, and
 // `nodeLimit` is the most nodes and hollow marks it reads haplotypes in full
-// up to
+// up to. A walk file's region too large to cut is folded as it is read where
+// `drawn`, the spec it is read for, folds it
 export async function cutGbz(
   src: GbzSource,
   status: (text: string) => void,
   signal: AbortSignal,
-  { lifted = [], nodeLimit }: { lifted?: string[]; nodeLimit?: number } = {},
+  {
+    lifted = [],
+    nodeLimit,
+    drawn,
+  }: { lifted?: string[]; nodeLimit?: number; drawn?: GraphSpec } = {},
 ) {
   const cut = { ...src, region: coreRegion(parseRegion(src.region)) }
   if (isWalksUrl(src.db)) {
@@ -96,12 +105,24 @@ export async function cutGbz(
     const files = await openWalks(src.db)
     signal.throwIfAborted()
     status(`Cutting ${src.region}`)
-    const { cutWalksRegion, inPageWords } = await import('./walkFiles')
-    return cutWalksRegion(files, { ...cut, lifted, nodeLimit }, signal).catch(
-      (e: unknown) => {
-        throw inPageWords(e)
-      },
-    )
+    const { cutWalksRegion, foldWalksRegion, inPageWords } =
+      await import('./walkFiles')
+    const asked = { ...cut, lifted, nodeLimit }
+    try {
+      return await cutWalksRegion(files, asked, signal)
+    } catch (e) {
+      const refused = inPageWords(e)
+      if (!(refused instanceof RegionTooLarge) || !drawn) {
+        throw refused
+      }
+      status(`Folding ${src.region}`)
+      const folded = await foldWalksRegion(files, asked, drawn)
+      signal.throwIfAborted()
+      if (!folded) {
+        throw refused
+      }
+      return folded
+    }
   }
   status('Opening pangenome database')
   const gbz = await openDb(src.db, src.index)

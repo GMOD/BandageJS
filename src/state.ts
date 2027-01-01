@@ -9,6 +9,8 @@ import {
   pathColorsLegible,
   resolveGraphSpec,
   statedSpec,
+  threadLayers,
+  threadPicks,
   walkSpecOf,
   walkStripApplies,
   withDefaults,
@@ -26,7 +28,7 @@ import {
 } from './derived'
 import { coreRegion } from './region'
 import { loadSpec, saveSpec, shownIn, withMode, withShown } from './settings'
-import { stepOf, transformed } from './transform'
+import { foldedAsRead, stepOf, transformed } from './transform'
 
 import type { GbzSource } from './gbz'
 import type { Region } from './jbrowse'
@@ -36,6 +38,7 @@ import type { RowsShownPart, ShownPart } from './settings'
 import type {
   AbridgedCut,
   Bounds,
+  FoldedWalks,
   GeneGaps,
   GeneModel,
   Graph,
@@ -92,11 +95,22 @@ export function followSpec(linked: GraphSpec) {
   setSpec(linked)
 }
 
+// The parts of the spec a fold was read for, and `key`, which tells one from
+// another
+export interface FoldRead {
+  key: string
+  spec: Pick<GraphSpec, 'transform' | 'rows' | 'labels'>
+  mode: LayoutModeValue
+}
+
 // Where the graph on screen came from, so a reference change can re-read it
 // and a JBrowse link can name it.
 export interface Source {
-  // the graph as GFA text or bytes, or as the tables a walk file cut makes
-  gfa: string | Uint8Array | GraphTables
+  // the graph as GFA text or bytes, as the tables a walk file cut makes, or as
+  // the fold of a region too large to cut
+  gfa: string | Uint8Array | GraphTables | FoldedWalks
+  // what that fold was read for: another is read again
+  fold?: FoldRead
   name: string
   description?: string
   // the reference window a cut was made for
@@ -242,9 +256,11 @@ export function effectiveEngine() {
 }
 
 // Whether the graph on screen is folded by the pane's width, so another width
-// folds it anew
+// folds it anew. One folded as it was read keeps the width it was read at, since
+// another takes seconds to read
 export const foldsByWidth = () =>
   !!state.read &&
+  !state.source?.fold &&
   state.stack.length === 0 &&
   stepOf(stated, 'fold')?.threshold === 'auto'
 
@@ -271,6 +287,59 @@ function transformSpecOf(read: Graph): GraphSpec {
   }
 }
 
+// The spec a region is read for, which folds its walks as they are read where
+// its cut is too large, drawn `along` a path
+export const foldSpec = (along = ''): GraphSpec => ({
+  transform: stated.transform,
+  width: state.width || stated.width,
+  sites: stated.sites?.encoding && { encoding: stated.sites.encoding },
+  rows: stated.rows,
+  labels: stated.labels,
+  layout: { mode: effectiveMode(), along: along || undefined },
+})
+
+// What a fold made now would be read for. The layouts that draw nodes share one
+export function foldRead(): FoldRead {
+  const { transform, rows, labels } = stated
+  const mode = effectiveMode()
+  return {
+    key: JSON.stringify([
+      transform,
+      rows?.show,
+      labels?.nodes,
+      stated.sites?.encoding,
+      layoutModeByValue(mode).drawsNodes || mode,
+    ]),
+    spec: { transform, rows, labels },
+    mode,
+  }
+}
+
+// Whether the graph on screen was folded as it was read for other settings
+export const foldIsStale = () =>
+  state.source?.fold !== undefined && state.source.fold.key !== foldRead().key
+
+// The settings the fold on screen was read for, in place of those it can't draw
+export function keepFoldRead() {
+  const fold = state.source?.fold
+  if (fold && foldIsStale()) {
+    updateSpec(s => ({
+      ...s,
+      ...fold.spec,
+      layout: { ...s.layout, mode: fold.mode },
+    }))
+  }
+}
+
+// Whether folding its variants may draw a region that is too large to cut: the
+// spec draws nodes alone, and does not fold them by the pane's width already
+export const foldMayFit = () =>
+  layoutModeByValue(effectiveMode()).drawsNodes &&
+  !full().rows?.show &&
+  (stated.transform ?? []).every(
+    step => step.type === 'fold' && step.threshold !== 'auto',
+  )
+
 let transformedLast:
   | { read: Graph; key: string; drawn: ReturnType<typeof transformed> }
   | undefined
@@ -279,7 +348,11 @@ function transformedOf(read: Graph) {
   const s = transformSpecOf(read)
   const key = JSON.stringify(s)
   if (transformedLast?.read !== read || transformedLast.key !== key) {
-    transformedLast = { read, key, drawn: transformed(read, s) }
+    transformedLast = {
+      read,
+      key,
+      drawn: state.source?.fold ? foldedAsRead(read, s) : transformed(read, s),
+    }
   }
   return transformedLast.drawn
 }
@@ -309,12 +382,15 @@ export const hiddenVariants = () =>
 export const walkedGraph = () =>
   state.stack.length > 0 ? state.graph : (state.read ?? state.graph)
 
-const factsOf = memo((graph: Graph | undefined, walked: Graph | undefined) => ({
-  ...graphFacts(graph),
-  ...walkFacts(walked),
-}))
+const factsOf = memo(
+  (graph: Graph | undefined, walked: Graph | undefined, popped: boolean) => ({
+    ...graphFacts(graph),
+    ...walkFacts(walked, popped),
+  }),
+)
 
-export const facts = () => factsOf(state.graph, walkedGraph())
+export const facts = () =>
+  factsOf(state.graph, walkedGraph(), state.stack.length > 0)
 
 export const abridged = () => state.source?.abridged
 
@@ -342,6 +418,15 @@ export const pixelRows = () => state.layout?.pixelRows ?? false
 export const axis = () => axisScaleOf(state.scale, pixelRows())
 export const tube = () => state.layout?.tubeMap
 
+// The walks lifted as the graph on screen draws them: on a fold, the threads
+// that stand for them, with the walks each was lifted for
+const layersOn = memo((graph: Graph | undefined, layers: WalkLayer[]) => {
+  const drawn = graph ? threadLayers(graph, layers) : layers
+  return { drawn, picks: threadPicks(drawn) }
+})
+
+const drawnLayers = () => layersOn(state.graph, state.walkLayers)
+
 const drawSpecOf = memo(
   (
     s: GraphSpec,
@@ -366,7 +451,7 @@ export const drawSpec = () =>
   drawSpecOf(
     stated,
     drawnMode().value,
-    state.walkLayers,
+    drawnLayers().drawn,
     state.region,
     !!state.layout?.tubeMap,
     // a popped bubble's engine, which its own segments need not name
@@ -375,16 +460,23 @@ export const drawSpec = () =>
       : undefined,
   )
 
-const resolvedOf = memo((s: GraphSpec, graph: Graph | undefined) =>
-  graph ? resolveGraphSpec(s, graph).spec : withDefaults(s),
+const NO_PICKS: ReadonlyMap<string, readonly string[]> = new Map()
+
+const resolvedOf = memo(
+  (
+    s: GraphSpec,
+    graph: Graph | undefined,
+    picks: ReadonlyMap<string, readonly string[]>,
+  ) => (graph ? resolveGraphSpec(s, graph, picks).spec : withDefaults(s)),
 )
 
 // The drawn spec as core resolves it on the graph on screen: every default
 // filled, each domain measured and each lifted walk's colour assigned
-export const resolved = () => resolvedOf(drawSpec(), state.graph)
+export const resolved = () =>
+  resolvedOf(drawSpec(), state.graph, drawnLayers().picks)
 
 // What the graph on screen draws where the spec states nothing
-export const resolvedDefaults = () => resolvedOf({}, state.graph)
+export const resolvedDefaults = () => resolvedOf({}, state.graph, NO_PICKS)
 
 export const current = () =>
   drawnExtras(
@@ -412,6 +504,7 @@ export const walks = () =>
     drawSpec(),
     !!tube(),
     current().bars ? '' : facetOf().field,
+    drawnLayers().picks,
   )
 
 export const pathsDrawn = () =>
@@ -422,8 +515,9 @@ export const pathsDrawn = () =>
 // not while a tube map or walk rows are still on screen, for a graph with
 // walks, and not while a bubble is popped. They measure the walks read: a fold
 // step leaves one path to the haplotypes that share a thread, short of the
-// sites it hid
+// sites it hid. A fold made as its walks were read has none to measure
 export const stripRows = () =>
+  !state.source?.fold &&
   walkStripApplies({
     rows: full().rows,
     mode: drawnMode(),
@@ -440,11 +534,12 @@ export function stripRowsWanted() {
   const root = state.stack[0]
   const graph = state.read ?? root?.graph ?? state.graph
   const mode = root ? layoutModeByValue(root.mode) : drawnMode()
-  return walkStripApplies({
-    rows: full().rows,
-    mode,
-    walks: graph?.paths?.length ?? 0,
-  })
+  return !state.source?.fold &&
+    walkStripApplies({
+      rows: full().rows,
+      mode,
+      walks: graph?.paths?.length ?? 0,
+    })
     ? rowsOf(graph, state.region)
     : undefined
 }

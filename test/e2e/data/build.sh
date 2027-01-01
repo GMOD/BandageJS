@@ -23,3 +23,6 @@ build ecoli_pggb "$EXAMPLES/ecoli_pggb_subgraph.gfa" --refs K12 --tile 65536
 build ecoli_pggb_abridged "$EXAMPLES/ecoli_pggb_subgraph.gfa" --refs K12 --tile 65536 --abridge-steps 20
 build stepless stepless.REF.gfa --refs REF --tile 1000
 build crowded crowded.REF.gfa --refs REF --tile 65536 --abridge-steps 10
+node long.mjs > long.REF.gfa
+build long long.REF.gfa --refs REF --tile 65536
+rm long.REF.gfa

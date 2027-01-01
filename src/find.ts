@@ -180,6 +180,14 @@ const findableOf = memo(
           ? [{ name: n.name, id, readId: n.id }]
           : []
       }),
+      // a fold made as the walks were read names the reference nodes it joined
+      ...(read?.nodes ?? []).flatMap(n =>
+        (n.members ?? []).flatMap(name =>
+          onScreen.has(n.id) && !named.has(name)
+            ? [{ name, id: n.id, readId: n.id }]
+            : [],
+        ),
+      ),
     ]
   },
 )
