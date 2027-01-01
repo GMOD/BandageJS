@@ -25,10 +25,10 @@
     "test:e2e": "playwright test --project=e2e"
   },
   "devDependencies": {
-    "@gmod/gfa-tabix": "^14.7.0",
+    "@gmod/gfa-tabix": "^14.10.0",
     "@gmod/tabix": "^3.13.4",
     "@jbrowse/autogen": "^2.0.2",
-    "@jbrowse/bandage-core": "^43.0.0",
+    "@jbrowse/bandage-core": "^44.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
