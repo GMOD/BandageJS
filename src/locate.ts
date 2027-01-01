@@ -64,7 +64,6 @@ function frameRegion(region: Region) {
     return
   }
   state.selectedNode = nodes.length === 1 ? nodes[0]!.id : null
-  state.selectedRow = null
   scheduleDraw()
 }
 

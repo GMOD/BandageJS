@@ -1,60 +1,34 @@
 import {
   LAYOUT_MODES,
-  MAX_RIBBON_ROWS,
-  RAMP_GRADIENT_CSS,
   bubbleHalos,
-  firstRowLinks,
   graphBubbles,
   deletionDrawing,
   deletionEdges,
   facetLifts,
   genePins,
-  genesOnRow,
   labelledHaplotypes,
   labelledNodeLengths,
-  liftedRowInks,
   nodeInk,
-  partLinks,
   pathLegend,
-  ribbonPitch,
-  sharedRowOrder,
   tubeMapPicture,
   walkLabelsOf,
   walkLift,
-  walkRowLabels,
-  walkRowGuides,
-  walkRows,
-  wholeRowShifts,
-  walkRowsKey,
-  walkRowsTree,
-  placeRowGenes,
-  rampOver,
 } from '@jbrowse/bandage-core'
 
-import type { Region } from './jbrowse'
 import type {
-  AbridgedCut,
   BubbleHalo,
   DeletionDrawing,
   FacetSetting,
   Fold,
-  GeneGaps,
   GeneModel,
   Graph,
   GraphNode,
   GraphSpec,
-  KeyEntry,
-  KeyMedium,
   LayoutResult,
   MinigraphBubble,
   NodeInk,
   NodeSegment,
   ResolvedGraphSpec,
-  RowGene,
-  RowInk,
-  StripFrame,
-  WalkRowLink,
-  WalkRows,
 } from '@jbrowse/bandage-core'
 
 // The last value of `fn`, recomputed when any of `keys` changes identity.
@@ -131,187 +105,6 @@ export const inkOf = memo(
       ? nodeInk(graph, graphFacts(graph).nodeById, spec, 0, through)
       : NO_INK,
 )
-// the rows the walk rows layout draws for the graph and window
-export const rowsOf = memo(
-  (graph: Graph | undefined, region: Region | undefined) =>
-    graph ? walkRows(graph, region) : undefined,
-)
-
-// Rows compared node by node, past which ordering them holds the page up
-export const MAX_COMPARED_ROWS = 50
-
-// Room above and below the rows that keeps the last one clear of the zoom
-// buttons and the caption and hint under them
-const ROWS_MARGIN_PX = 120
-
-type RowsPart = NonNullable<GraphSpec['rows']>
-
-// What the rows line up by, and where that puts them over their whole length
-function alignmentOf(bars: WalkRows, links: readonly WalkRowLink[]) {
-  const rows = [bars.reference, ...bars.rows]
-  const guides = walkRowGuides(rows, links, firstRowLinks(rows))
-  return { guides, shifts: wholeRowShifts(guides, rows) }
-}
-
-const comparedRowsOf = memo(
-  (
-    graph: Graph | undefined,
-    region: Region | undefined,
-    sort: RowsPart['sort'],
-    ribbons: boolean,
-    align: RowsPart['align'],
-  ) => {
-    const plain = rowsOf(graph, region)
-    const compared =
-      graph &&
-      plain &&
-      plain.rows.length < MAX_COMPARED_ROWS &&
-      (sort || ribbons || align === 'shared')
-        ? walkRows(graph, region, undefined, { visits: true })
-        : undefined
-    const bars =
-      compared && sort === 'shared'
-        ? {
-            ...compared,
-            rows: sharedRowOrder([compared.reference, ...compared.rows])
-              .slice(1)
-              .flatMap(i => compared.rows[i - 1] ?? []),
-          }
-        : (compared ?? plain)
-    const joined = ribbons && !!bars && bars.rows.length < MAX_RIBBON_ROWS
-    const links =
-      compared && bars && partLinks(bars, { ribbons: { show: joined }, align })
-    return (
-      bars && {
-        bars,
-        links,
-        joined: joined && links !== undefined,
-        ...(links && align === 'shared' ? alignmentOf(bars, links) : {}),
-      }
-    )
-  },
-)
-
-// The haplotype rows layout's rows as the spec's rows part asks: each under
-// the one it shares the most sequence with, joined by ribbons where there are
-// few enough to read them, and slid to line up with each other
-export const haplotypeRowsOf = (
-  graph: Graph | undefined,
-  region: Region | undefined,
-  { sort, ribbons, align }: RowsPart,
-) => comparedRowsOf(graph, region, sort, ribbons?.show ?? false, align)
-
-// Each row's genes along its bar, as walk rows or the strip draws them: the
-// reference row's from the backbone's genes, the others' from their own
-export const rowGenesOf = memo(
-  (
-    bars: WalkRows | undefined,
-    genes: GeneModel[] | undefined,
-    walkGenes: Map<string, GeneModel[]> | undefined,
-  ) =>
-    bars
-      ? placeRowGenes(
-          [bars.reference, ...bars.rows],
-          new Map([
-            ...(walkGenes ?? []),
-            ...(genes
-              ? [
-                  [
-                    bars.reference.name,
-                    genesOnRow(bars.reference, genes),
-                  ] as const,
-                ]
-              : []),
-          ]),
-        )
-      : undefined,
-)
-
-// The stretch of reference the ramp colours, as the walk rows and keys take it
-export const rampInterval = (
-  ramp: { start: number; span: number } | undefined,
-) => ramp && { start: ramp.start, end: ramp.start + ramp.span }
-
-// The strip under a node layout draws runs not read hollow and keys them, as
-// the layout above draws their placeholders
-export const stripTree = (
-  bars: WalkRows,
-  frame: StripFrame,
-  ramp: { start: number; end: number } | undefined,
-  rowGenes: Map<string, RowGene[]> | undefined,
-  inks: readonly RowInk[],
-) =>
-  walkRowsTree(bars, frame, {
-    ramp,
-    rowGenes,
-    idPrefix: 'strip',
-    markUnloaded: true,
-    inks,
-  })
-
-export const stripKey = (
-  bars: WalkRows,
-  referenceName: string,
-  frame: StripFrame,
-  ramp: { start: number; end: number } | undefined,
-  genes: GeneGaps | undefined,
-  inks: readonly RowInk[],
-  abridged?: AbridgedCut,
-  medium?: KeyMedium,
-) =>
-  walkRowsKey(bars, {
-    referenceName,
-    ramp,
-    rampCss: RAMP_GRADIENT_CSS,
-    genes,
-    markUnloaded: true,
-    abridged,
-    medium,
-    inks,
-    pitch: frame,
-  })
-
-function keyUnion(a: KeyEntry[], b: KeyEntry[]) {
-  const inA = new Set(a.map(e => e.label))
-  const after = new Map<string | undefined, KeyEntry[]>()
-  let anchor: string | undefined
-  for (const e of b) {
-    if (inA.has(e.label)) {
-      anchor = e.label
-    } else {
-      after.set(anchor, [...(after.get(anchor) ?? []), e])
-    }
-  }
-  const following = (label: string | undefined) => after.get(label) ?? []
-  return [
-    ...following(undefined),
-    ...a.flatMap(e => [e, ...following(e.label)]),
-  ]
-}
-
-export const stripKeyReserve = (
-  bars: WalkRows,
-  referenceName: string,
-  frame: StripFrame,
-  ramp: { start: number; end: number } | undefined,
-  genes: GeneGaps | undefined,
-  abridged?: AbridgedCut,
-  medium?: KeyMedium,
-) =>
-  keyUnion(
-    stripKey(bars, referenceName, frame, ramp, genes, [], abridged, medium),
-    stripKey(
-      bars,
-      referenceName,
-      frame,
-      ramp,
-      genes,
-      bars.rows.map(row => ({ walk: row.name, stops: [] })),
-      abridged,
-      medium,
-    ),
-  )
-
 // The halos along the nodes the drawing draws, and none for a bubble whose
 // every drawn node lies inside a site the drawing folds
 export const drawnHalos = memo(
@@ -333,23 +126,6 @@ export const drawnHalos = memo(
         ).filter(h => !h.nodeIds.every(id => fold.within.has(id))),
 )
 
-// The reference interval a spec colours nodes along, where it colours them by
-// position: what the walk strip's bars and the key's ramp span
-export function positionRamp(
-  spec: ResolvedGraphSpec,
-  graph: Graph | undefined,
-) {
-  const color = spec.nodes?.encoding?.color
-  const start = color?.scale?.domainMin
-  const end = color?.scale?.domainMax
-  return graph &&
-    color?.field === 'position' &&
-    start !== undefined &&
-    end !== undefined
-    ? rampOver(graph, { start, end })
-    : undefined
-}
-
 // A graph that isn't open yet draws no deletions, so the drawing reads the
 // same way as one with none.
 const NO_DELETIONS: DeletionDrawing = {
@@ -365,31 +141,19 @@ export const drawnExtras = memo(
     graph: Graph | undefined,
     layout: LayoutResult | undefined,
     _positions: number,
-    m: string,
     bubblesShown: boolean,
     span: MinigraphBubble | undefined,
     deletionsShown: boolean,
-    spec: ResolvedGraphSpec,
-    region: Region | undefined,
     genesShown: boolean,
     genes: GeneModel[] | undefined,
-    walkGenes: Map<string, GeneModel[]> | undefined,
-    height: number,
-    rows: RowsPart | undefined,
   ) => {
     const f = graphFacts(graph)
     const positions = layout?.nodePositions
     const tubeMap = layout?.tubeMap
-    const onNodes = m !== 'walkrows' && !tubeMap
+    const onNodes = !tubeMap
     const drawing = graph
       ? deletionDrawing(graph, onNodes ? f.allDeletions : [], deletionsShown)
       : NO_DELETIONS
-    const drawnRows =
-      m === 'walkrows' ? haplotypeRowsOf(graph, region, rows ?? {}) : undefined
-    const bars = drawnRows?.bars
-    const pitch = drawnRows?.joined
-      ? ribbonPitch(drawnRows.bars.rows.length + 1, height - 2 * ROWS_MARGIN_PX)
-      : undefined
     return {
       halos:
         bubblesShown && onNodes && graph && positions
@@ -399,17 +163,9 @@ export const drawnExtras = memo(
         genesShown && onNodes && graph && positions && genes
           ? genePins(graph, genes, positions, layout.stranded)
           : [],
-      bars,
-      ribbons: drawnRows?.joined ? drawnRows.links : undefined,
-      rowGuides: drawnRows?.guides,
-      rowShifts: drawnRows?.shifts,
-      pitch,
-      rowGenes:
-        genesShown && bars ? rowGenesOf(bars, genes, walkGenes) : undefined,
-      rowLabels: walkRowLabels(bars, layout, pitch),
+      rowLabels: layout?.rowLabels ?? [],
       deletions: drawing.shown,
       drawing,
-      ramp: tubeMap ? undefined : positionRamp(spec, graph),
       picture: tubeMap ? tubeMapPicture(tubeMap) : undefined,
     }
   },
@@ -429,29 +185,15 @@ export const walkView = memo(
     picks: ReadonlyMap<string, readonly string[]>,
   ) => {
     if (!graph || !drawn.walks?.length || tubeMap) {
-      return { lift: undefined, panels: undefined, picks }
+      return { lift: undefined, panels: undefined }
     }
     const lift = walkLift(graph, resolved, picks)
     return {
       lift,
-      picks,
       panels:
         facet && lift && lift.walks.length > 1
           ? facetLifts(graph, lift, drawn)
           : undefined,
     }
   },
-)
-
-// The colours the lifted walks give the walk rows naming them, as their lanes
-// and threads are drawn: each panel's walk while they are side by side, and a
-// thread's on the row of each walk it was lifted for
-export const rowInksOf = memo((view: ReturnType<typeof walkView>) =>
-  liftedRowInks(
-    view.panels
-      ? view.panels.flatMap(panel => panel.walks.slice(0, 1))
-      : (view.lift?.walks ?? []),
-  ).flatMap(ink =>
-    (view.picks.get(ink.walk) ?? [ink.walk]).map(walk => ({ ...ink, walk })),
-  ),
 )

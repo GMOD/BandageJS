@@ -10,6 +10,7 @@ import {
   openPage,
   test,
   waitForDrawing,
+  chooseLayout,
 } from './fixtures'
 
 import type { GraphSpec } from '@jbrowse/bandage-core'
@@ -96,10 +97,10 @@ test('a region too large to cut offers to fold its variants, which draws it', as
   await expect.poll(() => linkSpec(page).transform).toEqual(AUTO)
 })
 
-test('haplotype rows of a region too large to cut are refused with no offer to fold, which would not draw them', async ({
+test('a tube map of a region too large to cut is refused with no offer to fold, which would not draw it', async ({
   page,
 }) => {
-  await openPage(page, region({ layout: { mode: 'walkrows' } }))
+  await openPage(page, region({ layout: { mode: 'tubemap' } }))
   await expect(notice(page)).toHaveText(TOO_LARGE, { timeout: 10_000 })
   await expect(page.locator('#toast-actions button')).toHaveCount(0)
 })
@@ -122,12 +123,9 @@ test('another fold of a region too large to cut is read again, and what only its
   await waitForDrawing(page, FOLDED)
 
   await page.locator('#toast-close').click()
-  const popup = await haplotypesMenu(page)
-  await popup
-    .getByRole('menuitemcheckbox', { name: 'Bars under the graph' })
-    .click()
+  await chooseLayout(page, /^Tube map$/)
   await expect(notice(page)).toHaveText(TOO_LARGE, { timeout: 10_000 })
-  await expect.poll(() => linkSpec(page).rows?.show).toBeUndefined()
+  await expect.poll(() => linkSpec(page).layout?.mode).not.toBe('tubemap')
   await waitForDrawing(page, FOLDED)
 })
 

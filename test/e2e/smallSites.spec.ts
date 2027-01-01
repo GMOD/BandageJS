@@ -488,42 +488,6 @@ test('a folded node selected, or named in the details, is not ringed', async ({
   }
 })
 
-test('a strip point on a folded node lights no ring in the drawing', async ({
-  page,
-}) => {
-  for (const [spec, drawn] of [
-    [SMALL_SITES, 2],
-    [{}, 0],
-  ] as const) {
-    await openLoop(page, { ...spec, rows: { show: true } })
-    await expect(page.locator('#walk-strip')).toBeVisible()
-    const at = await page.locator('#strip-svg').evaluate(svg => {
-      const runs = [
-        ...svg.querySelectorAll(
-          '#strip-bars [data-testid="graph-walk-row"] > rect',
-        ),
-      ].toSorted(
-        (a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x')),
-      )
-      const chain = runs[1]!
-      const box = svg.getBoundingClientRect()
-      return {
-        x:
-          box.x +
-          Number(chain.getAttribute('x')) +
-          Number(chain.getAttribute('width')) / 2,
-        y:
-          box.y +
-          Number(chain.getAttribute('y')) +
-          Number(chain.getAttribute('height')) / 2,
-      }
-    })
-    await page.mouse.move(at.x, at.y)
-    await expect(page.locator('#info')).toContainText(/^a\d — 1 bp/)
-    await expect(page.locator('#strip-locator circle')).toHaveCount(drawn)
-  }
-})
-
 // SNP with its alt loaded whole, so thickness by walks is drawn
 const SNP_LOADED = [
   ...['r0', 'r1', 'r2', 'r3'].map(r => `S\t${r}\t${'A'.repeat(1000)}`),

@@ -1,12 +1,7 @@
-import {
-  featuresOnBackbone,
-  genesFromText,
-  rowSpan,
-} from '@jbrowse/bandage-core'
+import { featuresOnBackbone, genesFromText } from '@jbrowse/bandage-core'
 
-import { haplotypeRowsOf } from './derived'
 import { fail, notify } from './feedback'
-import { assemblyNamed, geneTrackOf, namesFor } from './hubConfig'
+import { geneTrackOf, namesFor } from './hubConfig'
 import { loadAliases } from './hubs'
 import { fileText } from './read'
 import {
@@ -17,14 +12,7 @@ import {
   referenceWindow,
 } from './reference'
 import { withShown } from './settings'
-import {
-  drawnMode,
-  rowsWanted,
-  shown,
-  state,
-  stripRowsWanted,
-  updateSpec,
-} from './state'
+import { shown, state, updateSpec } from './state'
 import { scheduleDraw } from './view'
 
 import type { GeneSource, HubAssembly } from './hubConfig'
@@ -65,7 +53,6 @@ const referenceId = (b: Backbone) => b.prefixes[0] ?? ''
 
 export function stopGenes() {
   abort?.abort()
-  walkAbort?.abort()
 }
 
 function ownGenes() {
@@ -148,94 +135,8 @@ async function trackGenes(
   }
 }
 
-const walkFetched = new Map<string, GeneModel[]>()
-let walkAbort: AbortController | undefined
-
-async function contigGenes(
-  assembly: HubAssembly,
-  src: GeneSource,
-  region: Region,
-  signal: AbortSignal,
-) {
-  const key = `${src.file} ${regionKey(region)}`
-  const hit = walkFetched.get(key)
-  if (hit) {
-    return hit
-  }
-  const genes =
-    (await regionGenes(assembly, src, region.refName, region, signal)) ?? []
-  walkFetched.set(key, genes)
-  return genes
-}
-
-// How many walk rows a gene track is read for at once, the first rows down
-const WALK_GENE_ROWS = 40
-
-// The genes of walk rows, as the layout or the strip, each row's from the gene
-// track of the assembly the bound hub names for its haplotype (`HG00097#1`),
-// over the span of its own contig the row's bar covers. The first
-// WALK_GENE_ROWS rows with a track are read.
-function loadWalkGenes() {
-  state.walkGenes = undefined
-  state.walkGeneNote = undefined
-  const graph = state.graph
-  const b = binding()
-  const bars =
-    drawnMode().value === 'walkrows'
-      ? haplotypeRowsOf(graph, state.region, rowsWanted() ?? {})?.bars
-      : stripRowsWanted()
-  if (!shown('genes') || !graph || !bars || b.status !== 'bound') {
-    return
-  }
-  const placed = bars.rows.flatMap(row =>
-    row.axis ? [{ row, axis: row.axis }] : [],
-  )
-  const tracked = placed.flatMap(({ row, axis }) => {
-    const assembly =
-      row.haplotype === undefined
-        ? undefined
-        : assemblyNamed(b.hub, `${row.sample}#${row.haplotype}`)
-    const src = assembly && geneTrackOf({ hub: b.hub, assembly })?.genes
-    return assembly && src ? [{ row, axis, assembly, src }] : []
-  })
-  const reads = tracked.slice(0, WALK_GENE_ROWS)
-  state.walkGeneNote = {
-    untracked: placed.length - tracked.length,
-    unplaced: bars.rows.filter(row => !row.axis && row.bp > 0).length,
-    unread: tracked.length - reads.length,
-  }
-  if (reads.length === 0) {
-    return
-  }
-  const controller = new AbortController()
-  walkAbort = controller
-  void Promise.all(
-    reads.map(({ row, axis, assembly, src }) =>
-      contigGenes(
-        assembly,
-        src,
-        { refName: axis.contig, ...rowSpan(axis, row.bp) },
-        controller.signal,
-      )
-        .catch((e: unknown): GeneModel[] => {
-          if (!controller.signal.aborted) {
-            console.error(e)
-          }
-          return []
-        })
-        .then(genes => [row.name, genes] as const),
-    ),
-  ).then(entries => {
-    if (!controller.signal.aborted) {
-      state.walkGenes = new Map(entries)
-      scheduleDraw()
-    }
-  })
-}
-
 export function loadGenes() {
   stopGenes()
-  loadWalkGenes()
   const source = state.source
   if (own && (!source || own.graph !== graphId(source))) {
     own = undefined

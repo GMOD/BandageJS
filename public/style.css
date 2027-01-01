@@ -678,11 +678,6 @@ canvas.dragging {
   white-space: nowrap;
 }
 
-/* the haplotype row the others are lined up to */
-.row-label.leads {
-  font-weight: 700;
-}
-
 .size-label {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -826,23 +821,8 @@ main.faceted #back {
   border-radius: 2px;
 }
 
-.swatch.bar {
-  height: 8px;
-}
-
 .swatch-outline {
   flex: none;
-}
-
-.swatch.gap {
-  align-self: center;
-  border-radius: 0;
-}
-
-.swatch.gene-box {
-  box-sizing: border-box;
-  border: 1.5px solid #1c1c22;
-  border-radius: 0;
 }
 
 .swatch.walk {
@@ -978,64 +958,6 @@ main.faceted #back {
   background: #fff;
 }
 
-#walk-strip {
-  position: relative;
-  border-top: 1px solid var(--line);
-  background: #fff;
-}
-
-#walk-strip[hidden],
-#strip-tip[hidden] {
-  display: none;
-}
-
-#strip-svg {
-  display: block;
-  cursor: pointer;
-  font-family: sans-serif;
-}
-
-#strip-tip {
-  position: absolute;
-  pointer-events: none;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  padding: 1px 6px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-#strip-key-cell {
-  display: grid;
-}
-
-#strip-key,
-#strip-key-reserve {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: flex-start;
-  gap: 2px 14px;
-  padding: 0 8px 6px;
-  font-size: 11px;
-  color: #333;
-}
-
-#strip-key .legend,
-#strip-key-reserve .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  padding: 0;
-  background: none;
-}
-
-#strip-key-reserve {
-  visibility: hidden;
-}
-
 #back[hidden],
 #info[hidden],
 #loading[hidden],
@@ -1067,10 +989,6 @@ main.faceted #back {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-#info.interactive {
-  pointer-events: auto;
 }
 
 #details[hidden] {
@@ -1239,18 +1157,6 @@ main.faceted #back {
   overflow-wrap: anywhere;
 }
 
-.info-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.info-actions a {
-  color: #9cc3ff;
-}
-
-.info-actions button,
 #toast button,
 #hint button {
   margin-left: auto;

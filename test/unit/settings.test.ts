@@ -32,7 +32,6 @@ const SHOWN: [ShownPart, boolean, GraphSpec][] = [
   ['paths', false, { paths: { show: true } }],
   ['genes', true, { genes: { show: false } }],
   ['labels.lengths', true, { labels: { lengths: { show: false } } }],
-  ['rows', false, { rows: { show: true } }],
   ['ends', true, { ends: { show: false } }],
 ]
 
@@ -107,12 +106,10 @@ test('a visit keeps the settings, not the graph on screen', () => {
       data: { url: 'examples/a.gfa', format: { type: 'gfa' } },
       walks: [{ name: 'GRCh38#0#chr6' }],
       layout: { mode: 'ordered', along: 'GRCh38#0#chr6' },
-      rows: { show: true, kept: ['HG00097'] },
       genes: { show: false, data: { hubs: ['https://example.org/hub.json'] } },
     }),
   ).toEqual({
     layout: { mode: 'ordered' },
-    rows: { show: true },
     genes: { show: false },
   })
 })

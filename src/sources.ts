@@ -45,12 +45,11 @@ import {
   referenceWindow,
 } from './reference'
 import { parseRegion } from './region'
-import { withMode } from './settings'
+import { withLayout } from './settings'
 import {
   abridged,
   clearInteraction,
   forgetSearch,
-  cutsWholeWalks,
   foldIsStale,
   foldMayFit,
   foldRead,
@@ -468,7 +467,6 @@ export async function openGbz(
   const { live, signal, work } = beginOpen(
     loading === undefined ? 'Opening the cut' : loadingText(loading),
   )
-  const wholeWalks = cutsWholeWalks()
   const lifted = kept.walks?.map(l => l.walk) ?? askedWalks()
   loadingNow = loading
   draw()
@@ -497,7 +495,7 @@ export async function openGbz(
       sample,
       abridged: next,
     } = await cutGbz(
-      wholeWalks ? { ...src, snarls: 'overlapping' } : src,
+      src,
       text => {
         if (loading === undefined) {
           report(work, text)
@@ -552,7 +550,6 @@ export async function openGbz(
           gbz: cut,
           fold: isFold(gfa) ? fold : undefined,
           abridged: next,
-          wholeWalks,
           sample,
           declare,
           declared: kept.declared,
@@ -675,9 +672,8 @@ export async function openFile(
   }
 }
 
-// Cuts the region on screen again when walk rows came to need whole walks, or
-// stopped needing them, or when a fold made as its walks were read is of other
-// settings, and says whether it did. Not while another open is
+// Cuts the region on screen again when a fold made as its walks were read is of
+// other settings, and says whether it did. Not while another open is
 // under way, which the re-cut would cancel, nor inside a popped bubble, which
 // it would close; Back cuts it then.
 export function recut() {
@@ -686,7 +682,7 @@ export function recut() {
     !source?.gbz ||
     pending(openWork) ||
     state.stack.length > 0 ||
-    (!!source.wholeWalks === cutsWholeWalks() && !foldIsStale())
+    !foldIsStale()
   ) {
     return false
   }
@@ -856,7 +852,7 @@ export async function loadExamples() {
 export function openExample(x: Example) {
   const mode = x.layout
   if (mode) {
-    updateSpec(s => withMode(s, mode))
+    updateSpec(s => withLayout(s, { mode }))
   }
   if ('file' in x) {
     const url = `examples/${x.file}`
@@ -921,11 +917,11 @@ function openLinked(linked: GraphSpec) {
 // The graph the page's address names, with the settings it states, else the
 // first example
 export function openFromAddress(hash: string) {
-  const { spec: linked, view, node, slide, problems } = readAddress(hash)
+  const { spec: linked, view, node, problems } = readAddress(hash)
   if (problems.length) {
     notify(`The link does not read: ${problems.join('; ')}`)
   }
-  askView({ view, node, slide })
+  askView({ view, node })
   if (linked) {
     openLinked(linked)
   } else {

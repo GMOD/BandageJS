@@ -38,7 +38,7 @@ test('a layout the graph cannot draw falls back to force-directed with halos', a
   await openPage(
     page,
     gfa('ecoli_rgfa_slice.gfa', {
-      layout: { mode: 'walkrows' },
+      layout: { mode: 'tubemap' },
       bubbles: { show: true },
     }),
   )

@@ -7,9 +7,8 @@ description:
 
 # Code review cleanups
 
-- Split `src/view.ts` (949 lines) along its seams: facets (253-350), the
-  walk-rows SVG cache (622-695), overlay and legend drawing (696-790), the info
-  box (806-904)
+- Split `src/view.ts` (949 lines) along its seams: facets (253-350), the overlay
+  and legend drawing (696-790), the info box (806-904)
 - Move `choose`, `automatic` and `choiceLabel` out of `src/referenceDialog.ts`
   (60-127) into a binding module; `src/menuItems.ts` imports `choiceLabel` from
   the dialog today

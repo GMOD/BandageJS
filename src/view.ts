@@ -35,7 +35,6 @@ import {
   tubeMapFrame,
   viewportOf,
   walkKey,
-  walkRowsExtent,
 } from '@jbrowse/bandage-core'
 
 import {
@@ -44,18 +43,14 @@ import {
   inkOf,
   labelledLengths,
   memo,
-  rampInterval,
 } from './derived'
-import { edgeHtml, layoutName, nodeHtml, nodeText, rowHtml } from './describe'
-import { svgDom } from './elDom'
+import { edgeHtml, layoutName, nodeHtml, nodeText } from './describe'
 import {
   askedChips,
-  hollowOf,
   missedNotice,
   unmatchedNotice,
   withHollowMark,
 } from './hollow'
-import { rowLink } from './jbrowse'
 import { relayout } from './layout'
 import {
   esc,
@@ -66,24 +61,9 @@ import {
   unlabelledCount,
   walkAt,
   walkKeyHtml,
-  ribbonsLayer,
-  walkRowsLayer,
 } from './overlays'
-import {
-  keyReference,
-  referenceAssembly,
-  referenceName,
-  referenceWindow,
-  targetOf,
-} from './reference'
-import {
-  followRows,
-  leadRow,
-  restRows,
-  rowShifts,
-  slidingShort,
-} from './rowFollow'
-import { cutsAgain, forgetInFull, loadInFull } from './sources'
+import { keyReference, referenceAssembly, referenceName } from './reference'
+import { cutsAgain, forgetInFull } from './sources'
 import {
   abridged,
   axis,
@@ -102,14 +82,12 @@ import {
   resolved,
   shown,
   state,
-  stripRows,
   tube,
   walks,
 } from './state'
 import { eventElement, ui } from './ui'
 
 import type { Region } from './jbrowse'
-import type { Pane } from './overlays'
 import type {
   Bounds,
   FacetGrid,
@@ -123,9 +101,6 @@ import type {
   ResolvedGraphSpec,
   UnlabelledPlaceholders,
   WalkLift,
-  RowPitch,
-  WalkRowShifts,
-  WalkRows,
 } from '@jbrowse/bandage-core'
 
 const HOVER_BRIGHTEN = 1.4
@@ -158,71 +133,30 @@ export function onDraw(fn: () => void) {
   afterDraw.push(fn)
 }
 
-// `widthPx` is the room right of the row labels the bars and their readouts
-// fit in
-function measure(
-  layout: LayoutResult | undefined,
-  region: Region | undefined,
-  bars: WalkRows | undefined,
-  pitch: RowPitch | undefined,
-  shifts: WalkRowShifts | undefined,
-  widthPx: number,
-) {
-  return layout
-    ? drawingBounds(layout, {
-        region,
-        extent:
-          bars && layout.extent
-            ? walkRowsExtent(
-                bars,
-                pitch,
-                {
-                  widthPx,
-                  comparing: pitch !== undefined || shifts !== undefined,
-                },
-                shifts,
-              )
-            : undefined,
-      })
-    : undefined
-}
-
-const laidOutOf = memo(measure)
+// The drawing as dragged, which the fit frames
 const boundsOf = memo(
   (
     layout: LayoutResult | undefined,
     region: Region | undefined,
-    bars: WalkRows | undefined,
-    pitch: RowPitch | undefined,
-    shifts: WalkRowShifts | undefined,
-    widthPx: number,
     _positionsVersion: number,
-  ) => measure(layout, region, bars, pitch, shifts, widthPx),
+  ) => layout && drawingBounds(layout, { region }),
 )
-
-// The room counts only where there are bars: it changes as the key opens and
-// closes, and new bounds put up new facet panels
-const boundsKeys = () => {
-  const { bars, pitch, rowLabels, rowShifts: shifts } = current()
-  return [
-    state.layout,
-    state.stack.length === 0 ? state.region : undefined,
-    bars,
-    pitch,
-    shifts,
-    bars ? layoutFit().width - labelGutterOf(rowLabels) - FIT_PADDING : 0,
-  ] as const
-}
-
-// The drawing as dragged, which the fit frames
-function bounds() {
-  return boundsOf(...boundsKeys(), state.positionsVersion)
-}
 
 // Bounds that hold still through a drag, so the facet panels don't re-tile
 // under the pointer
+const laidOutOf = memo(
+  (layout: LayoutResult | undefined, region: Region | undefined) =>
+    layout && drawingBounds(layout, { region }),
+)
+
+const windowOf = () => (state.stack.length === 0 ? state.region : undefined)
+
+function bounds() {
+  return boundsOf(state.layout, windowOf(), state.positionsVersion)
+}
+
 function laidOutBounds() {
-  return laidOutOf(...boundsKeys())
+  return laidOutOf(state.layout, windowOf())
 }
 
 const placementOf = memo(
@@ -332,7 +266,6 @@ export function fit() {
 
 export function fitView() {
   state.owner = 'fit'
-  restRows()
   fit()
   rebuild()
 }
@@ -527,8 +460,7 @@ function buildOptions(
 ) {
   const d = current()
   return {
-    // walk rows draw every row, the reference's too, as an overlay
-    ...layoutGeometryInputs(layout, d.drawing, { drawsRows: !!d.bars }),
+    ...layoutGeometryInputs(layout, d.drawing),
     graph,
     nodeById: facts().nodeById,
     spec,
@@ -601,8 +533,7 @@ export function drawnFold() {
 
 // What a hit test reads of the drawing on the canvas, off the options it was
 // built from: the pane's, or while side by side a panel's, which draws no
-// path's colours. Walk rows draw their bars as an overlay, and a point on a
-// bar still finds its node, so the layout's own positions are tested
+// path's colours
 export function drawnPicture() {
   const { graph, layout } = state
   return graph && layout && !layout.tubeMap
@@ -634,17 +565,6 @@ function uploadPane(batch: Batch) {
 
 let rebuildTimer: ReturnType<typeof setTimeout> | undefined
 
-let followTimer: ReturnType<typeof setTimeout> | undefined
-
-// Lines the rows up over what the pane shows clear of their names, unless a
-// pointer still holds the drawing, which its release does instead
-function settleRows() {
-  if (!state.gesturing) {
-    followRows(labelGutterOf(current().rowLabels), state.width)
-    scheduleDraw()
-  }
-}
-
 export function viewportMoved() {
   const built = state.built
   if (
@@ -655,10 +575,6 @@ export function viewportMoved() {
   ) {
     clearTimeout(rebuildTimer)
     rebuildTimer = setTimeout(rebuild, REBUILD_DEBOUNCE_MS)
-  }
-  if (current().rowShifts) {
-    clearTimeout(followTimer)
-    followTimer = setTimeout(settleRows, REBUILD_DEBOUNCE_MS)
   }
   scheduleDraw()
 }
@@ -815,14 +731,11 @@ function labelOn(name: string) {
 }
 
 // Each walk lifted by pass along its own length, under a drawing of nodes
-// on one canvas, as bandage-core's figure stacks it, but for a walk whose row
-// the strip draws
+// on one canvas, as bandage-core's figure stacks it
 function drawPassBars() {
   const { lift } = walks()
   const bars =
-    facets.length === 0 && state.layout && !tube() && !current().bars
-      ? passBars(lift, stripRows())
-      : []
+    facets.length === 0 && state.layout && !tube() ? passBars(lift) : []
   ui.passBars.hidden = bars.length === 0
   setHtml(
     ui.passBars,
@@ -858,8 +771,7 @@ function ringsOf(
   layout: LayoutResult | undefined,
   halfWidthPx: (id: string) => number,
 ) {
-  const fromDetails =
-    !state.pointer && !state.stripHover ? state.hoveredNode : null
+  const fromDetails = !state.pointer ? state.hoveredNode : null
   const folded = drawnFold()?.nodes
   return [
     ...(state.selectedNode ? [{ id: state.selectedNode, strong: true }] : []),
@@ -891,119 +803,6 @@ export function bubbleAt(target: EventTarget | null) {
   return halo != null ? overlayBubbles[Number(halo)] : undefined
 }
 
-// Walk rows run to thousands of SVG elements, too many to build every frame.
-// A pan or zoom moves the rows last built instead, which reach half a pane
-// past its top and bottom, and builds them again once the view rests, or
-// sooner where it has strayed too far.
-const ROWS_MARGIN = 0.5
-const MAX_ROWS_STRETCH = 1.5
-
-interface RowsTransform {
-  scaleX: number
-  scaleY: number
-  translateX: number
-  translateY: number
-}
-
-// the rows' inputs and the transform they were built under, which brings the
-// margin above the pane into view
-let rowsBuilt: { inputs: unknown[]; t: RowsTransform } | undefined
-let rowsTimer: ReturnType<typeof setTimeout> | undefined
-
-const stretched = (k: number) =>
-  k > MAX_ROWS_STRETCH || k < 1 / MAX_ROWS_STRETCH
-
-function drawWalkRows(p: Pane | undefined) {
-  if (!p) {
-    clearTimeout(rowsTimer)
-    rowsBuilt = undefined
-    ui.walkRows.replaceChildren()
-    ui.walkRows.removeAttribute('transform')
-    return
-  }
-  const margin = p.height * ROWS_MARGIN
-  const want: RowsTransform = {
-    scaleX: p.scaleX,
-    scaleY: p.scaleY,
-    translateX: p.translateX,
-    translateY: p.translateY + margin,
-  }
-  const inputs = [
-    p.walkBars,
-    p.walkPitch,
-    p.ribbons,
-    p.walkShifts,
-    p.walkRamp?.start,
-    p.walkRamp?.end,
-    p.rowGenes,
-    p.width,
-    p.height,
-  ]
-  const built = rowsBuilt
-  if (
-    !built ||
-    inputs.some((v, i) => v !== built.inputs[i]) ||
-    stretched(want.scaleX / built.t.scaleX) ||
-    stretched(want.scaleY / built.t.scaleY) ||
-    Math.abs(want.translateY - built.t.translateY) > margin
-  ) {
-    const rows = walkRowsLayer({ ...p, ...want, height: p.height + 2 * margin })
-    ui.walkRows.replaceChildren(...(rows ? [svgDom(rows)] : []))
-    rowsBuilt = { inputs, t: want }
-  }
-  const { t } = rowsBuilt!
-  const kx = want.scaleX / t.scaleX
-  const ky = want.scaleY / t.scaleY
-  const transform = `translate(${p.translateX - t.translateX * kx} ${p.translateY - t.translateY * ky}) scale(${kx} ${ky})`
-  if (ui.walkRows.getAttribute('transform') !== transform) {
-    ui.walkRows.setAttribute('transform', transform)
-    clearTimeout(rowsTimer)
-    const resting =
-      kx === 1 &&
-      ky === 1 &&
-      want.translateX === t.translateX &&
-      want.translateY === t.translateY
-    if (!resting) {
-      rowsTimer = setTimeout(() => {
-        rowsBuilt = undefined
-        scheduleDraw()
-      }, REBUILD_DEBOUNCE_MS)
-    }
-  }
-  slideRows(p, t, margin)
-}
-
-let sliding = false
-
-// Rows on their way to their place, as the rows built in it moved short of it,
-// with the ribbons between them bent to meet
-function slideRows(p: Pane, t: RowsTransform, margin: number) {
-  const short = slidingShort()
-  if (short || sliding) {
-    sliding = short !== undefined
-    ui.walkRows.querySelectorAll('[data-row]').forEach(row => {
-      const bp = short?.[Number(row.getAttribute('data-row'))] ?? 0
-      row.setAttribute('transform', `translate(${bp * t.scaleX} 0)`)
-    })
-    const ribbons = ribbonsLayer({
-      ...p,
-      ...t,
-      height: p.height + 2 * margin,
-      walkShifts: p.walkShifts?.map(
-        (shift, row) => shift + (short?.[row] ?? 0),
-      ),
-    })
-    if (ribbons) {
-      ui.walkRows
-        .querySelector('.walk-row-ribbons')
-        ?.replaceWith(svgDom(ribbons))
-    }
-    if (short) {
-      scheduleDraw()
-    }
-  }
-}
-
 // The key over `batch`'s marks
 function legendsOf(
   layout: LayoutResult | undefined,
@@ -1025,7 +824,7 @@ function legendsOf(
           spec: resolved(),
           lift,
           walkLabel: name => f.walkLabels.get(name) ?? name,
-          drawsNodes: !d.bars && !layout.tubeMap,
+          drawsNodes: !layout.tubeMap,
           marks: withHollowMark(drawnMarks([batch], keyView()), abridged()),
           genePins: d.genePins,
           genesFrom: state.genesFrom,
@@ -1039,8 +838,6 @@ function legendsOf(
           abridged: abridged(),
           medium: keyMedium(),
         }),
-        abridged: abridged(),
-        medium: keyMedium(),
         asked: state.source?.gbz && {
           chips: cutsAgain()
             ? askedChips(state.source.gbz.unabridged, abridged())
@@ -1057,12 +854,6 @@ function legendsOf(
         hidden: hiddenVariants(),
         overlaps: graph.walkOverlaps,
         paths: pathsDrawn() && graph.paths ? pathLegend(graph.paths) : [],
-        walkBars: d.bars,
-        ribbons: d.ribbons,
-        aligned: d.rowShifts !== undefined,
-        referenceName: keyReference(),
-        rowGenes: d.rowGenes?.size ? state.walkGeneNote : undefined,
-        walkRamp: d.bars ? rampInterval(d.ramp) : undefined,
       })
     : ''
 }
@@ -1158,8 +949,6 @@ function drawOverlays() {
     state.positionsVersion,
     drawnFold(),
   )
-  const ramp = rampInterval(d.ramp)
-  const walkRamp = d.bars ? ramp : undefined
   const labelsNodeSizes = !layout?.tubeMap && !lift
   const counted = countedHaplotypes(graph, resolved().labels)
   const labels = layoutLabels({
@@ -1219,23 +1008,14 @@ function drawOverlays() {
     genePins: d.genePins,
     halfWidthPx: ink.halfWidthPx,
     notDrawn: nodesNotDrawn(paneBatch),
-    rings: d.bars ? [] : ringsOf(layout, ink.halfWidthPx),
+    rings: ringsOf(layout, ink.halfWidthPx),
     labels,
     rowLabels: d.rowLabels,
-    walkBars: d.bars,
-    walkPitch: d.pitch,
-    ribbons: d.ribbons,
-    walkShifts: rowShifts(),
-    leadRow: leadRow(),
-    rowGenes: d.rowGenes,
-    walkRamp,
-    regionEnd: state.region?.end,
     highlight: lift,
   }
   ui.svg.setAttribute('width', String(state.width))
   ui.svg.setAttribute('height', String(state.height))
   setHtml(ui.marks, layout ? overlaySvg(pane) : '')
-  drawWalkRows(layout && pane.walkBars ? pane : undefined)
   setHtml(ui.html, layout ? overlayHtml(pane) : '')
   overlayBubbles = halos.map(h => h.bubble)
 
@@ -1266,9 +1046,7 @@ const INFO_OFFSET_PX = 14
 // The hover's box beside the pointer over the drawing, turned back from the
 // pane's edges; elsewhere in the corner
 export function placeInfo() {
-  const at = ui.info.classList.contains('interactive')
-    ? undefined
-    : state.pointer
+  const at = state.pointer
   const s = ui.info.style
   if (!at) {
     s.left = s.top = s.right = s.bottom = ''
@@ -1294,9 +1072,9 @@ export function placeInfo() {
   s.right = s.bottom = 'auto'
 }
 
-// The hover, else the selected walk row with where to open it; the selected
-// node's details are a panel of their own. Only the selection goes to the
-// live region, so a screen reader doesn't read out every hover.
+// The hover; the selected node's details are a panel of their own. Only the
+// selection goes to the live region, so a screen reader doesn't read out every
+// hover.
 function drawInfo() {
   const f = facts()
   const hovered = state.hoveredNode
@@ -1309,13 +1087,8 @@ function drawInfo() {
   const selected = state.selectedNode
     ? f.nodeById.get(state.selectedNode)
     : undefined
-  const bars = current().bars ?? stripRows()
-  const selectedRow = bars
-    ? [bars.reference, ...bars.rows].find(r => r.name === state.selectedRow)
-    : undefined
   let html = ''
-  let interactive = false
-  if (hovered && (state.pointer || state.stripHover)) {
+  if (hovered && state.pointer) {
     html = nodeHtml(hovered, state.graph, shownGenes(), abridged(), cutsAgain())
   } else if (edge && state.graph && state.hoveredEdge !== null) {
     html = edgeHtml(
@@ -1330,57 +1103,15 @@ function drawInfo() {
       id => f.nodeById.get(id)?.name ?? id,
       referenceName() ?? referenceAssembly(),
     )
-  } else if (selectedRow) {
-    const ref = referenceWindow()
-    const isReference = selectedRow === bars?.reference
-    const link =
-      ref && rowLink(selectedRow, isReference, targetOf(ref), ref.contigs)
-    const hollow = hollowOf(abridged(), selectedRow.name)
-    const offer = cutsAgain() ? hollow?.offer : undefined
-    html = `${rowHtml(selectedRow, bars?.reference)}${
-      hollow
-        ? `<br>${esc(offer?.blocked ? offer.text : hollow.unread)}${
-            offer?.blocked && offer.detail
-              ? `<br><small>${esc(offer.detail)}</small>`
-              : ''
-          }`
-        : ''
-    }<div class="info-actions">${
-      link
-        ? `<a href="${esc(link)}" target="_blank" rel="noopener">Show in JBrowse ↗</a>`
-        : ''
-    }${
-      offer && !offer.blocked
-        ? `<button type="button" data-full="${esc(offer.haplotype)}">${esc(offer.text)}</button>`
-        : ''
-    }<button type="button" data-close aria-label="Deselect">✕</button></div>`
-    interactive = true
   }
   setHtml(ui.info, html)
   ui.info.hidden = html === ''
-  ui.info.classList.toggle('interactive', interactive)
   placeInfo()
-  const said = selected
-    ? `Selected ${nodeText(selected, state.graph)}`
-    : selectedRow
-      ? `Selected ${selectedRow.label}`
-      : ''
+  const said = selected ? `Selected ${nodeText(selected, state.graph)}` : ''
   if (ui.announce.textContent !== said) {
     ui.announce.textContent = said
   }
 }
-
-ui.info.addEventListener('click', e => {
-  const target = eventElement(e)
-  const inFull = target?.closest<HTMLElement>('[data-full]')?.dataset.full
-  if (inFull) {
-    loadInFull(inFull)
-  } else if (target?.closest('[data-close]')) {
-    state.selectedNode = null
-    state.selectedRow = null
-    scheduleDraw()
-  }
-})
 
 ui.legends.addEventListener('click', e => {
   const chip = eventElement(e)?.closest<HTMLElement>(

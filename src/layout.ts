@@ -1,17 +1,13 @@
-import {
-  createForceLayoutCache,
-  layoutModeByValue,
-} from '@jbrowse/bandage-core'
+import { createForceLayoutCache } from '@jbrowse/bandage-core'
 
 import { cancelLayout, isSuperseded, workerEngine } from './engine'
 import { done, fail, progress } from './feedback'
 import { takeAskedView } from './linkView'
 import {
+  drawnMode,
   effectiveEngine,
-  effectiveMode,
   full,
   layoutFit,
-  rowsWanted,
   showTransformed,
   spec,
   state,
@@ -55,7 +51,7 @@ export async function relayout(
   done(layoutWork)
   const start = performance.now()
   try {
-    const m = layoutModeByValue(effectiveMode())
+    const m = drawnMode()
     // A force run still going keeps its worker: the cache stores what it
     // finds, so switching back to force draws at once. cancelLayout() here
     // would free the core and make that switch slow again.
@@ -69,7 +65,6 @@ export async function relayout(
     if (request === liveLayout && state.graph === graph) {
       state.layout = result
       state.layoutMode = layoutMode
-      state.layoutRows = rowsWanted()
       state.layoutMs = duration
       const holds =
         wasAlong && result.referenceAxis === true && state.owner === 'user'

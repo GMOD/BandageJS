@@ -4,9 +4,6 @@ import {
   LABEL_PAD,
   LABEL_PX,
   ALWAYS_IN_FULL_TEXT,
-  RAMP_GRADIENT_CSS,
-  WALK_RIBBON_FORWARD,
-  WALK_STRIPE_PX,
   abgrToCssRgba,
   exonOutlineTree,
   exonStretches,
@@ -19,21 +16,10 @@ import {
   walkKeyEntry,
   walkOverlapsText,
   walkPosition,
-  el,
   serializeEl,
   unlabelledText,
-  ribbonsKeyed,
-  walkRowPartTrees,
-  walkRowsKey,
-  walkRowsTree,
 } from '@jbrowse/bandage-core'
-import { elOf } from '@jbrowse/bandage-core/el'
 import { foldedSitesText } from '@jbrowse/bandage-core/graphKey'
-import {
-  CHEVRON_HALO,
-  CHEVRON_INK,
-  chevronPoints,
-} from '@jbrowse/bandage-core/layout/walkRowDraw'
 import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
 import {
   LANE_HEAD_HALO_PX,
@@ -48,34 +34,25 @@ import { geneText } from './describe'
 import type { AskedChip } from './hollow'
 import type { HiddenVariants } from './transform'
 import type {
-  AbridgedCut,
   BubbleHalo,
-  GeneGaps,
   GenePin,
   Graph,
   GraphKeyEntry,
   GraphKeySection,
   GraphKeySwatch,
-  KeyEntry,
   KeyMotifSwatch,
-  KeyMedium,
   KeyStop,
   LabelLayout,
   LiftedWalk,
-  RowGene,
   UnlabelledPlaceholders,
   WalkLift,
-  RowPitch,
-  WalkRowLink,
-  WalkRowShifts,
-  WalkRows,
 } from '@jbrowse/bandage-core'
 
 // Everything drawn over the canvas, as markup rebuilt per frame from the
 // core's outputs: the plugin's BubbleHalos, GenePins, LabelLayer,
-// WalkRowsOverlay, row and size labels and legends, without React.
+// row and size labels and legends, without React.
 
-export interface Pane {
+interface Pane {
   width: number
   height: number
   scaleX: number
@@ -95,17 +72,6 @@ export interface Pane {
   rings: { d: string; halfWidthPx: number; strong: boolean }[]
   labels: LabelLayout
   rowLabels: { label: string; y: number }[]
-  walkBars: WalkRows | undefined
-  walkPitch?: RowPitch
-  walkShifts?: WalkRowShifts
-  leadRow?: number
-  ribbons?: readonly WalkRowLink[]
-  // each walk row's genes, by walk name, as offsets along its bar
-  rowGenes: Map<string, RowGene[]> | undefined
-  // the reference-position ramp's interval, where the bars take its hues
-  walkRamp: { start: number; end: number } | undefined
-  // where the cut window ends, which the backbone the canvas draws runs to
-  regionEnd: number | undefined
   highlight: WalkLift | undefined
 }
 
@@ -333,43 +299,6 @@ function chips(p: Pane) {
   )
 }
 
-// Walk rows as core's element tree, so they read the same here, in the plugin
-// and in an exported figure
-const rowsFrame = (p: Pane) => ({
-  scaleX: p.scaleX,
-  scaleY: p.scaleY,
-  translateX: p.translateX,
-  translateY: p.translateY,
-  width: p.width,
-  height: p.height,
-  shifts: p.walkShifts,
-  ...p.walkPitch,
-})
-
-// The ribbons alone, which bend as the rows they join slide
-export const ribbonsLayer = (p: Pane) =>
-  p.walkBars && p.ribbons
-    ? walkRowPartTrees(
-        p.walkBars,
-        rowsFrame(p),
-        { ribbons: { show: true } },
-        p.ribbons,
-      ).ribbons
-    : undefined
-
-export function walkRowsLayer(p: Pane) {
-  return p.walkBars
-    ? elOf('g', {}, [
-        ribbonsLayer(p),
-        walkRowsTree(p.walkBars, rowsFrame(p), {
-          ramp: p.walkRamp,
-          rowGenes: p.rowGenes,
-          comparing: p.ribbons !== undefined || p.walkShifts !== undefined,
-        }),
-      ])
-    : undefined
-}
-
 // The tip of each skip that runs out of the pane, where it does
 const edgeTips = (p: Pane) =>
   (p.labels.edgeTips ?? [])
@@ -393,15 +322,14 @@ export function overlaySvg(p: Pane) {
 
 export function overlayHtml(p: Pane) {
   const rows = p.rowLabels
-    .map(({ label, y }, i) => ({
+    .map(({ label, y }) => ({
       label,
-      leads: !!p.leadRow && i === p.leadRow,
       screenY: y * p.scaleY + p.translateY,
     }))
     .filter(({ screenY }) => screenY >= 0 && screenY <= p.height)
     .map(
-      ({ label, leads, screenY }) =>
-        `<div class="row-label${leads ? ' leads' : ''}" style="top:${screenY}px">${esc(label)}</div>`,
+      ({ label, screenY }) =>
+        `<div class="row-label" style="top:${screenY}px">${esc(label)}</div>`,
     )
   const sizes = p.labels.sizes.map(
     ({ text, x, y, color }) =>
@@ -616,69 +544,6 @@ export function graphKeyHtml(
     .join('')
 }
 
-const STRIPES_CSS = `repeating-linear-gradient(135deg, rgb(${WALK_RIBBON_FORWARD}) 0 ${WALK_STRIPE_PX * 0.4}px, transparent 0 ${WALK_STRIPE_PX}px)`
-
-// The chevrons walk rows draw along a stretch walked against the reference,
-// over a key swatch
-function chevronSwatch() {
-  return elOf(
-    'svg',
-    {
-      viewBox: '0 0 18 8',
-      width: '100%',
-      height: '100%',
-      preserveAspectRatio: 'none',
-    },
-    chevronPoints(0, 18, 4, 8).flatMap(points => [
-      el('polyline', {
-        points,
-        fill: 'none',
-        stroke: CHEVRON_HALO,
-        'stroke-width': 1.5,
-      }),
-      el('polyline', {
-        points,
-        fill: 'none',
-        stroke: CHEVRON_INK,
-        'stroke-width': 0.8,
-      }),
-    ]),
-  )
-}
-
-export function walkRowsKeyHtml(entries: KeyEntry[]) {
-  return serializeEl(
-    el(
-      'div',
-      { class: 'legend' },
-      ...entries.map(e =>
-        e.note
-          ? el('div', { class: 'legend-note' }, e.label)
-          : el(
-              'div',
-              { class: 'legend-row' },
-              el(
-                'div',
-                {
-                  class: `swatch bar${e.swatch.kind === 'gene' ? ' gene-box' : ''}${e.swatch.kind === 'gap' ? ' gap' : ''}`,
-                  style:
-                    e.swatch.kind === 'gene'
-                      ? undefined
-                      : e.swatch.kind === 'gap'
-                        ? `background:${e.swatch.fill};height:${e.swatch.px}px`
-                        : `background:${e.swatch.stripes ? STRIPES_CSS : e.swatch.fill}`,
-                },
-                e.swatch.kind === 'bar' && e.swatch.chevrons
-                  ? chevronSwatch()
-                  : undefined,
-              ),
-              el('span', {}, e.label),
-            ),
-      ),
-    ),
-  )
-}
-
 // The haplotypes the spec asks for in full, each a button that takes it off
 // the list, and under them the notices for those the cut left length only
 // and the names it matched to no haplotype
@@ -706,17 +571,6 @@ export function legendsHtml(o: {
   // where the hovered node sits on a lifted walk, while one is hovered
   at: (walk: LiftedWalk) => string | undefined
   paths: { name: string; label: string; color: string }[]
-  walkBars: WalkRows | undefined
-  ribbons?: readonly WalkRowLink[]
-  aligned?: boolean
-  // what the walk rows' key calls the reference, as the graph's key does
-  referenceName: string
-  // the walk rows' gene key, with the rows it couldn't read genes for
-  rowGenes: GeneGaps | undefined
-  walkRamp: { start: number; end: number } | undefined
-  // what a walk file cut left hollow, and whether a load can read it
-  abridged?: AbridgedCut
-  medium?: KeyMedium
   // the haplotypes asked for in full, and the notices for those missed and
   // the names that match none
   asked?: { chips: AskedChip[]; notes: readonly string[] }
@@ -741,21 +595,6 @@ export function legendsHtml(o: {
       : '',
     o.overlaps
       ? `<div class="legend"><div class="asked-note">${esc(walkOverlapsText(o.overlaps))}</div></div>`
-      : '',
-    o.walkBars
-      ? walkRowsKeyHtml(
-          walkRowsKey(o.walkBars, {
-            referenceName: o.referenceName,
-            ramp: o.walkRamp,
-            rampCss: RAMP_GRADIENT_CSS,
-            genes: o.rowGenes,
-            comparing: o.ribbons || o.aligned ? {} : undefined,
-            ribbons: ribbonsKeyed(o.ribbons),
-            aligned: o.aligned,
-            abridged: o.abridged,
-            medium: o.medium,
-          }),
-        )
       : '',
   ].join('')
 }

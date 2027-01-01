@@ -1,6 +1,5 @@
 import './details'
 import './input'
-import './walkStrip'
 import {
   examplesItems,
   fileItems,

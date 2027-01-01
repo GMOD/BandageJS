@@ -17,7 +17,7 @@ import {
 import { foldThreads } from '@jbrowse/bandage-core/threadFold'
 import { expect, test } from '@playwright/test'
 
-import { legendsHtml, walkAt, walkRowsKeyHtml } from '../../src/overlays'
+import { legendsHtml, walkAt } from '../../src/overlays'
 
 import type {
   ColorChannel,
@@ -124,7 +124,6 @@ function legendAt(
     ...layoutGeometryInputs(
       layout,
       deletionDrawing(graph, deletionEdges(graph), true),
-      { drawsRows: false },
     ),
     graph,
     nodeById: new Map(graph.nodes.map(n => [n.id, n])),
@@ -136,10 +135,6 @@ function legendAt(
     key: graphKey(graph, layout, { spec, lift, marks: drawnMarks([batch]) }),
     at: () => undefined,
     paths: [],
-    walkBars: undefined,
-    referenceName: 'the reference',
-    rowGenes: undefined,
-    walkRamp: undefined,
     overlaps: graph.walkOverlaps,
   })
 }
@@ -216,19 +211,6 @@ test("a walk lifted by pass keys its threads' heads with core's heads swatch", (
   expect(row).toBeDefined()
   expect(row).toContain('stroke="#ffffff"')
   expect(row!.match(/<path /g)).toHaveLength(2)
-})
-
-test("the walk rows key draws the rows' chevrons on the swatch for a stretch walked against the reference", () => {
-  const html = walkRowsKeyHtml([
-    {
-      swatch: { kind: 'bar', fill: '#9e9e9e', chevrons: true },
-      label: "walked against GRCh38#0's direction",
-    },
-    { swatch: { kind: 'bar', fill: '#3c4148' }, label: 'off the path' },
-  ])
-  expect(html.match(/<polyline /g)?.length).toBeGreaterThan(0)
-  expect(html.split('off the path')[0]).toContain('<polyline ')
-  expect(html.split('walked against')[1]).not.toContain('<polyline ')
 })
 
 test("a hovered node on a lifted walk reads as its stretch of the walk's contig, one off the walk as not on it, and one on a thread of a folded graph as nothing", () => {

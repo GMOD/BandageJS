@@ -17,14 +17,12 @@ test('an address reads its spec whole, with the view and node beside it', () => 
         spec: JSON.stringify(spec),
         view: '1,2,3',
         node: 's12',
-        slide: '1,0,-500',
       }),
     ),
   ).toEqual({
     spec,
     view: { x: 1, y: 2, scale: 3 },
     node: 's12',
-    slide: '1,0,-500',
     problems: [],
   })
 })
@@ -34,7 +32,6 @@ test('an address without a spec asks nothing', () => {
     spec: undefined,
     view: undefined,
     node: undefined,
-    slide: undefined,
     problems: [],
   })
 })

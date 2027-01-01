@@ -1,7 +1,6 @@
 import {
   GRAPH_DEFAULTS,
   axisScaleOf,
-  cutsWholeWalks as wholeWalksRule,
   facetSettingOf,
   fitBesideKey,
   layoutEngineOf,
@@ -12,7 +11,6 @@ import {
   threadLayers,
   threadPicks,
   walkSpecOf,
-  walkStripApplies,
   withDefaults,
 } from '@jbrowse/bandage-core'
 
@@ -21,25 +19,22 @@ import {
   drawnExtras,
   graphFacts,
   memo,
-  rowGenesOf,
-  rowsOf,
   walkFacts,
   walkView,
 } from './derived'
 import { coreRegion } from './region'
-import { loadSpec, saveSpec, shownIn, withMode, withShown } from './settings'
+import { loadSpec, saveSpec, shownIn, withLayout } from './settings'
 import { foldedAsRead, stepOf, transformed } from './transform'
 
 import type { GbzSource } from './gbz'
 import type { Region } from './jbrowse'
 import type { Entry } from './recent'
 import type { Declaration } from './reference'
-import type { RowsShownPart, ShownPart } from './settings'
+import type { ShownPart } from './settings'
 import type {
   AbridgedCut,
   Bounds,
   FoldedWalks,
-  GeneGaps,
   GeneModel,
   Graph,
   GraphSpec,
@@ -50,7 +45,6 @@ import type {
   LayoutResult,
   MinigraphBubble,
   WalkLayer,
-  WalkRows,
 } from '@jbrowse/bandage-core'
 
 let stated = loadSpec()
@@ -123,9 +117,6 @@ export interface Source {
   // what a walk file cut left hollow, and what it missed of the haplotypes
   // asked for in full
   abridged?: AbridgedCut
-  // whether the gbz cut followed every snarl a walk leaves the window by, so
-  // each haplotype came back as one walk
-  wholeWalks?: boolean
   // the reference sample a gbz cut was made on
   sample?: string
   // the assembly the user said each backbone is on, by backboneKey
@@ -157,14 +148,10 @@ export const state = {
   // can't take
   modeOverride: undefined as LayoutModeValue | undefined,
   engineOverride: undefined as LayoutEngineKind | undefined,
-  // how it draws haplotype rows, where a switch was turned in the bubble
-  rowsOverride: undefined as GraphSpec['rows'],
   layout: undefined as LayoutResult | undefined,
   // the mode that drew `layout`, which is force-directed when the chosen one
   // can't draw the graph
   layoutMode: 'force' as LayoutModeValue,
-  // how the layout on screen draws its rows, which holds while another is made
-  layoutRows: undefined as GraphSpec['rows'],
   referencePath: '',
   // the walks lifted out of the drawing, each with the colour it was given
   walkLayers: [] as WalkLayer[],
@@ -172,10 +159,6 @@ export const state = {
   genes: undefined as GeneModel[] | undefined,
   // the track or file `genes` came from
   genesFrom: undefined as string | undefined,
-  // each walk row's genes, on its own contig, by walk name
-  walkGenes: undefined as Map<string, GeneModel[]> | undefined,
-  // the walk rows with no genes read, by why
-  walkGeneNote: undefined as GeneGaps | undefined,
   scale: 1,
   translateX: 0,
   translateY: 0,
@@ -183,18 +166,12 @@ export const state = {
   width: 0,
   height: 0,
   legendSize: { width: 0, height: 0 },
-  // whether a pointer is held down on the drawing
-  gesturing: false,
   // where the pointer is over the drawing, in pane px
   pointer: undefined as { x: number; y: number } | undefined,
   hoveredNode: null as string | null,
-  // whether the hovered node is lit from a point on the walk strip
-  stripHover: false,
   hoveredEdge: null as number | null,
   selectedNode: null as string | null,
   searchedGene: null as string | null,
-  // the walk row picked by a click on its bar, by walk name
-  selectedRow: null as string | null,
   positionsVersion: 0,
   built: undefined as { scale: number; bounds: Bounds } | undefined,
   layoutMs: undefined as number | undefined,
@@ -220,23 +197,6 @@ export const keyMovesFit = (room: number) =>
 
 export function effectiveMode() {
   return state.modeOverride ?? layoutOf().mode
-}
-
-// How the chosen layout draws its rows: as the spec states, or as picking
-// haplotype rows would where a popped bubble draws them in another's place
-export const rowsWanted = () =>
-  state.modeOverride === 'walkrows'
-    ? (state.rowsOverride ?? withMode(stated, 'walkrows').rows)
-    : stated.rows
-
-// Shows or hides a part of the rows, in a popped bubble that draws them in
-// another layout's place for that bubble alone
-export function showRowsPart(part: RowsShownPart, show: boolean) {
-  if (state.modeOverride === 'walkrows') {
-    state.rowsOverride = withShown({ rows: rowsWanted() }, part, show).rows
-  } else {
-    updateSpec(s => withShown(s, part, show))
-  }
 }
 
 const NO_GRAPH: Graph = { name: '', nodes: [], edges: [] }
@@ -269,12 +229,7 @@ function transformSpecOf(read: Graph): GraphSpec {
   const asked = effectiveMode()
   const mode = layoutModeByValue(asked).available(read) ? asked : 'force'
   return {
-    // walk rows draw no nodes to fold, and a fold would leave one row to the
-    // haplotypes that share a thread
-    transform:
-      mode === 'walkrows'
-        ? stated.transform?.filter(step => step.type !== 'fold')
-        : stated.transform,
+    transform: stated.transform,
     width:
       stepOf(stated, 'fold')?.threshold === 'auto'
         ? state.width || stated.width
@@ -292,7 +247,6 @@ export const foldSpec = (along = ''): GraphSpec => ({
   transform: stated.transform,
   width: state.width || stated.width,
   sites: stated.sites?.encoding && { encoding: stated.sites.encoding },
-  rows: stated.rows,
   labels: stated.labels,
   layout: { mode: layoutOf().mode, along: along || undefined },
 })
@@ -305,7 +259,6 @@ export function foldRead(): FoldRead {
   return {
     key: JSON.stringify([
       stated.transform,
-      stated.rows?.show,
       stated.labels?.nodes,
       stated.sites?.encoding,
       drawsNodes(mode) || mode,
@@ -326,16 +279,14 @@ export function keepFoldRead() {
     updateSpec(s => {
       const drawn = drawsNodes(layoutOf().mode)
         ? s
-        : withMode(
-            s,
-            drawsNodes(state.layoutMode)
+        : withLayout(s, {
+            mode: drawsNodes(state.layoutMode)
               ? state.layoutMode
               : (fold.spec.layout?.mode ?? GRAPH_DEFAULTS.layout.mode),
-          )
+          })
       return {
         ...drawn,
         transform: fold.spec.transform,
-        rows: { ...drawn.rows, show: fold.spec.rows?.show },
         labels: { ...drawn.labels, nodes: fold.spec.labels?.nodes },
         sites: { ...drawn.sites, encoding: fold.spec.sites?.encoding },
       }
@@ -347,7 +298,6 @@ export function keepFoldRead() {
 // spec draws nodes alone, and does not fold them by the pane's width already
 export const foldMayFit = () =>
   drawsNodes(layoutOf().mode) &&
-  !full().rows?.show &&
   !stated.labels?.nodes &&
   (stated.transform ?? []).every(
     step => step.type === 'fold' && step.threshold !== 'auto',
@@ -392,7 +342,7 @@ export const hiddenVariants = () =>
 
 // The graph whose walks the pickers list: the walks read, which a fold step
 // folds into threads, or a popped bubble's own
-export const walkedGraph = () =>
+const walkedGraph = () =>
   state.stack.length > 0 ? state.graph : (state.read ?? state.graph)
 
 const factsOf = memo((graph: Graph | undefined, walked: Graph | undefined) => ({
@@ -538,17 +488,11 @@ export const current = () =>
     state.graph,
     state.layout,
     state.positionsVersion,
-    state.layoutMode,
     shown('bubbles'),
     state.stack.at(-1)?.bubble,
     shown('deletions'),
-    resolved(),
-    state.region,
     shown('genes'),
     state.genes,
-    state.walkGenes,
-    state.layoutMode === 'walkrows' ? state.height : 0,
-    state.layoutRows,
   )
 
 // The lifted walks, and a lift of each alone while they are side by side
@@ -558,56 +502,13 @@ export const walks = () =>
     resolved(),
     drawSpec(),
     !!tube(),
-    current().bars ? '' : facetOf().field,
+    facetOf().field,
     drawnLayers().picks,
   )
 
 export const pathsDrawn = () =>
   (shown('paths') || !!tube()) &&
   pathColorsLegible(state.graph?.paths?.length ?? 0)
-
-// Walk rows under the drawing: asked for, under a layout that draws nodes and
-// not while a tube map or walk rows are still on screen, for a graph with
-// walks, and not while a bubble is popped. They measure the walks read: a fold
-// step leaves one path to the haplotypes that share a thread, short of the
-// sites it hid. A fold made as its walks were read has none to measure
-export const stripRows = () =>
-  !state.source?.fold &&
-  walkStripApplies({
-    rows: full().rows,
-    mode: drawnMode(),
-    drawsPicture: !!tube() || !!current().bars,
-    popped: state.stack.length > 0,
-    walks: walkedGraph()?.paths?.length ?? 0,
-  })
-    ? rowsOf(walkedGraph(), state.region)
-    : undefined
-
-// The rows the strip draws once the chosen layout is on screen and any popped
-// bubble is closed, which its genes are read for ahead of either
-export function stripRowsWanted() {
-  const root = state.stack[0]
-  const graph = state.read ?? root?.graph ?? state.graph
-  const mode = root ? layoutModeByValue(root.mode) : drawnMode()
-  return !state.source?.fold &&
-    walkStripApplies({
-      rows: full().rows,
-      mode,
-      walks: graph?.paths?.length ?? 0,
-    })
-    ? rowsOf(graph, state.region)
-    : undefined
-}
-
-export const stripGenes = (bars: WalkRows) =>
-  shown('genes') ? rowGenesOf(bars, state.genes, state.walkGenes) : undefined
-
-// Walk rows measure whole walks, which a gbz cut only follows when asked
-export function cutsWholeWalks() {
-  return wholeWalksRule(layoutModeByValue(layoutOf().mode), {
-    rows: full().rows,
-  })
-}
 
 // A cut of the database the search was made in keeps the gene it framed
 export function forgetSearch(sameDatabase: boolean) {
@@ -616,8 +517,6 @@ export function forgetSearch(sameDatabase: boolean) {
 
 export function clearInteraction() {
   state.hoveredNode = null
-  state.stripHover = false
   state.hoveredEdge = null
   state.selectedNode = null
-  state.selectedRow = null
 }

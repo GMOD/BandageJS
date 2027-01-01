@@ -109,19 +109,6 @@ try {
   const address = new URL(page.url())
   const params = new URLSearchParams(address.hash.slice(1))
   const spec = JSON.parse(params.get('spec'))
-  params.set(
-    'spec',
-    JSON.stringify({
-      ...spec,
-      layout: { ...spec.layout, mode: 'walkrows' },
-      rows: { sort: 'shared', align: 'shared', ribbons: { show: true } },
-    }),
-  )
-  address.hash = params.toString()
-  await page.goto(address.href)
-  await drawn(page)
-  await shoot(page, 'cut_rows')
-
   // the same cut with no haplotype read in full, so its hollow marks show,
   // and one of them selected
   params.set(

@@ -20,8 +20,8 @@
       "HG01109"
     ],
     "name": "LPA KIV-2, 8 samples",
-    "description": "Cut at base level from the HPRC release 2 walk file by range requests; a haplotype with more copies of the repeat has a longer row.",
-    "layout": "walkrows"
+    "description": "Cut at base level from the HPRC release 2 walk file by range requests; extra copies of the repeat draw as loops labelled with their length.",
+    "layout": "force"
   },
   {
     "walks": "hprc",
@@ -36,8 +36,8 @@
     "region": "chr1:103,540,000-103,780,000",
     "haplotypes": ["HG00097", "HG00133", "HG01123", "HG02055"],
     "name": "Amylase locus, 4 samples",
-    "description": "AMY2B through AMY1C cut from the HPRC walk file; each row boxes that haplotype's own genes, one to four AMY1 copies.",
-    "layout": "walkrows"
+    "description": "AMY2B through AMY1C cut from the HPRC walk file; the haplotypes' extra sequence draws as loops, and inversions are marked.",
+    "layout": "force"
   },
   {
     "file": "hprc_mhc_class2.gfa",

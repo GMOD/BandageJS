@@ -78,25 +78,13 @@ gives a window size that fits.
 
 ### 6. Compare the haplotypes
 
-Under Layout → **Haplotype rows**, BandageJS draws each haplotype as a bar as
-long as its bp, and joins each row to the next by ribbons where the two take the
-same path:
+Haplotypes → a haplotype's name highlights its walk in the graph, and two or
+more can run as overlaid threads or a panel each.
+[The user guide](guide.md#highlighting-haplotypes) covers both.
 
-![Haplotype rows for GRCh38 and eight HPRC haplotypes across LPA](../img/tutorial/cut_rows.png)
-
-- Coloured stretches follow the reference; dark stretches are sequence GRCh38
-  lacks
-- The label after each bar gives the walk's length and its difference from the
-  reference: HG00133#1 runs about 116 kb longer than GRCh38's 33 kb
-- A haplotype with no step in the window has no walk in the cut. The file's
-  departure records name where it leaves the reference and where it rejoins, and
-  BandageJS draws a hairline under that stretch of the reference's bar, read as
-  `no step on GRCh38 across 54 kb · 120 kb of its own`
-- `placement choice` after a readout marks a departure with an end on a node
-  GRCh38 passes more than once, as in a collapsed repeat: which pass the walk
-  takes there is the file writer's choice
-- [The user guide](guide.md#highlighting-haplotypes) covers highlighting walks
-  and panels
+To see a row per haplotype, align the haplotypes with minimap2 and draw them as
+multi-way synteny rows in JBrowse or
+[ggjbrowse](https://github.com/GMOD/ggjbrowse).
 
 ### 7. Share the cut
 

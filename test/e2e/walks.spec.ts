@@ -430,62 +430,6 @@ test('Export SVG saves the drawing, a panel per walk', async ({ page }) => {
   expect(svg.match(/<svg x=/g)).toHaveLength(3)
 })
 
-test('walk rows fit clear of the labels naming them', async ({ page }) => {
-  await openPage(
-    page,
-    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
-  )
-  await waitForDrawing(page, /Haplotype rows/)
-  const labels = page.locator('#overlay-html .row-label')
-  await expect(labels).toHaveCount(5)
-  const right = await labels.evaluateAll(ls =>
-    Math.max(...ls.map(l => l.getBoundingClientRect().right)),
-  )
-  const left = await page
-    .locator('#walk-rows')
-    .evaluate(g => g.getBoundingClientRect().left)
-  expect(right).toBeLessThanOrEqual(left)
-})
-
-test("pointing at a haplotype's walk row names the node it passes there", async ({
-  page,
-}) => {
-  await openPage(
-    page,
-    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
-  )
-  await waitForDrawing(page, /Haplotype rows/)
-  const sakai = page.locator('#overlay-html .row-label', { hasText: 'Sakai' })
-  const label = (await sakai.boundingBox())!
-  const info = page.locator('#info')
-  await page.mouse.move(600, label.y + label.height / 2)
-  await expect(info).toContainText(/— [\d,\u2013]+ bp/)
-  // a click selects the row, which the box then holds, link and all
-  await page.mouse.click(600, label.y + label.height / 2)
-  await expect(info).toContainText('Sakai')
-  await expect(info).not.toContainText(/— [\d,\u2013]+ bp/)
-})
-
-test('walk rows follow a zoom, and are built again once it rests', async ({
-  page,
-}) => {
-  await openPage(
-    page,
-    gfa('ecoli_pggb_subgraph.gfa', { layout: { mode: 'walkrows' } }),
-  )
-  await waitForDrawing(page, /Haplotype rows/)
-  const rows = page.locator('#walk-rows')
-  const width = () => rows.evaluate(g => g.getBoundingClientRect().width)
-  const before = await width()
-  await page.mouse.move(600, 300)
-  await page.mouse.wheel(0, -200)
-  await expect.poll(width).toBeGreaterThan(before * 1.1)
-  await expect
-    .poll(() => rows.getAttribute('transform'))
-    .toMatch(/^translate\(0 -?[\d.]+\) scale\(1 1\)$/)
-  expect(await width()).toBeGreaterThan(before * 1.1)
-})
-
 test('the Haplotypes menu shows only for a graph with walks', async ({
   page,
 }) => {

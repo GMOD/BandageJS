@@ -11,8 +11,6 @@ Paths name BandageJS `src/`, the plugin's `src/` and bandage-core's `src/`.
 
 - Node and gene hover text into core `hoverText.ts`: `describe.ts` 50-106 vs the
   plugin's `GraphCanvas.tsx`; the plugin's chip readout prints a 0-based start
-- Walk-row gene reads as a core `walkGeneReads`: `genes.ts` 158-218 vs the
-  plugin's `walkRowViews.ts`, both with `WALK_GENE_ROWS = 40`
 - Menu helpers: `ENGINE_NAMES`, the " layout" label strip and the "Auto (X)"
   colour label exist in both apps
 - The plugin's `nodeColor.ts`, `nodeSize.ts` and `graphLayers.ts` into core, so

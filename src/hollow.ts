@@ -10,7 +10,6 @@ import {
   hollowDetailsTitleText,
   hollowHoverActionText,
   hollowStatusOf,
-  hollowTotalText,
   hollowWalks,
   hollowWalkOf,
   loadInFullText,
@@ -311,19 +310,6 @@ export const EVERY_HAPLOTYPE: Unabridged = 'all'
 
 export const readsEvery = (unabridged: Unabridged | undefined) =>
   unabridged === EVERY_HAPLOTYPE
-
-// The hollow stretch of the walk `name`, with how much of its haplotype is
-// not read and what stands where its Load goes
-export function hollowOf(abridged: AbridgedCut | undefined, name: string) {
-  const walk = hollowWalkOf(abridged, name)
-  return walk
-    ? {
-        haplotype: walk.haplotype,
-        unread: hollowTotalText(walk.bp, walk.status, APP_MEDIUM),
-        offer: abridged && loadOffer(alone(walk), abridged),
-      }
-    : undefined
-}
 
 const hollowAt = (node: GraphNode, abridged: AbridgedCut | undefined) => {
   const walk = placeholderWalk(node)

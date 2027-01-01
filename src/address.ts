@@ -12,8 +12,6 @@ export const LINK_PARAMS = {
   spec: 'the graph and how it is drawn: a graph spec, JSON in the grammar bandage-core reads, stating only what differs from the defaults',
   view: "the layout point at the pane's centre and the zoom, as `x,y,scale`; absent when the drawing is fitted to the pane",
   node: 'the selected node, by its name',
-  slide:
-    'where haplotype rows are slid to: the row the others line up to, counted from the reference at 0, then how many bp right each row is slid; absent when the drawing is fitted to the pane',
 } as const
 
 type Beside = Exclude<keyof typeof LINK_PARAMS, 'spec'>
@@ -40,7 +38,6 @@ export function writeSpec(spec: GraphSpec | undefined) {
     params.delete('spec')
     params.delete('view')
     params.delete('node')
-    params.delete('slide')
   }
   replaceHash(params)
 }
@@ -83,7 +80,6 @@ export interface Address {
   spec?: GraphSpec
   view?: View
   node?: string
-  slide?: string
   problems: string[]
 }
 
@@ -108,7 +104,6 @@ export function readAddress(hash: string): Address {
     spec: read?.spec,
     view: parseView(params.get('view')),
     node: params.get('node') ?? undefined,
-    slide: params.get('slide') ?? undefined,
     problems: [
       ...(json?.problem ? [json.problem] : []),
       ...(read?.problems ?? []).map(p => `${p.path}: ${p.message}`),

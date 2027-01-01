@@ -62,7 +62,6 @@ export function unpopBubble() {
     state.graph = from.graph
     state.layout = undefined
     state.modeOverride = from.mode === layoutOf().mode ? undefined : from.mode
-    state.rowsOverride = undefined
     state.engineOverride =
       from.engine === chosenEngine() ? undefined : from.engine
     keepingSelection(clearInteraction)

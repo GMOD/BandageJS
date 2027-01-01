@@ -8,25 +8,20 @@ import {
 } from '@gmod/gfa-tabix'
 import { cutGbzRegion, openGbz } from '@jbrowse/bandage-core'
 import {
-  NOT_LOADED_CSS,
-  abridgedKeyText,
   docsFirstMentionText,
   formatLocus,
   hollowWalks,
   loadGraph,
   missedWalks,
   parseRegion as coreParseRegion,
-  serializeEl,
-  walkRowsTree,
-  walkStripFrame,
 } from '@jbrowse/bandage-core'
 import { GBZ_CUT_DEFAULTS } from '@jbrowse/bandage-core/gbzWindow'
 import { graphTablesGFA } from '@jbrowse/bandage-core/gfa/graphTables'
 import { expect, test } from '@playwright/test'
 import { LocalFile } from 'generic-filehandle2'
 
-import { labelledLengths, rowsOf, stripKey, stripTree } from '../../src/derived'
-import { nodeHtml, rowHtml } from '../../src/describe'
+import { labelledLengths } from '../../src/derived'
+import { nodeHtml } from '../../src/describe'
 import {
   askedChips,
   loadOffers,
@@ -261,25 +256,6 @@ test("a placeholder's length is labelled with node lengths off, and every node's
   )
 })
 
-test("the strip under a node layout draws an abridged walk's runs not loaded hollow, as the layout draws their placeholders, and keys them", async () => {
-  const { gfa, region } = await cut(
-    { region: K12, unabridged: 'none' },
-    ABRIDGED,
-  )
-  const bars = rowsOf(loadGraph(gfa, 'cut'), region)!
-  const frame = walkStripFrame(bars, { width: 800 })
-  expect(
-    bars.rows.filter(r => r.runs.some(run => run.unloaded)).map(r => r.name),
-  ).toEqual(['IAI39#1#chr', 'Sakai#1#chr'])
-  expect(serializeEl(walkRowsTree(bars, frame))).not.toContain(NOT_LOADED_CSS)
-  expect(
-    serializeEl(stripTree(bars, frame, undefined, undefined, [])),
-  ).toContain(NOT_LOADED_CSS)
-  expect(
-    stripKey(bars, 'K-12', frame, undefined, undefined, []).map(e => e.label),
-  ).toContain(abridgedKeyText())
-})
-
 test('a walk file cut reads in full the walks unabridged names, by full name, haplotype or sample, and then as many others as fit', async () => {
   const whole = await cut({ region: K12 }, WHOLE)
   for (const name of ['Sakai#1#chr', 'Sakai#1', 'Sakai']) {
@@ -493,69 +469,6 @@ test("a cut refused for its size says to open a smaller region, in place of the 
   })
   const other = new Error('network down')
   expect(inPageWords(other)).toBe(other)
-})
-
-// test/e2e/data/stepless.REF.gfa: REF walks seven 1 kb nodes, chr1:0-7000;
-// JUMP#1 leaves after node 1 and rejoins at node 6, with nothing of its own
-// between, and OWN#1 takes a 400 bp node of its own in place of node 4, so
-// neither has a step on chr1:3,201-3,800
-test('a haplotype with no step in the window draws its departure under the reference, stating its facts', async () => {
-  const { gfa, region } = await cutWalksRegion(walks('stepless.REF.walks.gz'), {
-    region: 'chr1:3,201-3,800',
-    context: 0,
-  })
-  const bars = rowsOf(loadGraph(gfa, 'cut'), region)!
-  const row = (label: string) => bars.rows.find(r => r.label === label)!
-  expect(bars.rows.map(r => r.label).toSorted()).toEqual(['JUMP#1', 'OWN#1'])
-  expect(row('JUMP#1')).toMatchObject({
-    stepless: true,
-    bp: 0,
-    offReferenceBp: 0,
-    gapBp: bars.reference.bp,
-    departures: [
-      expect.objectContaining({ leavePos: 1000, rejoinPos: 5000, ownBp: 0 }),
-    ],
-  })
-  expect(row('OWN#1')).toMatchObject({
-    stepless: true,
-    offReferenceBp: 400,
-    departures: [
-      expect.objectContaining({ leavePos: 3000, rejoinPos: 4000, ownBp: 400 }),
-    ],
-  })
-  for (const r of bars.rows) {
-    expect(r.placementChoice).toBeUndefined()
-    expect(r.runs).toEqual([
-      expect.objectContaining({ start: 0, gap: true, cause: 'departure' }),
-    ])
-  }
-  expect(rowHtml(row('JUMP#1'), bars.reference)).toBe(
-    '<strong>JUMP#1</strong> no step on REF across 4.0 kb',
-  )
-  expect(rowHtml(row('OWN#1'), bars.reference)).toBe(
-    '<strong>OWN#1</strong> no step on REF across 1.0 kb · 400 bp of its own',
-  )
-})
-
-// With context, the cut holds JUMP#1's steps on the flanks, nodes 1 and 6, and
-// nothing between, and OWN#1's own node
-test('a walk whose steps in the cut are the flanks of its departure reads as a stepless row at any context', async () => {
-  for (const context of [500, undefined]) {
-    const { gfa, region } = await cutWalksRegion(
-      walks('stepless.REF.walks.gz'),
-      { region: 'chr1:3,201-3,800', context },
-    )
-    const bars = rowsOf(loadGraph(gfa, 'cut'), region)!
-    const row = (label: string) => bars.rows.find(r => r.label === label)!
-    expect(gfa.walks.names).toContain('OWN#1#chr1')
-    expect(gfa.walks.names).not.toContain('JUMP#1#chr1')
-    expect(rowHtml(row('JUMP#1'), bars.reference)).toBe(
-      '<strong>JUMP#1</strong> no step on REF across 4.0 kb',
-    )
-    expect(rowHtml(row('OWN#1'), bars.reference)).toBe(
-      '<strong>OWN#1</strong> 400 bp<br>chr1:3,001-3,400',
-    )
-  }
 })
 
 test('the walk file docs introduce a length-only haplotype in the shared plain words, and never by the words kept off the screen', () => {

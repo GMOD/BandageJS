@@ -16,7 +16,7 @@ BandageJS draws genome graphs in a web browser, in the style of
 <table>
 <tr>
 <td width="50%"><a href="docs/gallery.md"><img src="img/cfh_graph.png" alt="The CFH genes as a graph, with an edge that skips CFHR3 and CFHR1"></a><br>The CFH genes as a graph, with an edge that skips CFHR3 and CFHR1</td>
-<td width="50%"><a href="docs/gallery.md"><img src="img/cfh_rows.png" alt="The same genes, one row per haplotype"></a><br>The same genes, one row per haplotype</td>
+<td width="50%"><a href="docs/gallery.md"><img src="img/kiv2_graph.png" alt="The KIV-2 repeat drawn as loops off the reference"></a><br>The KIV-2 repeat drawn as loops off the reference</td>
 </tr>
 <tr>
 <td width="50%"><a href="docs/gallery.md"><img src="img/amy1_threads.png" alt="Haplotypes take different routes through the amylase genes"></a><br>Haplotypes take different routes through the amylase genes</td>

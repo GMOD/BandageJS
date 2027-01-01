@@ -12,6 +12,7 @@ import {
   test,
   viewMenu,
   waitForDrawing,
+  chooseLayout,
 } from './fixtures'
 
 import type { GraphSpec } from '@jbrowse/bandage-core'
@@ -23,15 +24,6 @@ const exons = (page: Page) =>
 
 async function viewItem(page: Page, name: RegExp | string) {
   return (await viewMenu(page)).getByRole('menuitemcheckbox', { name })
-}
-
-async function chooseLayout(page: Page, name: RegExp) {
-  await (
-    await openMenu(page, 'Layout')
-  )
-    .getByRole('menuitemradio', { name })
-    .click()
-  await page.keyboard.press('Escape')
 }
 
 async function drawAlong(page: Page, path: string) {
@@ -155,67 +147,14 @@ const HAPLOTYPE_GFA = [
   'W HG00099 1 CTGX 1000 1035 >1>4>3',
 ]
 
-test("walk rows draw each haplotype's genes from its own assembly", async ({
-  page,
-}) => {
-  await openExampleText(page, 'haplotype.gfa', HAPLOTYPE_GFA, undefined, {
-    layout: { mode: 'walkrows' },
-  })
-  await waitForDrawing(page, '4 nodes')
-  const rowGenes = page.locator('#overlay-svg .row-gene')
-  await expect(rowGenes.locator('title')).toHaveText(['LPA', 'HAPGENE'])
-  await expect(
-    page.locator('#legends').getByText('gene', { exact: true }),
-  ).toBeVisible()
-  await menuButton(page, 'File').click()
-  const download = page.waitForEvent('download')
-  await page
-    .locator('#menu-popup')
-    .getByRole('menuitem', { name: /^Export SVG/ })
-    .click()
-  const svg = (
-    await (await (await download).createReadStream()).toArray()
-  ).join('')
-  expect(svg.match(/<g class="row-gene"/g)).toHaveLength(2)
-  expect(svg).toContain('>HAPGENE</text>')
-  expect(svg).toContain('>gene<')
-
-  const box = (await rowGenes.last().boundingBox())!
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-  const info = page.locator('#info')
-  await expect(info).toContainText('HG00099#1')
-  await expect(info).toContainText('CTGX:1,001-1,035')
-  const href = decodeURIComponent(
-    (await info.getByRole('link', { name: /JBrowse/ }).getAttribute('href'))!,
-  )
-  expect(href).toContain('"assembly":"HG00099.1"')
-  expect(href).toContain('"loc":"CTGX:1001-1035"')
-  expect(href).toContain('HG00099.1_cat_genes')
-  await page.keyboard.press('Escape')
-  await expect(info).toBeHidden()
-
-  await (await viewItem(page, /Genes/)).click()
-  await expect(rowGenes).toHaveCount(0)
-})
-
-test("walk rows under the graph box each haplotype's genes", async ({
+test('Export SVG names a backbone gene, with no exons where the window lies in an intron', async ({
   page,
 }) => {
   await openExampleText(page, 'haplotype.gfa', HAPLOTYPE_GFA, undefined, {
     layout: { mode: 'force' },
   })
   await waitForDrawing(page, '4 nodes')
-  await (
-    await haplotypesMenu(page)
-  )
-    .getByRole('menuitemcheckbox', { name: /^Bars under the graph/ })
-    .click()
-  await page.keyboard.press('Escape')
-  const rowGenes = page.locator('#strip-bars .row-gene')
-  await expect(rowGenes.locator('title')).toHaveText(['LPA', 'HAPGENE'])
-  await expect(
-    page.locator('#strip-key').getByText('gene', { exact: true }),
-  ).toBeVisible()
+  await expect(genes(page).filter({ hasText: 'LPA' })).toHaveCount(1)
   await menuButton(page, 'File').click()
   const download = page.waitForEvent('download')
   await page
@@ -225,72 +164,8 @@ test("walk rows under the graph box each haplotype's genes", async ({
   const svg = (
     await (await (await download).createReadStream()).toArray()
   ).join('')
-  expect(svg.match(/<g class="row-gene"/g)).toHaveLength(2)
-  expect(svg).toContain('>HG00099#1</text>')
-  // the backbone's gene, its name but no exons, as the window lies in an
-  // intron
   expect(svg).not.toContain('<mask id="exons')
-  expect(svg).toContain('>LPA</text>')
-
-  await (await viewItem(page, /Genes/)).click()
-  await expect(rowGenes).toHaveCount(0)
-})
-
-// HG00099#2's pieces overlap, which leaves its row no contig coordinates
-test('a walk row with no contig coordinates counts as unplaced, not untracked', async ({
-  page,
-}) => {
-  await openExampleText(
-    page,
-    'haplotype.gfa',
-    [
-      ...HAPLOTYPE_GFA,
-      'W HG00099 2 CTGY 1000 1010 >1',
-      'W HG00099 2 CTGY 1005 1020 >4',
-    ],
-    undefined,
-    { layout: { mode: 'walkrows' } },
-  )
-  await waitForDrawing(page, '4 nodes')
-  await expect(page.locator('#overlay-svg .row-gene title')).toHaveText([
-    'LPA',
-    'HAPGENE',
-  ])
-  const legends = page.locator('#legends')
-  await expect(legends).toContainText('no contig coordinates for 1 row')
-  await expect(legends).not.toContainText('no gene track')
-})
-
-// 5 flanks the bubble 1..3, which in HAPLOTYPE_GFA is the whole graph and so
-// opens to nothing
-const FLANKED_GFA = [
-  ...HAPLOTYPE_GFA.filter(l => !l.startsWith('W')),
-  'S 5 AAAAA',
-  'L 3 + 5 + 0M',
-  'W GRCh38 0 chr6 160560000 160560035 >1>2>3>5',
-  'W HG00099 1 CTGX 1000 1040 >1>4>3>5',
-]
-
-test('the strip reads its genes for a layout picked from walk rows, and keeps them through a popped bubble', async ({
-  page,
-}) => {
-  await openExampleText(page, 'haplotype.gfa', FLANKED_GFA, undefined, {
-    layout: { mode: 'walkrows' },
-    rows: { show: true },
-    bubbles: { show: true },
-  })
-  await waitForDrawing(page, '5 nodes')
-  await chooseLayout(page, /^Force-directed \(FMMM\)/)
-  const rowGenes = page.locator('#strip-bars .row-gene')
-  await expect(rowGenes.locator('title')).toHaveText(['LPA', 'HAPGENE'])
-
-  await page.locator('#overlay-svg [data-halo]').first().click()
-  await expect(page.locator('#back')).toBeVisible()
-  await (await viewItem(page, /Genes/)).click()
-  await (await viewItem(page, /Genes/)).click()
-  await page.keyboard.press('Escape')
-  await page.locator('#back').click()
-  await expect(rowGenes.locator('title')).toHaveText(['LPA', 'HAPGENE'])
+  expect(svg).toContain('>LPA</tspan>')
 })
 
 test('genes follow the layouts that draw a backbone', async ({ page }) => {
@@ -474,34 +349,27 @@ test('closing a genes file goes back to the gene track', async ({ page }) => {
   await expect(page.locator('#legends')).not.toContainText('mine.bed')
 })
 
-test('walk rows keep a genes file through a load', async ({ page }) => {
-  const key = page.locator('#legends')
-  const rowGenes = page.locator('#overlay-svg .row-gene title')
-  await openPage(
-    page,
-    k12Cut('1004500-1004961', { layout: { mode: 'walkrows' } }),
-  )
+test('a genes file is kept through a load', async ({ page }) => {
+  await openPage(page, k12Cut('1004500-1004961'))
   await waitForDrawing(page, /5 paths/)
   await openGenesFile(page, 'mine.bed', K12_BED)
-  await expect(rowGenes).toHaveText(['NEARGENE', 'FARGENE'])
-  const keyed = key.getByText('gene', { exact: true })
-  await expect(keyed).toBeVisible()
+  await expect(genes(page).filter({ hasText: 'NEARGENE' })).toHaveCount(1)
 
   await loadInFull(page, 'Sakai#1')
-  await expect(rowGenes).toHaveText(['NEARGENE', 'FARGENE'])
-  await expect(keyed).toBeVisible()
-  await expect(key).toContainText('Always read in full:')
+  await expect(genes(page).filter({ hasText: 'NEARGENE' })).toHaveCount(1)
+  await expect(page.locator('#legends')).toContainText('Always read in full:')
 })
 
 // what a cut's genes come to, however its region names the contig
 async function k12Genes(page: Page, contig: string) {
   const region = `${contig}:1004500-1004961`
-  const spec = (mode: 'force' | 'walkrows') =>
+  await openPage(
+    page,
     cut(ABRIDGED_WALKS, region, {
-      layout: { mode },
+      layout: { mode: 'force' },
       data: { unabridged: 'none' },
-    })
-  await openPage(page, spec('force'))
+    }),
+  )
   await waitForDrawing(page, /Force-directed/)
   await expect(genes(page).filter({ hasText: 'ycbF' })).toHaveCount(1)
   const drawn = await genes(page).locator('title').allTextContents()
@@ -539,14 +407,7 @@ async function k12Genes(page: Page, contig: string) {
   )
     .getByRole('menuitem', { name: 'Close mine.bed' })
     .click()
-
-  await openPage(page, spec('walkrows'))
-  await waitForDrawing(page, /Haplotype rows/)
-  const rowGenes = page.locator('#overlay-svg .row-gene title')
-  await expect(rowGenes.first()).toHaveText('ycbF')
-  const rows = await rowGenes.allTextContents()
-  const note = await page.locator('#legends').innerText()
-  return { drawn, session, rows, note }
+  return { drawn, session }
 }
 
 test('a cut whose region names the sample reads the gene track as one that names the contig alone', async ({

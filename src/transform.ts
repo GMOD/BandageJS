@@ -1,6 +1,5 @@
 import {
   TRANSFORM_STEPS,
-  nodeHolders,
   specTubeMapFold,
   transformedGraph,
 } from '@jbrowse/bandage-core'
@@ -27,6 +26,22 @@ function hiddenBy(
     ),
   ).size
   return variants > 0 ? { variants, underBp: fold.threshold } : undefined
+}
+
+// The node of `drawn` that draws each node of `read`, by id
+function nodeHolders(read: Graph, drawn: Graph) {
+  const kept = new Set(drawn.nodes.map(n => n.id))
+  const holderOf = new Map(
+    drawn.nodes.flatMap(n =>
+      (n.members ?? []).map(name => [name, n.id] as const),
+    ),
+  )
+  return new Map(
+    read.nodes.flatMap(({ id, name }) => {
+      const holder = kept.has(id) ? id : holderOf.get(name)
+      return holder === undefined ? [] : [[id, holder] as const]
+    }),
+  )
 }
 
 // A graph folded as it was read, as `transformed` gives one it folds

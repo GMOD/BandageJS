@@ -28,8 +28,8 @@ React.
   worker
 - `sources.ts`, `gbz.ts`, `walkFiles.ts`, `read.ts`: opening GFA files, gbz cuts
   and walk files
-- `walks.ts`, `walkStrip.ts`, `bubbles.ts`, `details.ts`, `find.ts`: haplotype
-  highlighting, haplotype rows, bubbles, node details, node search
+- `walks.ts`, `bubbles.ts`, `details.ts`, `find.ts`: haplotype highlighting,
+  bubbles, node details, node search
 - `reference.ts`, `hubs.ts`, `genes.ts`: reference assembly and genes; see
   [the guide](guide.md#genes)
 - `figure.ts`: Export SVG

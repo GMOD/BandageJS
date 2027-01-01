@@ -35,11 +35,6 @@ const CFH = 'chr1:196639999-196900000'
 
 const AMY1 = 'chr1:103539999-103780000'
 
-const HAPLOTYPE_ROWS = {
-  layout: { mode: 'walkrows' },
-  rows: { sort: 'shared', align: 'shared', ribbons: { show: true } },
-}
-
 // a thumbnail of the home page, the drawing alone at a width whose labels
 // still read there
 const THUMB = { size: [640, 460], scale: 2, bare: true }
@@ -49,16 +44,8 @@ const FIGURES = {
     spec: hprc(CFH, ['HG00097', 'HG02055']),
     ...THUMB,
   },
-  cfh_rows: {
-    spec: hprc(CFH, ['HG00097', 'HG02055'], HAPLOTYPE_ROWS),
-    ...THUMB,
-  },
-  flna_rows: {
-    spec: hprc(
-      'chrX:154320000-154420000',
-      ['HG00097', 'HG01123', 'HG02055'],
-      HAPLOTYPE_ROWS,
-    ),
+  kiv2_graph: {
+    spec: example('hprc_kiv2.gfa'),
     ...THUMB,
   },
   amy1_threads: {
@@ -84,24 +71,6 @@ const FIGURES = {
       },
     }),
     ...THUMB,
-  },
-  c4_rows: {
-    spec: hprc(
-      'chr6:31980000-32050000',
-      ['HG01081#1', 'HG00146#2', 'HG00133#1', 'HG00097'],
-      HAPLOTYPE_ROWS,
-    ),
-    size: [1200, 560],
-    scale: 2,
-  },
-  amy1_rows: {
-    spec: hprc(
-      AMY1,
-      ['HG00097', 'HG00133', 'HG01123', 'HG02055'],
-      HAPLOTYPE_ROWS,
-    ),
-    size: [1200, 700],
-    scale: 2,
   },
   kiv2_force: {
     spec: example('hprc_kiv2.gfa'),

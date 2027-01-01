@@ -16,11 +16,10 @@ import {
   nodeHtml,
   nodeText,
   recentDetail,
-  rowHtml,
 } from '../../src/describe'
 import { transformed } from '../../src/transform'
 
-import type { AbridgedCut, AbridgedWalk, WalkRow } from '@jbrowse/bandage-core'
+import type { AbridgedCut, AbridgedWalk } from '@jbrowse/bandage-core'
 
 test('a recent graph says where it came from and the assembly declared for it', () => {
   const now = Date.UTC(2026, 0, 10)
@@ -132,47 +131,6 @@ test('nodeHtml lists three genes over a node and counts the rest', () => {
   expect(html).toContain('<em>ccc</em>: intron here')
   expect(html).not.toContain('ddd')
   expect(html).toContain('+2 more genes')
-})
-
-test('rowHtml gives a walk row the bp it walks and its contig span, and says where a departure is a placement choice', () => {
-  const row: WalkRow = {
-    name: 'HG00097#1#CM1',
-    label: 'HG00097#1',
-    sample: 'HG00097',
-    haplotype: 1,
-    bp: 12_300,
-    offReferenceBp: 0,
-    gapBp: 0,
-    complete: true,
-    runs: [],
-  }
-  expect(
-    rowHtml({ ...row, axis: { contig: 'CM1', start: 100_000 } }, undefined),
-  ).toBe(
-    `<strong>HG00097#1</strong> 12.3 kb<br>CM1:${(100_001).toLocaleString()}-${(112_300).toLocaleString()}`,
-  )
-  // 4.2 kb of the bar are spent away from the window, drawn as a break
-  const away = {
-    ...row,
-    runs: [
-      { start: 0, bp: 8100, onReference: true },
-      {
-        start: 8100,
-        bp: 120,
-        onReference: false,
-        gap: true as const,
-        cause: 'away' as const,
-        heldBp: 4200,
-      },
-    ],
-    axis: { contig: 'CM1', start: 20_000 },
-  }
-  expect(rowHtml(away, undefined)).toBe(
-    `<strong>HG00097#1</strong> 8.1 kb<br>CM1:${(20_001).toLocaleString()}-${(32_300).toLocaleString()}`,
-  )
-  expect(rowHtml({ ...row, placementChoice: true }, undefined)).toBe(
-    '<strong>HG00097#1</strong> 12.3 kb · placement choice',
-  )
 })
 
 // A cut that left 40 bp of IAI39#1 hollow

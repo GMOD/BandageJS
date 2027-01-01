@@ -68,9 +68,7 @@ test('a cut reads every haplotype in full by default, and nothing on screen says
   expect(consoleErrors).toEqual([])
 })
 
-test('the key counts the haplotypes drawn as length only, while nodes draw them', async ({
-  page,
-}) => {
+test('the key counts the haplotypes drawn as length only', async ({ page }) => {
   const key = page.locator('#legends')
   await openPage(page, cutOf())
   await waitForDrawing(page, /5 paths/)
@@ -80,9 +78,6 @@ test('the key counts the haplotypes drawn as length only, while nodes draw them'
   await openPage(page, cutOf({ data: { unabridged: 'all' } }))
   await waitForDrawing(page, /5 paths/)
   await expect(key).not.toContainText('length only')
-  await openPage(page, cutOf({ layout: { mode: 'walkrows' } }))
-  await waitForDrawing(page, /5 paths/)
-  await expect(key).not.toContainText(LENGTH_ONLY)
 })
 
 test('a load where the link reads none adds its haplotype to a list the link keeps and reads no other, and taking it off the list goes back to none', async ({
@@ -351,20 +346,6 @@ test('a hollow node hovers as whose sequence it is, and its details lead with th
   await expect.poll(() => unabridged(page)).toEqual({ only: ['Sakai#1'] })
   await expect(page.locator('#toast-text')).toHaveText('Loaded Sakai#1 in full')
   await expect(details).toBeHidden()
-})
-
-test('a selected walk row offers to load its haplotype in full', async ({
-  page,
-}) => {
-  await openPage(page, cutOf({ layout: { mode: 'walkrows' } }))
-  await waitForDrawing(page, /Haplotype rows/)
-  const sakai = page.locator('#overlay-html .row-label', { hasText: 'Sakai' })
-  const label = (await sakai.boundingBox())!
-  await page.mouse.click(600, label.y + label.height / 2)
-  const info = page.locator('#info')
-  await expect(info).toContainText('6 bp not read yet')
-  await info.getByRole('button', { name: LOAD_SAKAI }).click()
-  await expect.poll(() => unabridged(page)).toEqual({ only: ['Sakai#1'] })
 })
 
 interface Picture {

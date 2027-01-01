@@ -363,3 +363,12 @@ export async function chipBoxes(page: Page) {
     }),
   )
 }
+
+export async function chooseLayout(page: Page, name: RegExp) {
+  await (
+    await openMenu(page, 'Layout')
+  )
+    .getByRole('menuitemradio', { name })
+    .click()
+  await page.keyboard.press('Escape')
+}

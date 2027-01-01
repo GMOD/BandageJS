@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test'
 
 import {
   clearInteraction,
-  cutsWholeWalks,
   forgetSearch,
   facetOf,
   followSpec,
@@ -14,12 +13,10 @@ import {
   state,
 } from '../../src/state'
 
-test('a graph opened or a bubble popped selects neither a node nor a row', () => {
+test('a graph opened or a bubble popped selects no node', () => {
   state.selectedNode = 'n1'
-  state.selectedRow = 'HG00097#1#chr6'
   clearInteraction()
   expect(state.selectedNode).toBeNull()
-  expect(state.selectedRow).toBeNull()
 })
 
 test('another graph opened forgets the gene the location box framed, and a cut of the same database keeps it', () => {
@@ -30,23 +27,6 @@ test('another graph opened forgets the gene the location box framed, and a cut o
   expect(state.searchedGene).toBeNull()
 })
 
-test('a gbz cut follows whole walks for walk rows, as the layout or under it', () => {
-  const was = spec()
-  followSpec({ layout: { mode: 'force' } })
-  expect(cutsWholeWalks()).toBe(false)
-  followSpec({ rows: { show: true } })
-  expect(cutsWholeWalks()).toBe(true)
-  followSpec({ layout: { mode: 'walkrows' } })
-  expect(cutsWholeWalks()).toBe(true)
-  // The strip draws nothing under a tube map, but the answer holds there: a
-  // cut that follows the snarls comes back the same graph, and keeping the
-  // answer steady is what saves re-fetching the window on the way back to a
-  // layout that does draw the strip.
-  followSpec({ layout: { mode: 'tubemap' }, rows: { show: true } })
-  expect(cutsWholeWalks()).toBe(true)
-  followSpec(was)
-})
-
 test('the spec is read with its defaults filled and nothing kept beside it', () => {
   const was = spec()
   followSpec({})
@@ -54,13 +34,11 @@ test('the spec is read with its defaults filled and nothing kept beside it', () 
   expect(layoutOf().engine).toBeUndefined()
   expect(shown('genes')).toBe(true)
   expect(shown('ends')).toBe(true)
-  expect(shown('rows')).toBe(false)
   expect(facetOf()).toMatchObject({ field: '' })
   followSpec({
     layout: { engine: 'stress', spacing: 2 },
     genes: { show: false },
     ends: { show: false },
-    rows: { show: true },
     facet: { field: 'sample', columns: 2 },
   })
   expect(layoutOf()).toMatchObject({
@@ -68,11 +46,7 @@ test('the spec is read with its defaults filled and nothing kept beside it', () 
     engine: 'stress',
     spacing: 2,
   })
-  expect([shown('genes'), shown('ends'), shown('rows')]).toEqual([
-    false,
-    false,
-    true,
-  ])
+  expect([shown('genes'), shown('ends')]).toEqual([false, false])
   expect(facetOf()).toMatchObject({ field: 'sample', columns: 2 })
   followSpec(was)
 })

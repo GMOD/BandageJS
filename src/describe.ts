@@ -1,18 +1,13 @@
 import {
-  PLACEMENT_CHOICE_TEXT,
   deletionHoverText,
   edgeHoverText,
-  formatBp,
   inversionHoverText,
   loadingText,
   nodeDepthText,
   panSNContig,
-  rowSpan,
   statedLocus,
   swapHoverText,
   turnedStretch,
-  walkRowReadout,
-  walkedBp,
 } from '@jbrowse/bandage-core'
 import {
   linkEventLines,
@@ -33,7 +28,6 @@ import type {
   Graph,
   GraphNode,
   PaddedFoot,
-  WalkRow,
 } from '@jbrowse/bandage-core'
 
 // `Force-directed` for `Force-directed layout`, where the context says layout
@@ -216,22 +210,6 @@ export function geneText(gene: GeneModel, covered = 1) {
     gene.strand > 0 ? ', + strand' : gene.strand < 0 ? ', − strand' : ''
   return `${gene.name}\n${panSNContig(gene.refName)}:${(gene.start + 1).toLocaleString()}-${gene.end.toLocaleString()}${strand}${
     covered < 0.98 ? '\nRuns past the cut' : ''
-  }`
-}
-
-// A walk row's bar: its haplotype, the bp it walks, not those it spends away
-// from the window, and the span of its own contig, or for a row with no step
-// in the cut its departures, in the words of the bar's readout. A departure
-// whose place the writer chose says so.
-export function rowHtml(row: WalkRow, reference: WalkRow | undefined) {
-  const span = row.axis && rowSpan(row.axis, row.bp)
-  const length = row.stepless
-    ? walkRowReadout(row, reference)
-    : `${formatBp(walkedBp(row))}${row.placementChoice ? ` · ${PLACEMENT_CHOICE_TEXT}` : ''}`
-  return `<strong>${esc(row.label)}</strong> ${esc(length)}${
-    span && row.axis
-      ? `<br>${esc(row.axis.contig)}:${(span.start + 1).toLocaleString()}-${span.end.toLocaleString()}`
-      : ''
   }`
 }
 

@@ -1,11 +1,7 @@
 import {
-  ROW_HEIGHT_PX,
-  WALK_BAR_PX,
-  barEnd,
   findHoveredEdge,
   findHoveredNode,
   screenToLayout,
-  segmentAt,
   tubeMapNodeAt,
   wheelZoomFactor,
   zoomAbout,
@@ -16,10 +12,9 @@ import { showGuide } from './dialogs'
 import { focusFind, revealNode } from './find'
 import { focusLocate } from './locate'
 import { droppedHandle } from './recent'
-import { rowShifts, setLeadRow } from './rowFollow'
 import { store, stored } from './settings'
 import { openFile } from './sources'
-import { axis, current, pickedOn, pixelRows, state, tube } from './state'
+import { axis, pickedOn, pixelRows, state, tube } from './state'
 import { eventElement, ui } from './ui'
 import {
   bubbleAt,
@@ -46,44 +41,6 @@ function local(
 ) {
   const rect = surface.getBoundingClientRect()
   return { x: e.clientX - rect.left, y: e.clientY - rect.top }
-}
-
-// The walk row whose bar is under a screen point, and how far along it
-function walkRowAtScreen(sx: number, sy: number) {
-  const { bars, pitch } = current()
-  if (!bars) {
-    return undefined
-  }
-  const { scaleX, scaleY } = axis()
-  const rowPx = (pitch?.rowPx ?? ROW_HEIGHT_PX) * scaleY
-  const i = Math.round((sy - state.translateY) / rowPx)
-  const row = [bars.reference, ...bars.rows][i]
-  const y = i * rowPx + state.translateY
-  const offset =
-    (sx - state.translateX) / scaleX - bars.origin - (rowShifts()?.[i] ?? 0)
-  return row &&
-    Math.abs(sy - y) <= WALK_BAR_PX / 2 + 2 &&
-    offset >= 0 &&
-    offset <= barEnd(row)
-    ? { row, index: i, offset }
-    : undefined
-}
-
-// The row a gesture on its bar starts from leads the others
-function leadFrom(p: { x: number; y: number }) {
-  const at = walkRowAtScreen(p.x, p.y)
-  if (at) {
-    setLeadRow(at.index)
-  }
-}
-
-// The node a walk row's bar passes through under a screen point, while no
-// row is selected: the info box holds a selected row and its link instead
-function rowNodeAtScreen(sx: number, sy: number) {
-  const at = state.selectedRow === null ? walkRowAtScreen(sx, sy) : undefined
-  return at && state.graph
-    ? (segmentAt(state.graph, at.row, at.offset, axis().scaleX) ?? null)
-    : null
 }
 
 function nodeAtScreen(sx: number, sy: number) {
@@ -156,8 +113,6 @@ function bindSurface(canvas: HTMLCanvasElement) {
     canvas.setPointerCapture(e.pointerId)
     const p = local(e, canvas)
     pointers.set(e.pointerId, p)
-    state.gesturing = true
-    leadFrom(p)
     if (pointers.size === 1) {
       const nodeId =
         e.pointerType === 'mouse' && !tube()
@@ -221,7 +176,6 @@ function bindSurface(canvas: HTMLCanvasElement) {
     }
     if (pointers.size === 0) {
       const tapped = gesture && !gesture.moved
-      state.gesturing = false
       viewportMoved()
       gesture = undefined
       pinch = undefined
@@ -229,9 +183,6 @@ function bindSurface(canvas: HTMLCanvasElement) {
       if (tapped && e.type === 'pointerup') {
         const p = local(e, canvas)
         state.selectedNode = nodeAtScreen(p.x, p.y)
-        state.selectedRow = state.selectedNode
-          ? null
-          : (walkRowAtScreen(p.x, p.y)?.row.name ?? null)
         if (e.pointerType === 'mouse') {
           hoverAt(p.x, p.y)
         }
@@ -263,11 +214,10 @@ let hoverFrame = 0
 function hoverAt(x: number, y: number) {
   cancelAnimationFrame(hoverFrame)
   hoverFrame = requestAnimationFrame(() => {
-    const node = nodeAtScreen(x, y) ?? rowNodeAtScreen(x, y)
+    const node = nodeAtScreen(x, y)
     const edge = node ? null : edgeAtScreen(x, y)
     if (node !== state.hoveredNode || edge !== state.hoveredEdge) {
       state.hoveredNode = node
-      state.stripHover = false
       state.hoveredEdge = edge
       scheduleDraw()
     }
@@ -284,7 +234,6 @@ ui.pane.addEventListener(
       e,
       eventElement(e)?.closest('.facet')?.querySelector('canvas') ?? ui.canvas,
     )
-    leadFrom(p)
     zoomAt(wheelZoomFactor(e), p.x, p.y)
   },
   { passive: false },
@@ -318,11 +267,10 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') {
     if (
-      (state.selectedNode !== null || state.selectedRow !== null) &&
+      state.selectedNode !== null &&
       !document.querySelector('dialog[open], .menu:not([hidden])')
     ) {
       state.selectedNode = null
-      state.selectedRow = null
       scheduleDraw()
     }
   } else if (e.key === '?') {

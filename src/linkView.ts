@@ -4,7 +4,6 @@ import { formatView, writeBeside } from './address'
 import { asked } from './asked'
 import { notify } from './feedback'
 import { noNodeText, nodeNamed, selectNode } from './find'
-import { askSlide, slideText } from './rowFollow'
 import { axis, pixelRows, selectedNode, state } from './state'
 import { onDraw, viewBox, viewportMoved } from './view'
 
@@ -18,13 +17,11 @@ const VIEW_DEBOUNCE_MS = 400
 
 let writtenNode = ''
 let writtenView = ''
-let writtenSlide = ''
 
-export function askView(link: { node?: string; view?: View; slide?: string }) {
+export function askView(link: { node?: string; view?: View }) {
   asked.link = link
   writtenNode = link.node ?? ''
   writtenView = link.view ? formatView(link.view) : ''
-  writtenSlide = link.slide ?? ''
 }
 
 export function forgetAskedView() {
@@ -63,9 +60,6 @@ export function takeAskedView() {
   }
   if (a.view) {
     applyView(a.view)
-    if (a.slide) {
-      askSlide(a.slide)
-    }
     if (node) {
       state.selectedNode = node
     }
@@ -96,11 +90,6 @@ onDraw(() => {
   if (node !== writtenNode) {
     writtenNode = node
     writeBeside('node', node)
-  }
-  const slide = slideText()
-  if (slide !== writtenSlide) {
-    writtenSlide = slide
-    writeBeside('slide', slide)
   }
   const view = state.owner === 'user' ? formatView(currentView()) : ''
   if (view !== (pendingView ?? writtenView)) {
