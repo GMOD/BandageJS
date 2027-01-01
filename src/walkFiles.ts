@@ -109,8 +109,14 @@ async function foldReference(walks: WalkFiles, sample: string | undefined) {
     : sample
 }
 
-// Whether a window can be folded as its walks are read, whatever draws it
-export const foldsAsRead = async (walks: WalkFiles, src: WalkCutSource) =>
+// Whether a window whose cut was refused can be folded as its walks are read,
+// whatever draws it. One refused for its bytes can't, which both have to fetch
+export const foldsAsRead = async (
+  walks: WalkFiles,
+  src: WalkCutSource,
+  { cause }: Error,
+) =>
+  !(cause instanceof RegionTooLargeError && cause.bytes !== undefined) &&
   src.links !== 'between' &&
   (await foldReference(walks, src.referenceSample)) === undefined
 

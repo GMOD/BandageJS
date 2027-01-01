@@ -126,7 +126,7 @@ export async function cutGbz(
       )
       signal.throwIfAborted()
       if (!folded) {
-        refused.foldable = await foldsAsRead(files, asked)
+        refused.foldable = await foldsAsRead(files, asked, refused)
         throw refused
       }
       return folded

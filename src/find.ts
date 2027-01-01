@@ -198,9 +198,12 @@ export const noNodeText = (name: string) =>
     : `No node named ${name}`
 
 function find(query: string) {
-  const node = findNodes(findable(), query, 1)[0]
-  if (node) {
-    selectNode(node.id)
+  // part of a name can be another node's, where a fold leaves most unnamed
+  const id = state.source?.fold
+    ? nodeNamed(query.trim())
+    : findNodes(findable(), query, 1)[0]?.id
+  if (id !== undefined) {
+    selectNode(id)
   } else {
     notify(noNodeText(query.trim()), false)
   }

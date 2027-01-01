@@ -1,4 +1,5 @@
 import {
+  CHRM_WALKS,
   LONG_WALKS,
   cut,
   expect,
@@ -241,4 +242,50 @@ test('an exported figure of a fold names the haplotype highlighted, not the one 
   ).join('')
   expect(svg).toContain('H37#1')
   expect(svg).not.toContain('H11#1')
+})
+
+test('a graph over the node limit opened by a link beside a folded region can still be drawn', async ({
+  page,
+}) => {
+  await openPage(page, region({ transform: AUTO }))
+  await waitForDrawing(page, FOLDED)
+  await openPage(
+    page,
+    cut(CHRM_WALKS, 'chrM:7999-8300', {
+      data: {
+        url: CHRM_WALKS,
+        format: { type: 'walks' },
+        region: 'chrM:7999-8300',
+        limits: { nodes: 2 },
+      },
+      layout: { mode: 'force' },
+    }),
+  )
+  const anyway = page.getByRole('button', { name: 'Draw anyway' })
+  await expect(anyway).toBeVisible({ timeout: 10_000 })
+  await page.waitForTimeout(1500)
+  await anyway.click()
+  await waitForDrawing(page, /44 paths/)
+})
+
+test('a layout a fold lacks, chosen while another fold is read, goes back in the picture and the menu', async ({
+  page,
+}) => {
+  await openPage(page, region({ transform: AUTO }))
+  await waitForDrawing(page, FOLDED)
+  const fold = await openMenu(page, 'Layout', 'Fold variants')
+  await fold.evaluate(menu => {
+    const pick = (name: RegExp) => {
+      const item = [
+        ...menu.querySelectorAll<HTMLElement>('[role=menuitemradio]'),
+      ].find(i => name.test(i.textContent))
+      item!.click()
+    }
+    pick(/Under 1 kb/)
+    pick(/^\W*Tube map/)
+  })
+  await expect(notice(page)).toHaveText(TOO_LARGE, { timeout: 15_000 })
+  await waitForDrawing(page, FOLDED)
+  await expect(page.locator('#stats')).toContainText('Force-directed')
+  expect(linkSpec(page).layout?.mode ?? 'force').toBe('force')
 })

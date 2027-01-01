@@ -500,15 +500,30 @@ const resolvedOf = memo(
   ) => (graph ? resolveGraphSpec(s, graph, picks).spec : withDefaults(s)),
 )
 
-// That spec naming the walks highlighted and not the threads that stand for
-// them, for core's figure, which finds the threads itself
-export const drawnFor = () => ({
-  ...drawSpec(),
-  walks:
-    state.walkLayers.length && !state.layout?.tubeMap
-      ? state.walkLayers.map(l => walkSpecOf(l))
-      : undefined,
-})
+// That spec for core's figure, which finds the threads of a fold that stand for
+// the walks highlighted itself, and in a bubble popped out of one is given them
+// under the names of those walks
+export function drawnFor(): GraphSpec {
+  const s = drawSpec()
+  const { picks } = drawnLayers()
+  const { walkLabels } = facts()
+  return !s.walks
+    ? s
+    : state.graph?.threadFold
+      ? { ...s, walks: state.walkLayers.map(l => walkSpecOf(l)) }
+      : {
+          ...s,
+          walks: s.walks.map(walk => {
+            const picked = picks.get(walk.name)
+            return picked
+              ? {
+                  ...walk,
+                  label: picked.map(p => walkLabels.get(p) ?? p).join(', '),
+                }
+              : walk
+          }),
+        }
+}
 
 // The drawn spec as core resolves it on the graph on screen: every default
 // filled, each domain measured and each lifted walk's colour assigned

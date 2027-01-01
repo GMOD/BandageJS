@@ -1,5 +1,6 @@
 import {
   formatLocus,
+  layoutModeByValue,
   loadGraph,
   loadingText,
   statedSpec,
@@ -114,6 +115,7 @@ function loaded() {
 function beginOpen(text: string) {
   openAbort?.abort()
   stopGenes()
+  undoOffer = undefined
   loadingNow = undefined
   openAbort = new AbortController()
   done(openWork)
@@ -219,6 +221,25 @@ function declarationOf(genes: GeneData | undefined): Declaration | undefined {
 interface Drawing {
   said: string | undefined
   drawn: () => void
+}
+
+// takes back the fold the notice of a region too large offered, where it did
+// not draw it
+let undoOffer: (() => void) | undefined
+
+// Puts the settings back to those of the fold on screen, and lays it out again
+// where the picture is of a layout it then is not drawn in. Says whether it did
+function putFoldBack() {
+  const stale = foldIsStale()
+  keepFoldRead()
+  const redraws =
+    stale &&
+    state.stack.length === 0 &&
+    !layoutModeByValue(state.layoutMode).drawsNodes
+  if (redraws) {
+    void relayout()
+  }
+  return redraws
 }
 
 type Parsed = ReturnType<typeof loadGraph>
@@ -467,7 +488,7 @@ export async function openGbz(
     !!state.source?.fold &&
     drawnNow?.db === src.db &&
     drawnNow.region === src.region
-  let opened = false
+  const shown = { opened: false }
   try {
     parseRegion(src.region)
     const {
@@ -494,6 +515,8 @@ export async function openGbz(
     }
     const cut = { ...src, region: formatLocus(parseRegion(src.region)) }
     const onOpen = () => {
+      shown.opened = true
+      undoOffer = undefined
       setLinkData(gbzData(cut))
       if (rememberIt) {
         rememberSource()
@@ -571,7 +594,6 @@ export async function openGbz(
         },
       )
     }
-    opened = true
   } catch (e) {
     if (live()) {
       loaded()
@@ -585,11 +607,12 @@ export async function openGbz(
             return
           }
         }
-        keepFoldRead()
-        if (!state.layout) {
+        if (!putFoldBack() && !state.layout) {
           void relayout()
         }
       }
+      undoOffer?.()
+      undoOffer = undefined
       if (
         e instanceof RegionTooLarge &&
         e.foldable &&
@@ -598,6 +621,7 @@ export async function openGbz(
         foldMayFit()
       ) {
         const restoreAsked = setAsideAsked()
+        const before = spec().transform
         failOpen(e, {
           label: 'Fold variants',
           run: () => {
@@ -606,6 +630,9 @@ export async function openGbz(
               withStep(s, 'fold', { type: 'fold', threshold: 'auto' }),
             )
             void openGbz(src, description, rememberIt, declare, kept)
+            undoOffer = () => {
+              updateSpec(s => ({ ...s, transform: before }))
+            }
           },
         })
       } else {
@@ -616,7 +643,7 @@ export async function openGbz(
     done(work)
   }
   // settings chosen while a fold was read, which it is not of
-  if (opened && live() && foldIsStale()) {
+  if (shown.opened && live() && foldIsStale()) {
     recut()
   }
 }
@@ -790,7 +817,9 @@ function cancel() {
   const drawing = !!state.layout
   openAbort?.abort()
   liveOpen++
-  keepFoldRead()
+  undoOffer?.()
+  undoOffer = undefined
+  putFoldBack()
   loaded()
   stopLayout()
   idle()

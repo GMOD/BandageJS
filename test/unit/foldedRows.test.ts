@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test'
 
 import { rowInksOf } from '../../src/derived'
 import {
+  drawnFor,
   facts,
   followSpec,
   pickedOn,
@@ -115,6 +116,7 @@ test('a haplotype highlighted on a graph folded to threads lights the thread it 
   state.graph = popped
   expect(walks().lift?.walks.map(w => w.picked)).toEqual([['HG3#1#c3']])
   expect(facts().walkLabels.has('HG3#1#c3')).toBe(true)
+  expect(drawnFor().walks).toMatchObject([{ name: thread.name, label: 'HG3' }])
   state.stack = []
   state.walkLayers = []
   state.read = undefined
