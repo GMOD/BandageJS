@@ -459,7 +459,7 @@ function swatchHtml(swatch: GraphKeySwatch) {
     case 'chip':
       return `<div class="swatch chip" style="background:${css(swatch.ink)}"></div>`
     case 'width':
-      return `<div class="swatch thick" style="background:${css(swatch.ink)};height:${+swatch.px.toFixed(2)}px"></div>`
+      return `<div class="swatch thick" style="background:${swatch.solid === undefined ? css(swatch.ink) : `linear-gradient(90deg,${css(swatch.solid)} 50%,${css(swatch.ink)} 50%)`};height:${+swatch.px.toFixed(2)}px"></div>`
     case 'wedge': {
       const tall = Math.max(swatch.fromPx, swatch.toPx)
       return `<div class="swatch thick" style="background:${css(swatch.ink)};height:${+tall.toFixed(2)}px;clip-path:polygon(0 ${+(tall - swatch.fromPx).toFixed(2)}px, 100% ${+(tall - swatch.toPx).toFixed(2)}px, 100% 100%, 0 100%)"></div>`

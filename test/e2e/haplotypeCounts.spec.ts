@@ -21,6 +21,6 @@ test('on walks folded to threads a length says how many haplotypes have it and t
     }),
   ).toHaveCount(1)
   await expect(page.locator('#legends')).toContainText(
-    'hap.: how many of the 4 haplotypes drawn have it',
+    'hap.: of the 4 haplotypes drawn',
   )
 })
