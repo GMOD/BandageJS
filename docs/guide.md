@@ -129,7 +129,8 @@ bandage-core's figure and the graph genome viewer do for the same spec:
   of a walk file that is too large to open is drawn where its variants are
   folded, megabases of it with every haplotype, and the message that it is too
   large has a **Fold variants** button. Haplotype rows, tube maps, bars under
-  the graph and the other two switches need a smaller region
+  the graph and the other two switches need a smaller region, and so does
+  finding a node the fold joined to others
 - **Merge unbranched chains** draws each run of nodes with no branch between as
   one node, named after its first
 - **Unstrand** reads every walk forward and joins every link end to start, so
