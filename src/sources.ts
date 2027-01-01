@@ -17,13 +17,7 @@ import {
   progress,
   report,
 } from './feedback'
-import {
-  HPRC_WALKS,
-  RegionTooLarge,
-  cutGbz,
-  isWalksUrl,
-  walkLinksOf,
-} from './gbz'
+import { HPRC_WALKS, RegionTooLarge, cutGbz, walkLinksOf } from './gbz'
 import { loadGenes, stopGenes } from './genes'
 import {
   EVERY_HAPLOTYPE,
@@ -469,6 +463,11 @@ export async function openGbz(
   const tried = past ?? within
   const along = kept.referencePath ?? askedAlong
   const fold = foldRead()
+  const rereads =
+    !!state.source?.fold &&
+    drawnNow?.db === src.db &&
+    drawnNow.region === src.region
+  let opened = false
   try {
     parseRegion(src.region)
     const {
@@ -494,7 +493,7 @@ export async function openGbz(
       return
     }
     const cut = { ...src, region: formatLocus(parseRegion(src.region)) }
-    const opened = () => {
+    const onOpen = () => {
       setLinkData(gbzData(cut))
       if (rememberIt) {
         rememberSource()
@@ -515,7 +514,7 @@ export async function openGbz(
       sameInFull(previous, next)
     ) {
       state.source = { ...state.source, gbz: cut, abridged: next }
-      opened()
+      onOpen()
       drawn()
       rebuild()
     } else {
@@ -543,7 +542,7 @@ export async function openGbz(
               ? { kind: 'gbz', gbz: cut, name: src.region }
               : undefined),
         },
-        opened,
+        onOpen,
         drawnPast ? Infinity : nodeLimit,
         {
           said: loading === undefined ? undefined : loadingText(loading),
@@ -572,17 +571,29 @@ export async function openGbz(
         },
       )
     }
+    opened = true
   } catch (e) {
     if (live()) {
       loaded()
     }
     if (live() && !signal.aborted) {
-      if (e instanceof RegionTooLarge) {
+      if (rereads) {
+        // settings chosen while it read are read for in its place
+        if (foldRead().key !== fold.key) {
+          done(work)
+          if (recut()) {
+            return
+          }
+        }
         keepFoldRead()
+        if (!state.layout) {
+          void relayout()
+        }
       }
       if (
         e instanceof RegionTooLarge &&
-        isWalksUrl(src.db) &&
+        e.foldable &&
+        !rereads &&
         !along &&
         foldMayFit()
       ) {
@@ -603,6 +614,10 @@ export async function openGbz(
     }
   } finally {
     done(work)
+  }
+  // settings chosen while a fold was read, which it is not of
+  if (opened && live() && foldIsStale()) {
+    recut()
   }
 }
 
@@ -775,6 +790,7 @@ function cancel() {
   const drawing = !!state.layout
   openAbort?.abort()
   liveOpen++
+  keepFoldRead()
   loaded()
   stopLayout()
   idle()

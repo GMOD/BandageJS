@@ -95,12 +95,10 @@ export function followSpec(linked: GraphSpec) {
   setSpec(linked)
 }
 
-// The parts of the spec a fold was read for, and `key`, which tells one from
-// another
+// The settings a fold was read for, and `key`, which tells one from another
 export interface FoldRead {
   key: string
-  spec: Pick<GraphSpec, 'transform' | 'rows' | 'labels'>
-  mode: LayoutModeValue
+  spec: GraphSpec
 }
 
 // Where the graph on screen came from, so a reference change can re-read it
@@ -288,30 +286,31 @@ function transformSpecOf(read: Graph): GraphSpec {
 }
 
 // The spec a region is read for, which folds its walks as they are read where
-// its cut is too large, drawn `along` a path
+// its cut is too large, drawn `along` a path. It is of the chosen layout, since
+// opening a region drops one a popped bubble drew in its place
 export const foldSpec = (along = ''): GraphSpec => ({
   transform: stated.transform,
   width: state.width || stated.width,
   sites: stated.sites?.encoding && { encoding: stated.sites.encoding },
   rows: stated.rows,
   labels: stated.labels,
-  layout: { mode: effectiveMode(), along: along || undefined },
+  layout: { mode: layoutOf().mode, along: along || undefined },
 })
+
+const drawsNodes = (mode: LayoutModeValue) => layoutModeByValue(mode).drawsNodes
 
 // What a fold made now would be read for. The layouts that draw nodes share one
 export function foldRead(): FoldRead {
-  const { transform, rows, labels } = stated
-  const mode = effectiveMode()
+  const { mode } = layoutOf()
   return {
     key: JSON.stringify([
-      transform,
-      rows?.show,
-      labels?.nodes,
+      stated.transform,
+      stated.rows?.show,
+      stated.labels?.nodes,
       stated.sites?.encoding,
-      layoutModeByValue(mode).drawsNodes || mode,
+      drawsNodes(mode) || mode,
     ]),
-    spec: { transform, rows, labels },
-    mode,
+    spec: stated,
   }
 }
 
@@ -319,23 +318,37 @@ export function foldRead(): FoldRead {
 export const foldIsStale = () =>
   state.source?.fold !== undefined && state.source.fold.key !== foldRead().key
 
-// The settings the fold on screen was read for, in place of those it can't draw
+// Puts back the settings the fold on screen was read for where those chosen
+// since need another, and leaves every other setting as it is
 export function keepFoldRead() {
   const fold = state.source?.fold
   if (fold && foldIsStale()) {
-    updateSpec(s => ({
-      ...s,
-      ...fold.spec,
-      layout: { ...s.layout, mode: fold.mode },
-    }))
+    updateSpec(s => {
+      const drawn = drawsNodes(layoutOf().mode)
+        ? s
+        : withMode(
+            s,
+            drawsNodes(state.layoutMode)
+              ? state.layoutMode
+              : (fold.spec.layout?.mode ?? GRAPH_DEFAULTS.layout.mode),
+          )
+      return {
+        ...drawn,
+        transform: fold.spec.transform,
+        rows: { ...drawn.rows, show: fold.spec.rows?.show },
+        labels: { ...drawn.labels, nodes: fold.spec.labels?.nodes },
+        sites: { ...drawn.sites, encoding: fold.spec.sites?.encoding },
+      }
+    })
   }
 }
 
 // Whether folding its variants may draw a region that is too large to cut: the
 // spec draws nodes alone, and does not fold them by the pane's width already
 export const foldMayFit = () =>
-  layoutModeByValue(effectiveMode()).drawsNodes &&
+  drawsNodes(layoutOf().mode) &&
   !full().rows?.show &&
+  !stated.labels?.nodes &&
   (stated.transform ?? []).every(
     step => step.type === 'fold' && step.threshold !== 'auto',
   )
@@ -382,15 +395,12 @@ export const hiddenVariants = () =>
 export const walkedGraph = () =>
   state.stack.length > 0 ? state.graph : (state.read ?? state.graph)
 
-const factsOf = memo(
-  (graph: Graph | undefined, walked: Graph | undefined, popped: boolean) => ({
-    ...graphFacts(graph),
-    ...walkFacts(walked, popped),
-  }),
-)
+const factsOf = memo((graph: Graph | undefined, walked: Graph | undefined) => ({
+  ...graphFacts(graph),
+  ...walkFacts(walked),
+}))
 
-export const facts = () =>
-  factsOf(state.graph, walkedGraph(), state.stack.length > 0)
+export const facts = () => factsOf(state.graph, walkedGraph())
 
 export const abridged = () => state.source?.abridged
 
@@ -420,12 +430,32 @@ export const tube = () => state.layout?.tubeMap
 
 // The walks lifted as the graph on screen draws them: on a fold, the threads
 // that stand for them, with the walks each was lifted for
-const layersOn = memo((graph: Graph | undefined, layers: WalkLayer[]) => {
-  const drawn = graph ? threadLayers(graph, layers) : layers
-  return { drawn, picks: threadPicks(drawn) }
-})
+const layersOn = memo(
+  (
+    graph: Graph | undefined,
+    fold: Graph['threadFold'],
+    layers: WalkLayer[],
+  ) => {
+    const drawn = graph
+      ? threadLayers({ paths: graph.paths, threadFold: fold }, layers)
+      : layers
+    return { drawn, picks: threadPicks(drawn) }
+  },
+)
 
-const drawnLayers = () => layersOn(state.graph, state.walkLayers)
+// A popped bubble's threads are those of the graph it came out of
+const drawnLayers = () =>
+  layersOn(
+    state.graph,
+    state.graph?.threadFold ?? state.stack[0]?.graph.threadFold,
+    state.walkLayers,
+  )
+
+// The walks highlighted on the path `name` of the graph on screen, which on a
+// fold is a thread and stands for several
+export const pickedOn = (name: string) =>
+  drawnLayers().picks.get(name) ??
+  state.walkLayers.map(l => l.walk).filter(walk => walk === name)
 
 const drawSpecOf = memo(
   (
@@ -469,6 +499,16 @@ const resolvedOf = memo(
     picks: ReadonlyMap<string, readonly string[]>,
   ) => (graph ? resolveGraphSpec(s, graph, picks).spec : withDefaults(s)),
 )
+
+// That spec naming the walks highlighted and not the threads that stand for
+// them, for core's figure, which finds the threads itself
+export const drawnFor = () => ({
+  ...drawSpec(),
+  walks:
+    state.walkLayers.length && !state.layout?.tubeMap
+      ? state.walkLayers.map(l => walkSpecOf(l))
+      : undefined,
+})
 
 // The drawn spec as core resolves it on the graph on screen: every default
 // filled, each domain measured and each lifted walk's colour assigned

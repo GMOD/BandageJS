@@ -19,7 +19,7 @@ import { droppedHandle } from './recent'
 import { rowShifts, setLeadRow } from './rowFollow'
 import { store, stored } from './settings'
 import { openFile } from './sources'
-import { axis, current, pixelRows, state, tube } from './state'
+import { axis, current, pickedOn, pixelRows, state, tube } from './state'
 import { eventElement, ui } from './ui'
 import {
   bubbleAt,
@@ -295,7 +295,7 @@ ui.facets.addEventListener('click', e => {
     ?.closest('[data-walk]')
     ?.getAttribute('data-walk')
   if (name) {
-    liftWalks([name])
+    liftWalks([...pickedOn(name)])
   }
 })
 

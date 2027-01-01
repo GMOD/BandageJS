@@ -76,7 +76,10 @@ function openWalks(url: string) {
 }
 
 // A region past what this page cuts
-export class RegionTooLarge extends Error {}
+export class RegionTooLarge extends Error {
+  // whether it may be drawn where its variants are folded
+  foldable = false
+}
 
 // The reference samples a database or walk file set can be cut along
 export async function referenceSamplesAt(db: string, index?: string) {
@@ -105,7 +108,7 @@ export async function cutGbz(
     const files = await openWalks(src.db)
     signal.throwIfAborted()
     status(`Cutting ${src.region}`)
-    const { cutWalksRegion, foldWalksRegion, inPageWords } =
+    const { cutWalksRegion, foldWalksRegion, foldsAsRead, inPageWords } =
       await import('./walkFiles')
     const asked = { ...cut, lifted, nodeLimit }
     try {
@@ -116,9 +119,14 @@ export async function cutGbz(
         throw refused
       }
       status(`Folding ${src.region}`)
-      const folded = await foldWalksRegion(files, asked, drawn)
+      const folded = await foldWalksRegion(files, asked, drawn).catch(
+        (error: unknown) => {
+          throw inPageWords(error)
+        },
+      )
       signal.throwIfAborted()
       if (!folded) {
+        refused.foldable = await foldsAsRead(files, asked)
         throw refused
       }
       return folded

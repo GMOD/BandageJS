@@ -5,13 +5,16 @@ import { facts, state, walks as walkView } from './state'
 import { ui } from './ui'
 import { setWalkColor } from './walks'
 
+import type { LiftedWalk } from '@jbrowse/bandage-core'
+
 // A highlighted walk's colouring as it is drawn: its panel's while side by
-// side, its lane's otherwise
+// side, its lane's otherwise, which on a fold is the thread's of the first
+// walk highlighted on it
 function encodingOf(name: string) {
   const { lift, panels } = walkView()
+  const isIts = (w: LiftedWalk) => (w.picked?.[0] ?? w.name) === name
   return (
-    panels?.find(p => p.walks[0]!.name === name)?.walks[0] ??
-    lift?.walks.find(w => w.name === name)
+    panels?.find(p => isIts(p.walks[0]!))?.walks[0] ?? lift?.walks.find(isIts)
   )?.encoding
 }
 

@@ -22,7 +22,25 @@ import type { GraphSpec } from '@jbrowse/bandage-core'
 
 export type WalkFiles = WalkFile
 
-export const openWalkFiles = (url: string) => new WalkFile({ walksUrl: url })
+// A walk file whose runs are read under the limits its cuts are, as the JBrowse
+// graph plugin reads them: megabases of every haplotype fit, and a chromosome
+// is refused before it is fetched
+class PageWalkFile extends WalkFile {
+  override getRunsForRange(
+    ...[refName, start, end, opts]: Parameters<WalkFile['getRunsForRange']>
+  ) {
+    const { byteBudget, departureByteBudget, stepBudget } = CUT_PRESETS.browser
+    return super.getRunsForRange(refName, start, end, {
+      ...opts,
+      byteBudget,
+      departureByteBudget,
+      stepBudget,
+    })
+  }
+}
+
+export const openWalkFiles = (url: string): WalkFile =>
+  new PageWalkFile({ walksUrl: url })
 
 export interface WalkCutSource {
   region: string
@@ -82,6 +100,20 @@ export async function cutWalksRegion(
   return { gfa: tables, region, sample, abridged }
 }
 
+// The reference a fold is read along: unstated where it is the file's only one,
+// since core folds along no other
+async function foldReference(walks: WalkFiles, sample: string | undefined) {
+  const { references } = await walks.getHeader()
+  return references.length === 1 && references[0] === sample
+    ? undefined
+    : sample
+}
+
+// Whether a window can be folded as its walks are read, whatever draws it
+export const foldsAsRead = async (walks: WalkFiles, src: WalkCutSource) =>
+  src.links !== 'between' &&
+  (await foldReference(walks, src.referenceSample)) === undefined
+
 /**
  * A window folded to threads as its walks are read, as `drawn` folds it, which
  * takes a few dozen nodes of a window whose cut is past this page's limits.
@@ -98,7 +130,7 @@ export async function foldWalksRegion(
     data: {
       region: src.region,
       haplotypes: src.haplotypes,
-      reference: src.referenceSample,
+      reference: await foldReference(walks, src.referenceSample),
       context: src.context,
       unabridged: readInFull(src.unabridged, src.lifted),
       links: src.links === 'between' ? src.links : undefined,

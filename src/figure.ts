@@ -4,7 +4,7 @@ import { referenceName } from './reference'
 import {
   abridged,
   current,
-  drawSpec,
+  drawnFor,
   shown,
   state,
   stripGenes,
@@ -33,7 +33,7 @@ function figureHeight() {
 // reference as the key on screen does, and fitted to a popped bubble's own
 // extent as it is on screen
 function figureSpec(): GraphSpec {
-  const s = drawSpec()
+  const s = drawnFor()
   const name = referenceName()
   return {
     ...s,

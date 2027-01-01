@@ -3,7 +3,7 @@ import { axisScaleOf, screenToLayout } from '@jbrowse/bandage-core'
 import { formatView, writeBeside } from './address'
 import { asked } from './asked'
 import { notify } from './feedback'
-import { findable, selectNode } from './find'
+import { noNodeText, nodeNamed, selectNode } from './find'
 import { askSlide, slideText } from './rowFollow'
 import { axis, pixelRows, selectedNode, state } from './state'
 import { onDraw, viewBox, viewportMoved } from './view'
@@ -57,11 +57,9 @@ export function takeAskedView() {
   if (!a || !state.graph || !state.layout) {
     return false
   }
-  const node = a.node
-    ? findable().find(n => n.name === a.node || n.readId === a.node)
-    : undefined
+  const node = a.node ? nodeNamed(a.node) : undefined
   if (a.node && !node) {
-    notify(`No node named ${a.node}`, false)
+    notify(noNodeText(a.node), false)
   }
   if (a.view) {
     applyView(a.view)
@@ -69,10 +67,10 @@ export function takeAskedView() {
       askSlide(a.slide)
     }
     if (node) {
-      state.selectedNode = node.id
+      state.selectedNode = node
     }
   } else if (node) {
-    selectNode(node.id)
+    selectNode(node)
   }
   return a.view !== undefined || node !== undefined
 }

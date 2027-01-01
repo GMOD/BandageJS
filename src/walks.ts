@@ -4,7 +4,7 @@ import { asked } from './asked'
 import { walksRead } from './derived'
 import { withFacet } from './settings'
 import { readLiftedWalks } from './sources'
-import { state, updateSpec } from './state'
+import { pickedOn, state, updateSpec } from './state'
 import { rebuild } from './view'
 
 import type {
@@ -60,6 +60,14 @@ export function toggleWalk(name: string) {
   liftWalks(
     names.includes(name) ? names.filter(n => n !== name) : [...names, name],
   )
+}
+
+// Highlights the path `name` of the graph on screen, or drops the walks
+// highlighted on it
+export function togglePath(name: string) {
+  const held = new Set(pickedOn(name))
+  const names = state.walkLayers.map(l => l.walk)
+  liftWalks(held.size > 0 ? names.filter(n => !held.has(n)) : [...names, name])
 }
 
 export function setWalkColor(name: string, color: Partial<WalkEncoding>) {

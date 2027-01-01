@@ -97,6 +97,7 @@ import {
   keyMovesFit,
   layoutFit,
   pathsDrawn,
+  pickedOn,
   pixelRows,
   resolved,
   shown,
@@ -426,7 +427,8 @@ function syncFacets() {
   ui.facets.innerHTML = panels
     .map((lift, i) => {
       const walk = lift.walks[0]!
-      const label = labels.get(walk.name) ?? walk.name
+      const shownAs = walk.picked?.[0] ?? walk.name
+      const label = labels.get(shownAs) ?? shownAs
       const row = Math.floor(cells[i]! / g.columns) + 1
       const column = (cells[i]! % g.columns) + 1
       return `<div class="facet" style="grid-row:${row};grid-column:${column}"><button type="button" class="facet-title" style="height:${FACET_TITLE_PX}px" data-walk="${esc(walk.name)}">${walkKeyHtml(
@@ -806,6 +808,12 @@ function drawHover() {
   }
 }
 
+// The label of the walk highlighted on a path of the graph on screen
+function labelOn(name: string) {
+  const walk = pickedOn(name)[0] ?? name
+  return facts().walkLabels.get(walk) ?? walk
+}
+
 // Each walk lifted by pass along its own length, under a drawing of nodes
 // on one canvas, as bandage-core's figure stacks it, but for a walk whose row
 // the strip draws
@@ -822,11 +830,7 @@ function drawPassBars() {
       .map(
         bar =>
           `<svg width="${state.width}" height="${PASS_BAR_HEIGHT}" xmlns="http://www.w3.org/2000/svg">${serializeEl(
-            passBarTree(
-              bar,
-              facts().walkLabels.get(bar.walk) ?? bar.walk,
-              state.width,
-            ),
+            passBarTree(bar, labelOn(bar.walk), state.width),
           )}</svg>`,
       )
       .join(''),

@@ -180,26 +180,29 @@ const findableOf = memo(
           ? [{ name: n.name, id, readId: n.id }]
           : []
       }),
-      // a fold made as the walks were read names the reference nodes it joined
-      ...(read?.nodes ?? []).flatMap(n =>
-        (n.members ?? []).flatMap(name =>
-          onScreen.has(n.id) && !named.has(name)
-            ? [{ name, id: n.id, readId: n.id }]
-            : [],
-        ),
-      ),
     ]
   },
 )
 
 export const findable = () => findableOf(state.graph, state.read, state.holder)
 
+// The node that draws the one named, by its whole name or id
+export const nodeNamed = (name: string) =>
+  findable().find(n => n.name === name || n.readId === name)?.id
+
+// What is said of a name nothing on screen has. A fold made as its walks were
+// read does not name the nodes it joined
+export const noNodeText = (name: string) =>
+  state.source?.fold
+    ? `No node named ${name} here. A region this large is folded without the names of the nodes it joins: open a smaller one to find them.`
+    : `No node named ${name}`
+
 function find(query: string) {
   const node = findNodes(findable(), query, 1)[0]
   if (node) {
     selectNode(node.id)
   } else {
-    notify(`No node named ${query.trim()}`, false)
+    notify(noNodeText(query.trim()), false)
   }
 }
 

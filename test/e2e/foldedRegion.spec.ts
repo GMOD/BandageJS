@@ -39,7 +39,7 @@ const foldChosen = async (page: Page, name: RegExp | string) => {
   await page.keyboard.press('Escape')
 }
 
-test('a region too large to cut is drawn where its variants are folded, with every haplotype to highlight and its reference nodes to find', async ({
+test('a region too large to cut is drawn where its variants are folded, with every haplotype to highlight and its own nodes to find', async ({
   page,
   consoleErrors,
 }) => {
@@ -57,9 +57,19 @@ test('a region too large to cut is drawn where its variants are folded, with eve
   await expect(page.locator('#legends')).toContainText('H37')
   await page.keyboard.press('Escape')
 
-  await page.locator('#find').fill('12001')
+  // one box for the thread, ticked for the haplotype highlighted on it
+  await page.locator('#find').fill('12801~20500')
   await page.locator('#find').press('Enter')
-  await expect.poll(() => linkBeside(page, 'node')).toContain('12001~12800')
+  await expect.poll(() => linkBeside(page, 'node')).toContain('12801~20500')
+  const ticked = page.locator('#details input[data-walk]:checked')
+  await expect(ticked).toHaveCount(1)
+  await ticked.click()
+  await expect.poll(() => linkSpec(page).walks).toBeUndefined()
+
+  // the nodes a fold joined have no names to find, and none is guessed at
+  await page.locator('#find').fill('2049')
+  await page.locator('#find').press('Enter')
+  await expect(notice(page)).toContainText('open a smaller one to find them')
   expect(consoleErrors).toEqual([])
 })
 
@@ -131,4 +141,104 @@ test('a region folded as it is read stays as it is where the pane takes another 
   await page.waitForTimeout(600)
   await waitForDrawing(page, FOLDED)
   expect(reads.filter(url => url.includes('long.REF'))).toEqual([])
+})
+
+// Picks two folds one right after the other, the second while the first reads
+const chooseFolds = async (page: Page, names: string[]) => {
+  const popup = await openMenu(page, 'Layout', 'Fold variants')
+  await popup.evaluate((menu, wanted) => {
+    // the menu is drawn again after each choice
+    for (const name of wanted) {
+      const item = [
+        ...menu.querySelectorAll<HTMLElement>('[role=menuitemradio]'),
+      ].find(i => i.textContent.includes(name))
+      item!.click()
+    }
+  }, names)
+}
+
+test('a fold chosen while another is read is the one drawn, also where the first is refused', async ({
+  page,
+}) => {
+  const kb = [{ type: 'fold', threshold: 1000 }]
+  await openPage(page, region({ transform: AUTO }))
+  await waitForDrawing(page, FOLDED)
+  await chooseFolds(page, ['None', 'Under 1 kb'])
+  await expect.poll(() => linkSpec(page).transform).toEqual(kb)
+  await waitForDrawing(page, FOLDED)
+  await foldChosen(page, 'Under 1 kb')
+  await expect(notice(page)).not.toHaveText(TOO_LARGE)
+})
+
+test('a refused setting takes nothing else back: the layout and labels chosen since stay', async ({
+  page,
+}) => {
+  await openPage(page, region({ transform: AUTO }))
+  await waitForDrawing(page, FOLDED)
+  const layout = await openMenu(page, 'Layout')
+  await layout.getByRole('menuitemradio', { name: /^Anchored/ }).click()
+  await expect.poll(() => linkSpec(page).layout?.mode).toBe('anchored')
+  await waitForDrawing(page, FOLDED)
+  await chooseFold(page, 'None')
+  await expect(notice(page)).toHaveText(TOO_LARGE, { timeout: 10_000 })
+  await expect.poll(() => linkSpec(page).transform).toEqual(AUTO)
+  expect(linkSpec(page).layout?.mode).toBe('anchored')
+})
+
+test('a link that folds nothing offers to fold where a folded region is on screen, and keeps its reference sample', async ({
+  page,
+}) => {
+  await openPage(page, region({ transform: AUTO }))
+  await waitForDrawing(page, FOLDED)
+  await page.goto('about:blank')
+  await openPage(
+    page,
+    region({
+      data: {
+        url: LONG_WALKS,
+        format: { type: 'walks' },
+        region: 'chr1:0-204990',
+        reference: 'REF',
+      },
+    }),
+  )
+  await page.getByRole('button', { name: 'Fold variants' }).click()
+  await waitForDrawing(page, FOLDED)
+  expect(linkSpec(page).data?.reference).toBe('REF')
+})
+
+test('links between the nodes shown are refused with no offer to fold, which has none', async ({
+  page,
+}) => {
+  await openPage(
+    page,
+    region({
+      data: {
+        url: LONG_WALKS,
+        format: { type: 'walks' },
+        region: 'chr1:0-205000',
+        links: 'between',
+      },
+    }),
+  )
+  await expect(notice(page)).toHaveText(TOO_LARGE, { timeout: 10_000 })
+  await expect(page.locator('#toast-actions button')).toHaveCount(0)
+})
+
+test('an exported figure of a fold names the haplotype highlighted, not the one its thread is named for', async ({
+  page,
+}) => {
+  await openPage(
+    page,
+    region({ transform: AUTO, walks: [{ name: 'H37#1#c' }] }),
+  )
+  await waitForDrawing(page, FOLDED)
+  const popup = await openMenu(page, 'File')
+  const download = page.waitForEvent('download')
+  await popup.getByRole('menuitem', { name: /^Export SVG/ }).click()
+  const svg = (
+    await (await (await download).createReadStream()).toArray()
+  ).join('')
+  expect(svg).toContain('H37#1')
+  expect(svg).not.toContain('H11#1')
 })

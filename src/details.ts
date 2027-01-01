@@ -18,10 +18,11 @@ import {
   selectedNode,
   state,
   tube,
+  pickedOn,
 } from './state'
 import { eventElement, ui } from './ui'
 import { onDraw, scheduleDraw } from './view'
-import { liftWalks, toggleWalk } from './walks'
+import { liftWalks, togglePath } from './walks'
 
 import type { NodeLink } from './nodeDetails'
 import type {
@@ -97,7 +98,6 @@ function walksHtml(node: GraphNode) {
     return ''
   }
   const through = walksOf(graph, node)
-  const lifted = new Set(state.walkLayers.map(l => l.walk))
   const labels = facts().walkLabels
   const liftable = !tube()
   const shown = allWalksOf === node.id ? through : through.slice(0, SHOWN_WALKS)
@@ -109,7 +109,7 @@ function walksHtml(node: GraphNode) {
       ...(w.visits > 1 ? [`${w.visits} times`] : []),
     ].join(', ')
     return liftable
-      ? `<li><label><input type="checkbox" data-walk="${esc(w.name)}"${lifted.has(w.name) ? ' checked' : ''}> ${label}</label><small>${esc(at)}</small></li>`
+      ? `<li><label><input type="checkbox" data-walk="${esc(w.name)}"${pickedOn(w.name).length > 0 ? ' checked' : ''}> ${label}</label><small>${esc(at)}</small></li>`
       : `<li>${label}<small>${esc(at)}</small></li>`
   })
   const more =
@@ -298,7 +298,7 @@ ui.details.addEventListener('change', e => {
   const { target } = e
   const walk = target instanceof HTMLElement ? target.dataset.walk : undefined
   if (walk) {
-    toggleWalk(walk)
+    togglePath(walk)
   }
 })
 

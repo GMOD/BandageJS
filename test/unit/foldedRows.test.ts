@@ -1,4 +1,5 @@
 import {
+  graphBubbles,
   heldNodes,
   loadGraph,
   stripMarks,
@@ -8,7 +9,9 @@ import { expect, test } from '@playwright/test'
 
 import { rowInksOf } from '../../src/derived'
 import {
+  facts,
   followSpec,
+  pickedOn,
   showTransformed,
   spec,
   state,
@@ -99,6 +102,20 @@ test('a haplotype highlighted on a graph folded to threads lights the thread it 
     [thread.name, ['HG3#1#c3']],
   ])
   expect(rowInksOf(view).map(ink => ink.walk)).toEqual(['HG3#1#c3'])
+  expect(pickedOn(thread.name)).toEqual(['HG3#1#c3'])
+  // and in a bubble popped out of it, whose graph states no fold
+  const { threadFold: _fold, ...popped } = state.graph
+  const bubble = graphBubbles(state.graph)[0]!
+  state.stack.push({
+    graph: state.graph,
+    mode: 'force',
+    engine: 'stress',
+    bubble,
+  })
+  state.graph = popped
+  expect(walks().lift?.walks.map(w => w.picked)).toEqual([['HG3#1#c3']])
+  expect(facts().walkLabels.has('HG3#1#c3')).toBe(true)
+  state.stack = []
   state.walkLayers = []
   state.read = undefined
   state.graph = undefined

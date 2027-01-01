@@ -73,8 +73,7 @@ export const depthVaries = memo(
   (graph: Graph) => new Set(graph.nodes.map(n => n.depth)).size > 1,
 )
 
-// The walks of a graph read, each of those a thread stands for where it was
-// folded as it was read
+// The walks of a graph, each of those a thread stands for
 export const walksRead = (graph: Graph | undefined) =>
   graph?.paths?.flatMap(({ name, members = [name] }) =>
     members.map(walk => ({ name: walk })),
@@ -82,8 +81,8 @@ export const walksRead = (graph: Graph | undefined) =>
 
 // The walks the pickers list, of the graph read where a fold made threads of
 // them
-export const walkFacts = memo((graph: Graph | undefined, popped: boolean) => {
-  const listed = popped ? (graph?.paths ?? []) : walksRead(graph)
+export const walkFacts = memo((graph: Graph | undefined) => {
+  const listed = walksRead(graph)
   const walkChoices = listed.length ? pathLegend(listed) : []
   return { walkChoices, walkLabels: walkLabelsOf(walkChoices) }
 })
