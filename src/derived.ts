@@ -10,6 +10,7 @@ import {
   facetLifts,
   genePins,
   genesOnRow,
+  labelledHaplotypes,
   labelledNodeLengths,
   liftedRowInks,
   nodeInk,
@@ -95,6 +96,12 @@ export const graphFacts = memo((graph: Graph | undefined) => {
 
 export const labelledLengths = memo((graph: Graph | undefined, on: boolean) =>
   labelledNodeLengths(graph, { lengths: { show: on } }),
+)
+
+// who walks each node and link that some haplotypes do not, which the labels count
+export const countedHaplotypes = memo(
+  (graph: Graph | undefined, labels: GraphSpec['labels']) =>
+    labelledHaplotypes(graph, labels),
 )
 
 // The bubbles of the graph on screen, `span` the one it was popped out of

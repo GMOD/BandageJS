@@ -39,6 +39,7 @@ import {
 } from '@jbrowse/bandage-core'
 
 import {
+  countedHaplotypes,
   drawnHalos,
   inkOf,
   labelledLengths,
@@ -1026,6 +1027,10 @@ function legendsOf(
           genesFrom: state.genesFrom,
           halos,
           unlabelled: labelsNodeSizes ? 'reserved' : undefined,
+          // wherever a label may count them, as the key is measured first
+          haplotypesDrawn: labelsNodeSizes
+            ? countedHaplotypes(graph, resolved().labels).of
+            : 0,
           genesNamed,
           abridged: abridged(),
           medium: keyMedium(),
@@ -1152,6 +1157,7 @@ function drawOverlays() {
   const ramp = rampInterval(d.ramp)
   const walkRamp = d.bars ? ramp : undefined
   const labelsNodeSizes = !layout?.tubeMap && !lift
+  const counted = countedHaplotypes(graph, resolved().labels)
   const labels = layoutLabels({
     graph,
     drawnInk: paneBatch,
@@ -1173,6 +1179,8 @@ function drawOverlays() {
     nodePositions: layout?.nodePositions,
     labelsNodeSizes,
     nodeLengths: labelledLengths(graph, shown('labels.lengths')),
+    nodeHaplotypes: counted.nodes,
+    linkHaplotypes: counted.links,
     labels: resolved().labels,
     nodeById: f.nodeById,
     alleleDeletions: layout?.alleleDeletions ?? [],
