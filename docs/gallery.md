@@ -45,12 +45,13 @@ hub of its assembly, GCF_000005845.2.
 
 Pangenome graphs also open in JBrowse 2 through
 [jbrowse-plugin-graphgenomeviewer](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer).
-Here the KIV-2 repeat sits under the RefSeq genes and a curated annotation, and
-the strip above the graph uses the tracks' genome coordinates:
+Here the KIV-2 repeat sits under the RefSeq genes, a curated annotation and the
+HPRC bubbles, and the strip above the graph uses the tracks' genome coordinates:
 
 ![The KIV-2 graph as a JBrowse 2 track under gene and annotation tracks](../img/jbrowse_kiv2.png)
 
 JBrowse draws the KIV-2 repeat with one panel per walk. HG00097 has 22 kb more
-sequence than GRCh38, HG01960 has 50 kb more and HG00133 has 116 kb more:
+sequence than GRCh38, HG01960 has 50 kb more and HG00133 has 116 kb more. The
+synteny view below aligns HG00133 with GRCh38:
 
 ![GRCh38, HG00097, HG01960 and HG00133 through KIV-2, one panel each](../img/jbrowse_kiv2_facet.png)
